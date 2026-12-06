@@ -1,0 +1,10 @@
+# The two gitlinks the subtree imports carried in, named here so a recursive
+# checkout can resolve them. The libraries' own .gitmodules files are under
+# their prefixes, where git does not read them.
+[submodule "optional/papers/P2988/wg21"]
+	path = optional/papers/P2988/wg21
+	url = https://github.com/mpark/wg21.git
+[submodule "transcode/papers/wg21org/packages/org-transclusion"]
+	path = transcode/papers/wg21org/packages/org-transclusion
+	url = https://github.com/nobiot/org-transclusion.git
+	branch = main
