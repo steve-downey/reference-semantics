@@ -1,0 +1,206 @@
+#+TITLE: D4270R2 Free Value Or Else — design notes
+#+AUTHOR: Steve Downey
+
+Working notes for D4270R2. The paper source is [[file:free_value_or.tex]].
+
+* Provenance
+
+- P2988R12 (optional<T&>), Design / value_or: "no particularly wonderful
+  solution for value_or that does not involve a time machine."
+  optional<T&>::value_or returns remove_cv_t<T> by weak consensus, and the
+  paper promises free functions ~reference_or~, ~value_or~, ~or_invoke~, and
+  ~yield_if~ over a nullable/maybe concept "in the next revision of P1255".
+  This paper is that follow-on, extracted to its own number.
+- P3199R0 / homework-tokyo.org has the implementation survey and the
+  common_reference formulation. Reuse the divergence table:
+  | Impl       | Behavior                                               |
+  |------------+--------------------------------------------------------|
+  | Standard   | optional<T>::value_or returns a T                      |
+  | Boost      | optional<T>::value_or returns a T                      |
+  |            | optional<T&>::value_or returns a T&                    |
+  | TL         | optional<T>::value_or returns a T                      |
+  |            | optional<T&>::value_or returns a T                     |
+  | Flux       | returns result of ternary, similar to common_reference |
+  | Think-cell | returns common_reference, with some caveats            |
+- P1255R13 (views::nullable) defines the nullable concept this paper
+  constrains on, and its R13 history already lists "Free functions on maybe
+  types such as optional and pointers". R0 must explain the extraction to a
+  new number rather than a P1255R14.
+- Competing/adjacent: P3413R0 "A more flexible optional::value_or (else!)"
+  (Jabot, 2024-10), reviving P2218R0 (Mutz, abandoned). Member
+  value_or_construct (lazy in-place fallback, init-list overloads) and
+  value_or_else (lazy callable) on optional and expected; return type stays
+  T, no references, no pointers, optional<T&> deferred to P2988. Fixes the
+  *cost* of the alternative; P4270 fixes the *type* and the *reach*. Overlap
+  is the lazy case (value_or_else vs or_invoke) — flagged in the paper's
+  "Relation to P3413R0" chapter so LEWG picks one spelling deliberately.
+  Also relevant: LWG3886 (Monad mo' problems), left out of P3413.
+
+* Thesis
+
+optional<T>::value_or's return type (remove_cv_t<T>) is wrong and unfixable
+in place. The correct return type is computed from the dereferenced type and
+the alternative — common_type for values, common_reference for references —
+machinery younger than std::optional. Free functions constrained on
+~nullable~ fix the computation and generalize to all pointer-like types:
+optional, expected, raw and smart pointers, optional<T&>.
+
+* Current interface (include/beman/free_value_or/value_or.hpp)
+
+#+begin_src c++
+template <class T>
+concept nullable = requires(const std::remove_reference_t<T>& t) { bool(t); *(t); };
+
+template <class T>
+inline constexpr bool enable_borrowed_nullable = false;
+
+template <class T>
+concept borrowed_nullable = nullable<T> &&
+  (std::is_lvalue_reference_v<T> || enable_borrowed_nullable<std::remove_cvref_t<T>>);
+
+template <nullable T, class U, class R = std::common_reference_t<deref_t<T>, U&&>>
+constexpr auto reference_or(T&& m, U&& u) -> R;   // borrowed_nullable<T>, reference R, and no dangling are Mandates
+
+template <nullable T, class U, class R = std::common_type_t<deref_t<T>, U&&>>
+constexpr auto value_or(T&& m, U&& u) -> R;       // R usually a value
+
+template <nullable T, class I, class R = std::common_type_t<deref_t<T>, std::invoke_result_t<I>>>
+constexpr auto or_invoke(T&& m, I&& invocable) -> R;  // I() evaluated only when disengaged
+#+end_src
+
+C++23 floor: reference_constructs_from_temporary_v.
+
+* Findings from the test build-out (harvested into the paper)
+
+- expected<T,E> models nullable — bool(e) and *e both valid on const
+  expected (handoff 002). Error-discarding is by design; documented.
+- const-qualified concept is observable behavior: nonconst_nullable (both
+  ops, non-const) rejected. Framed in Design as "observation is a query".
+- Function pointers: the minimal concept ADMITS them (bool + deref both
+  valid); P1255's nullable_object excludes via is_object of the referent.
+  R1 deliberately keeps the concept minimal and rejects them downstream.
+- deref_t<T> is decltype(*forward<T>(m)): value-producing functions move only
+  when dereferencing the rvalue nullable produces T&&. This does not establish
+  whether returning a reference from a temporary wrapper is safe.
+- common_type results table (handoff 003) and common_reference const-
+  propagation table (handoff 004) are reproduced in the paper.
+- value_or fallback confirmed eager (lambda counted while engaged);
+  or_invoke laziness is the step-05 suite.
+- Dangling rejection example verified: reference_or(opt, 0) →
+  common_reference_t<int&, int&&> = const int& → binds temporary →
+  static_assert fires (handoff 004).
+- No header bugs found through step 03 (26/26 tests green).
+
+Final-suite findings (steps 04-07, 59/59 green, plan complete):
+- RESOLVED (handoff 005): common_reference of unrelated lvalue refs need
+  not be a reference. common_reference_t<int&, long&> = long;
+  common_reference_t<string&, const char(&)[N]> = string. reference_or now
+  mandates that R is a reference type.
+- SAFETY: reference_or uses borrowed_nullable, modeled on borrowed_range.
+  All nullable lvalues qualify. Rvalues opt in; raw pointers, optional<T&>,
+  and expected<T&,E> do, while owning optional/expected and smart pointers do
+  not. Temporary owning wrappers are negative-compilation tests.
+- REFERENCE IMPLEMENTATION PACKAGING: vendored reference-nullable opt-ins use
+  explicit integration headers. The core header does not discover them from
+  the include path; the standard wording still places each specialization in
+  the header that owns its type.
+- SURPRISE (handoff 006): or_invoke + reference-returning invocable
+  decays via common_type → value. Lazy-reference quadrant of the family
+  is empty; paper says deliberately so, reference_invoke composable later.
+- Confirmed: all three constexpr in constant evaluation (optional,
+  expected, raw pointers); optional<T&> rebinding semantics tracked by
+  value_or/reference_or; negative-compile harness self-validated by
+  mutating the expected-diagnostic regex.
+
+* or_construct — LANDED, folded into the paper (2026-06-12)
+
+The sibling plan (tmp/test-plan-or_construct/) completed: both overloads
+in the header and the focused suite passing, with no header bugs. Surface as
+resolved by Steve:
+- ~or_construct<Ret = void>(m, args...)~ + initializer_list overload.
+- Default R = remove_cvref_t<deref_t<T>> — the decayed payload
+  type. INWARD conversion, deliberately unlike value_or's outward
+  common_type: there is no fallback value to common with, only
+  constructor arguments. The member function's model, correct here.
+- Leading explicit ~Ret~ (void sentinel via conditional_t) lets the
+  caller name the constructed type — or_construct<string>(m, ...) —
+  something P3413's member cannot offer.
+- Direct-initialization: explicit fallback constructors and explicit payload
+  conversions are usable. R must be a non-reference type, so the returned
+  prvalue cannot dangle. With optional<T&>, the result is a value, never a
+  reference.
+Paper updated: Design intro listing (four functions), new Design section
+"or_construct: the fallback as constructor arguments", quadrant text,
+P3413 chapter prose + table row + closing ("overlap is now total"),
+Implementation Experience (construction arities and laziness), Proposal
+(four functions and the distinction from value_or_construct),
+and draft wording (synopsis + two itemdescrs with Mandates).
+
+* R1 design decisions (no remaining LEWG questions)
+
+** static_assert vs constraint for the dangling guards — RESOLVED
+The lifetime rules, including borrowed_nullable<T>, are Mandates implemented
+with static_assert: a dangling call is a hard error rather than a silently
+removed overload candidate.
+
+** Naming — RESOLVED
+The names are reference_or and or_invoke. optional::or_else is already taken
+and returns an optional, not a value.
+
+** Plain function templates vs CPOs/niebloids — RESOLVED
+These are plain constrained function templates; they do not inhibit ADL.
+
+** Header placement and freestanding — RESOLVED
+The proposed home is <optional>, with the expected<T&, E> opt-in in
+<expected>. The functions are proposed freestanding.
+
+** expected<T,E> — RESOLVED
+It models nullable. These functions deliberately discard the error; an
+error-observing family is out of scope.
+
+** yield_if / fate of P1255 — RESOLVED in R0
+P1255 is concluded; P4270 inherits its remaining deliverables (the concept
+and the free functions). Range optional (P3168, C++26) supplanted
+views::maybe and views::nullable — an optional IS the 0-or-1 view, and a
+pointer gets there via `p ? optional<T&>(*p) : nullopt` (P2988).
+yield_if(cond, value) is now spellable as `cond ? optional(value) :
+nullopt`, itself a range; residual demand is comprehension-pipeline sugar,
+a small separate paper if experience warrants. Stated in the paper's
+"What about yield_if, and the end of P1255" section.
+
+** exposition-only vs named public concept — RESOLVED
+R1 proposes nullable as a named public concept.
+
+** nullable concept details
+- const-qualified requirements: types with only non-const operator bool /
+  operator* do not model nullable. Intentional and documented.
+- iterators are excluded (no contextual bool); function pointers are admitted
+  by the deliberately minimal concept and rejected downstream.
+
+* Evidence to cite from the reference implementation
+
+- Test matrix: optional<T>, expected<T,E>, T*, shared_ptr, unique_ptr,
+  optional<T&> (C++26, via vendored beman.optional26) ×
+  engaged/disengaged × lvalue/rvalue/const × constexpr.
+- Negative-compile matrix: dangling rejection in reference_or (temporary
+  from U, temporary from *m, and temporary owning wrappers), value-valued
+  common references, and non-nullable arguments rejected by the concept.
+- Test build-out tracked in tmp/test-plan (steps 01–07 pending as of
+  2026-06-12); finish before R0 ships so the matrix is real.
+
+* Mechanics
+
+- Audience LEWG, target C++29.
+- Build: make (latexmk -pdflua -shell-escape, minted). wg21.bib fetched
+  via make curl-bib.
+- LaTeX infrastructure (common.tex, stdtex/, abstract.bst) comes from the
+  [[https://github.com/steve-downey/wg21-latex][wg21-latex]] subtree at papers/wg21-latex, resolved via TEXINPUTS and
+  BSTINPUTS in latexmkrc. Full history, no squash. stdtex/ must match the
+  standard draft sources — fix infrastructure in the subtree and send it
+  upstream, never fork the macros locally.
+  - update: git subtree pull --prefix=papers/wg21-latex \
+      git@github.com:steve-downey/wg21-latex.git main
+  - send fixes back: git subtree push --prefix=papers/wg21-latex \
+      git@github.com:steve-downey/wg21-latex.git <branch>
+- Namespace rename smd::free_value_or -> beman::free_value_or (the "great
+  renaming") is done; paper text uses std:: spellings.
