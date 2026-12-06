@@ -1,0 +1,32 @@
+\rSec2[expected.bad.void]{Class template specialization \tcode{bad_expected_access<void>}}
+
+\begin{codeblock}
+namespace std {
+  template<>
+  class @\libglobal{bad_expected_access}@<void> : public exception {
+  protected:
+    constexpr bad_expected_access() noexcept;
+    constexpr bad_expected_access(const bad_expected_access&) noexcept;
+    constexpr bad_expected_access(bad_expected_access&&) noexcept;
+    constexpr bad_expected_access& operator=(
+        const bad_expected_access&) noexcept;
+    constexpr bad_expected_access& operator=(
+        bad_expected_access&&) noexcept;
+    constexpr ~bad_expected_access();
+
+  public:
+    constexpr const char* what() const noexcept override;
+  };
+}
+\end{codeblock}
+
+\indexlibrarymember{what}{bad_expected_access}%
+\begin{itemdecl}
+constexpr const char* what() const noexcept override;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+An \impldef{return value of \tcode{bad_expected_access<void>::what}} \ntbs{}, which during constant evaluation is encoded with the ordinary literal encoding\iref{lex.ccon}.
+\end{itemdescr}

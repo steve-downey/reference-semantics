@@ -1,0 +1,199 @@
+\rSec2[expected.holder]{Exposition-only class template \tcode{error-holder}}
+
+\begin{codeblock}
+namespace std {
+  template<class E>
+  class @\exposid{error-holder}@ {
+  public:
+    template<class Err = E> constexpr explicit @\exposid{error-holder}@(Err&& e);
+
+    template<class... Args> constexpr explicit @\exposid{error-holder}@(in_place_t, Args&&... args);
+
+    template<class U, class... Args>
+    constexpr explicit @\exposid{error-holder}@(in_place_t, initializer_list<U> il, Args&&... args);
+
+    constexpr const E& error() const& noexcept;
+    constexpr E& error() & noexcept;
+    constexpr const E&& error() const&& noexcept;
+    constexpr E&& error() && noexcept;
+
+    friend constexpr void swap(@\exposid{error-holder}@& x,
+                               @\exposid{error-holder}@& y) noexcept(is_nothrow_swappable_v<E>);
+  }; // \expos
+}
+\end{codeblock}
+
+\pnum
+The class template \tcode{error-holder} is how an \tcode{expected} object stores its error. An object of type \tcode{error-holder<E>} contains an object of type \tcode{E}.
+
+\pnum
+A program that instantiates the definition of \tcode{error-holder} for a type that is not a valid template argument for \tcode{unexpected} is ill-formed.
+
+\indexlibraryctor{error_holder}%
+\begin{itemdecl}
+template<class Err = E>
+  constexpr explicit @\exposid{error-holder}@(Err&& e);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\begin{itemize}
+\item \tcode{is_same_v<remove_cvref_t<Err>, error-holder>} is \tcode{false}; and
+\item \tcode{is_same_v<remove_cvref_t<Err>, in_place_t>} is \tcode{false}; and
+\item \tcode{is_constructible_v<E, Err>} is \tcode{true}.
+\end{itemize}
+
+\pnum
+\effects
+Direct-non-list-initializes the contained object with \tcode{std::forward<Err>(e)}.
+\end{itemdescr}
+
+\indexlibraryctor{error_holder}%
+\begin{itemdecl}
+template<class... Args>
+  constexpr explicit @\exposid{error-holder}@(in_place_t, Args&&... args);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E, Args...>} is \tcode{true}.
+
+\pnum
+\effects
+Direct-non-list-initializes the contained object with \tcode{std::forward<Args>(args)...}.
+\end{itemdescr}
+
+\indexlibraryctor{error_holder}%
+\begin{itemdecl}
+template<class U, class... Args>
+  constexpr explicit @\exposid{error-holder}@(in_place_t, initializer_list<U> il, Args&&... args);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E, initializer_list<U>\&, Args...>} is \tcode{true}.
+
+\pnum
+\effects
+Direct-non-list-initializes the contained object with \tcode{il, std::forward<Args>(args)...}.
+\end{itemdescr}
+
+\indexlibrarymember{error}{error_holder}%
+\begin{itemdecl}
+constexpr const E& error() const& noexcept;
+constexpr E& error() & noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+The contained object.
+\end{itemdescr}
+
+\indexlibrarymember{error}{error_holder}%
+\begin{itemdecl}
+constexpr const E&& error() const&& noexcept;
+constexpr E&& error() && noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+\tcode{std::move} of the contained object.
+\end{itemdescr}
+
+\indexlibraryglobal{swap}%
+\begin{itemdecl}
+friend constexpr void swap(@\exposid{error-holder}@& x, @\exposid{error-holder}@& y) noexcept(is_nothrow_swappable_v<E>);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_swappable_v<E>} is \tcode{true}.
+
+\pnum
+\effects
+Swaps the contained objects of \tcode{x} and \tcode{y}.
+\end{itemdescr}
+
+\begin{codeblock}
+namespace std {
+  template<class E>
+  class @\exposid{error-holder}@<E&> {
+  public:
+    template<class G> constexpr explicit @\exposid{error-holder}@(G&& e) noexcept;
+
+    template<class G> constexpr explicit @\exposid{error-holder}@(in_place_t, G&& e) noexcept;
+
+    constexpr E& error() const noexcept;
+
+    friend constexpr void swap(@\exposid{error-holder}@& x, @\exposid{error-holder}@& y) noexcept;
+  }; // \expos
+}
+\end{codeblock}
+
+\pnum
+An object of type \tcode{error-holder<E\&>} holds a pointer to an object of type \tcode{E}, which it does not own. Copying, assigning and swapping it change which object it refers to, and do not access that object.
+
+\indexlibraryctor{error_holder}%
+\begin{itemdecl}
+template<class G>
+  constexpr explicit @\exposid{error-holder}@(G&& e) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\begin{itemize}
+\item \tcode{is_same_v<remove_cvref_t<G>, error-holder>} is \tcode{false}; and
+\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false}; and
+\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}; and
+\item \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\end{itemize}
+
+\pnum
+\effects
+The holder refers to the object that \tcode{static_cast<E\&>( std::forward<G>(e))} refers to.
+\end{itemdescr}
+
+\indexlibraryctor{error_holder}%
+\begin{itemdecl}
+template<class G>
+  constexpr explicit @\exposid{error-holder}@(in_place_t, G&& e) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E\&, G>} is \tcode{true} and \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+
+\pnum
+\effects
+The holder refers to the object that \tcode{static_cast<E\&>( std::forward<G>(e))} refers to.
+\end{itemdescr}
+
+\indexlibrarymember{error}{error_holder}%
+\begin{itemdecl}
+constexpr E& error() const noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+A reference to the object the holder refers to.
+\end{itemdescr}
+
+\indexlibraryglobal{swap}%
+\begin{itemdecl}
+friend constexpr void swap(@\exposid{error-holder}@& x, @\exposid{error-holder}@& y) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\effects
+Exchanges which objects \tcode{x} and \tcode{y} refer to.
+\end{itemdescr}
