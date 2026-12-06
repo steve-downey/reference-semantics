@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    # The MIME reader's test messages are exact bytes, line ends and all.
+    -   id: trailing-whitespace
+        exclude: ^examples/mime_reader/messages/
+    -   id: end-of-file-fixer
+        exclude: ^examples/mime_reader/messages/
+    -   id: check-yaml
+    -   id: check-added-large-files
+
+    # Clang-format for C++
+    # This brings in a portable version of clang-format.
+    # See also: https://github.com/ssciwr/clang-format-wheel
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.4
+    hooks:
+    - id: clang-format
+      types_or: [c++, c]
+
+    # CMake linting and formatting
+  - repo: https://github.com/BlankSpruce/gersemi-pre-commit
+    rev: 0.29.2
+    hooks:
+    - id: gersemi
+      name: CMake linting
+      exclude: ^.*/tests/.*/data/ # Exclude test data directories
+
+    # Markdown linting
+    # Config file: .markdownlint.yaml
+    # Requires nodeenv which needs network access to download Node.js.
+    # Uncomment when nodeenv/SSL issues are resolved in your environment.
+  # - repo: https://github.com/DavidAnson/markdownlint-cli2
+  #   rev: v0.17.2
+  #   hooks:
+  #   - id: markdownlint-cli2
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        # docs/whatwg/ contains pristine WHATWG data with Unicode char names
+        # (e.g. "LAMDA", "TEH") that are correct Unicode terminology, not typos.
+        # docs/wpt/ contains pristine WPT test files (upstream typos).
+        # papers/wg21/generated/ is generated output and contains spellings
+        # that should not be mass-edited by the spell checker.
+        # papers/wording/ is generated from the header markup: a fix belongs in
+        # the header, not in the fragment, which the next run would overwrite.
+        # metrics/ holds raw run records, appended and never edited, whose
+        # notes quote tool output verbatim.
+        exclude: ^(docs/whatwg/|docs/wpt/|metrics/|papers/wg21/generated/|papers/wording/)
+        args:
+          - --ignore-words-list=implementors,unexpect,caf
+
+  #  MBake Makefile formatting
+  - repo: https://github.com/EbodShojaei/bake
+    rev: v1.5.0
+    hooks:
+      - id: mbake-validate
+        # papers/wording/wording.mk is generated, and is a list of files rather
+        # than a makefile with targets, which mbake reads as invalid syntax.
+        exclude: ^papers/wording/
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+    - id: ruff
+      args: [--fix]
+    - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: Detect hardcoded secrets
+        entry: bash tools/run-gitleaks.sh
+        language: system
+        pass_filenames: false
+      - id: check-filenames
+        name: Reject option-like filenames
+        entry: bash tools/check-filenames.sh
+        language: system
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types: [shell]
+
+    # Beman Standard checking via beman-tidy
+    # Disabled until README compliance issues are addressed.
+  # - repo: https://github.com/bemanproject/beman-tidy
+  #   rev: v0.3.1
+  #   hooks:
+  #   - id: beman-tidy
+
+# papers/wg21/ and papers/wg21org/ are vendored publishing frameworks; keep
+# them pristine (no autoformatting/linting) so upstream updates stay clean.
+exclude: 'template/|copier/|infra/|port/|papers/wg21/|papers/wg21org/'
