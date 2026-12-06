@@ -1,0 +1,37 @@
+# Draft of the campaign-map section for trees-and-transposition-for-29.org.
+# Separate doc per Steve's request, 2026-08-08. Lift, cut, or stet freely.
+# Placement per the edit letter: after the lede, before the per-paper
+# sections. The Monad paragraph can migrate to the close (edit-letter
+# move 5) if it reads better there; it's included here so the section
+# answers all four reviewer questions in one place.
+
+* The shape of the set
+
+Why four papers and not one? Because each has to survive committee review on its own, and each can.
+
+P3200 owns the mechanism: the typeclass objects, and how an algorithm finds the operations for your type.
+It proposes only what its own evidence forces, Applicative and Traversable; the three-domain transpose demo is the proof.
+The mechanism debate happens there, and nowhere else.
+
+P4322 owns the recursive verbs: ~fold_fix~, ~unfold_fix~, ~refold~, plus ~fold_map~, the elementwise fold for structures that aren't ranges (~ranges::fold_left~ already covers the flat ones).
+The primary spellings take their ingredients (the ~fmap~, the monoid) as plain arguments.
+So if P3200 stalls, the verbs don't care.
+The lookup-based spellings live in a separate convenience header, and that header is a P3200 consumer.
+That's the whole dependence.
+
+P4325 owns the container: a persistent measured sequence, and the allocator story a persistent structure demands.
+It consumes the mechanism and the monoid vocabulary; it respecifies neither.
+It's also the motivating case for a choice in P4322: the cached measure makes ~length~ O(1), which is why Foldable lets an instance override a default that would otherwise be O(n).
+Haskell's ~Data.Sequence~ overrides ~length~ for the same reason.
+That's motivation, though; neither paper depends on the other, in either direction.
+
+P4307 is a language paper, and it owns the backtick.
+It's the bonus track.
+
+Where's Monad? Deferred, not rejected.
+Nothing currently proposed calls ~bind~.
+The reference implementation carries a ~monad.hpp~ as evidence the mechanism supports it, and a consistent generic spelling for sequential composition is where the typeclass design leads eventually.
+When something needs it, there's a place for it to land.
+
+Any of these papers can die and the others still stand.
+That's the design.

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+/.cache
+/compile_commands.json
+/build
+
+# ignore emacs temp files
+*~
+\#*\#
+
+# ignore vscode settings
+.vscode
+
+# ignore vim swap files
+.swp
+
+# ignore merge/patch backup files
+.orig
+
+# build artifacts from Makefile workflow
+/.build/
+/.install/
+/coverage.json
+
+# uv lock file (generated, not committed)
+/uv.lock
+
+# Python virtual environment
+.venv/
+
+# Claude Code local settings
+/.claude/settings.local.json
+
+# Paper and blog builds (MPark.WG21, org export)
+/papers/generated/
+/papers/blog/*.html
+*.deps
+/installtest/.build/
+
+# API docs (make docs, make mrdocs)
+/docs/html/
+/docs/adoc/
+
+# Emacs packages installed by .emacs.d/init.el for blog export
+/.emacs.d/eln-cache/
+/.emacs.d/elpa/
+/.emacs.d/elpa-*/
+/.emacs.d/custom.el

@@ -1,0 +1,22 @@
+{
+  "name": "beman-typeclass",
+  "version-semver": "@VERSION@",
+  "description": "Typeclass Based Libraries for C++: beman.transpose, beman.tree_algorithms and beman.fingertree",
+  "homepage": "https://github.com/bemanproject/typeclass",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "features": {
+    "modules": {
+      "description": "Provide beman.tree_algorithms as a C++ module"
+    }
+  }
+}
