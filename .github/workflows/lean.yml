@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Lean model
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    name: Build, test, cite, emit
+    # Pinned image and compiler versions: the known-disagreements list is
+    # keyed by compiler name, so an image bump must not change what the
+    # unversioned g++ and clang++ mean under it.
+    runs-on: ubuntu-26.04
+    env:
+      PROBE_COMPILERS: g++-15 clang++-21
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and test the model
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          test: true
+          lint: false
+          use-github-cache: true
+
+      - name: Check the citation index is current
+        run: make check-citations
+
+      - name: Check every citation against the pinned draft
+        run: make drift-check
+
+      - name: Install compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-15 clang-21
+
+      - name: Differential tests
+        run: make differential
+
+      - name: Probes
+        run: make probes
