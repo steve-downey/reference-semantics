@@ -1,0 +1,75 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+
+# A tool that pre-commit runs is pinned twice: in pyproject.toml, which the uv
+# ecosystem reads, and as a hook rev in .pre-commit-config.yaml, which the
+# pre-commit ecosystem reads.  tools/tests/test_tool_versions.py requires the
+# two to agree, so a bump that moves one without the other fails CI.  The two
+# ecosystems share this group so that each bump is one pull request moving
+# both.
+multi-ecosystem-groups:
+  python-tools:
+    schedule:
+      interval: "daily"
+
+updates:
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "actions/*"
+          - "github/*"
+      github-owned-actions:
+        patterns:
+          - "actions/*"
+          - "github/*"
+    schedule:
+      interval: "daily"
+  # The Python tools live in pyproject.toml's dependency-groups, which the uv
+  # ecosystem already reads. A pip entry for the same directory parses the same
+  # file and opens a duplicate pull request for every update.
+  - package-ecosystem: "uv"
+    directory: "/"
+    multi-ecosystem-group: "python-tools"
+    # Every tool but beman-specgen, which is left out so that it gets a pull
+    # request of its own.  A specgen bump can change the generated wording, and
+    # CI's `make wording-check` fails it until `make wording` is run and
+    # committed on that pull request; in the group, that would hold up every
+    # other tool's bump.  A tool added to pyproject.toml and not listed here
+    # also gets a pull request of its own, which is safe, just noisier.
+    patterns:
+      - "cmake"
+      - "gcovr"
+      - "mbake"
+      - "mypy"
+      - "ninja"
+      - "pre-commit"
+      - "pytest"
+      - "ruff"
+      - "shellcheck-py"
+    # clang-format and clang-tidy are pinned to the same LLVM release, and
+    # tools/tests/test_tool_versions.py requires it. Their PyPI wheels are not
+    # published together: clang-format 23.1.5 existed while clang-tidy stopped
+    # at 23.1.4, so any Dependabot bump (grouped or not) lands one without the
+    # other, and never touches the pre-commit mirrors-clang-format rev. Bump
+    # all three by hand, in one change, once both wheels exist.
+    ignore:
+      - dependency-name: "clang-format"
+      - dependency-name: "clang-tidy"
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    multi-ecosystem-group: "python-tools"
+    patterns:
+      - "*"
+    # The mirrors-clang-format rev moves with the clang-format pin above, by
+    # hand.
+    ignore:
+      - dependency-name: "*mirrors-clang-format*"

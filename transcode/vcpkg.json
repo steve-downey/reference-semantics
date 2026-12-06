@@ -1,0 +1,8 @@
+{
+  "name": "beman-transcode",
+  "version-semver": "0.1.0",
+  "dependencies": [
+    "catch2",
+    "libiconv"
+  ]
+}
