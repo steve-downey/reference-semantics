@@ -1,0 +1,325 @@
+\rSec2[expected.unexpected]{Class template \tcode{unexpected}}
+
+\rSec3[expected.un.general]{General}
+
+\pnum
+Subclause \ref{expected.unexpected} describes the class template \tcode{unexpected} that represents unexpected objects stored in \tcode{expected} objects.
+
+\begin{codeblock}
+namespace std {
+  template<class E>
+  class @\libglobal{unexpected}@ {
+  public:
+    // \ref{expected.un.cons}, constructors
+    constexpr unexpected(const unexpected&) = default;
+    constexpr unexpected(unexpected&&) = default;
+
+    template<class Err = E> constexpr explicit unexpected(Err&& e);
+
+    template<class... Args> constexpr explicit unexpected(in_place_t, Args&&... args);
+
+    template<class U, class... Args>
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
+
+    constexpr unexpected& operator=(const unexpected&) = default;
+    constexpr unexpected& operator=(unexpected&&) = default;
+
+    constexpr const E& error() const& noexcept;
+    constexpr E& error() & noexcept;
+    constexpr const E&& error() const&& noexcept;
+    constexpr E&& error() && noexcept;
+
+    constexpr void swap(unexpected& other) noexcept(is_nothrow_swappable_v<E>);
+
+    template<class E2>
+    friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
+
+    friend constexpr void swap(unexpected& x, unexpected& y) noexcept(noexcept(x.swap(y)));
+
+  private:
+    E @\exposid{unex}@; // \expos
+  };
+
+  template<class E> unexpected(E) -> unexpected<E>;
+}
+\end{codeblock}
+
+\pnum
+A program that instantiates the definition of \tcode{unexpected} for a non-object type other than an lvalue reference type, an array type, a specialization of \tcode{unexpected}, or a cv-qualified type is ill-formed.
+
+\rSec3[expected.un.cons]{Constructors}
+
+\indexlibraryctor{unexpected}%
+\begin{itemdecl}
+template<class Err = E>
+  constexpr explicit unexpected(Err&& e);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\begin{itemize}
+\item \tcode{is_same_v<remove_cvref_t<Err>, unexpected>} is \tcode{false}; and
+\item \tcode{is_same_v<remove_cvref_t<Err>, in_place_t>} is \tcode{false}; and
+\item \tcode{is_constructible_v<E, Err>} is \tcode{true}.
+\end{itemize}
+
+\pnum
+\effects
+Direct-non-list-initializes \exposid{unex} with \tcode{std::forward<Err>(e)}.
+
+\pnum
+\throws
+Any exception thrown by the initialization of \exposid{unex}.
+\end{itemdescr}
+
+\indexlibraryctor{unexpected}%
+\begin{itemdecl}
+template<class... Args>
+  constexpr explicit unexpected(in_place_t, Args&&... args);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E, Args...>} is \tcode{true}.
+
+\pnum
+\effects
+Direct-non-list-initializes \exposid{unex} with \tcode{std::forward<Args>(args)...}.
+
+\pnum
+\throws
+Any exception thrown by the initialization of \exposid{unex}.
+\end{itemdescr}
+
+\indexlibraryctor{unexpected}%
+\begin{itemdecl}
+template<class U, class... Args>
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E, initializer_list<U>\&, Args...>} is \tcode{true}.
+
+\pnum
+\effects
+Direct-non-list-initializes \exposid{unex} with \tcode{il, std::forward<Args>(args)...}.
+
+\pnum
+\throws
+Any exception thrown by the initialization of \exposid{unex}.
+\end{itemdescr}
+
+\rSec3[expected.un.obs]{Observers}
+
+\indexlibrarymember{error}{unexpected}%
+\begin{itemdecl}
+constexpr const E& error() const& noexcept;
+constexpr E& error() & noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+\exposid{unex}.
+\end{itemdescr}
+
+\indexlibrarymember{error}{unexpected}%
+\begin{itemdecl}
+constexpr const E&& error() const&& noexcept;
+constexpr E&& error() && noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+\tcode{std::move(\exposid{unex})}.
+\end{itemdescr}
+
+\rSec3[expected.un.swap]{Swap}
+
+\indexlibrarymember{swap}{unexpected}%
+\begin{itemdecl}
+constexpr void swap(unexpected& other) noexcept(is_nothrow_swappable_v<E>);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\mandates
+\tcode{is_swappable_v<E>} is \tcode{true}.
+
+\pnum
+\effects
+Equivalent to: \tcode{using std::swap; swap(\exposid{unex}, other.\exposid{unex});}
+\end{itemdescr}
+
+\indexlibraryglobal{swap}%
+\begin{itemdecl}
+friend constexpr void swap(unexpected& x, unexpected& y) noexcept(noexcept(x.swap(y)));
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_swappable_v<E>} is \tcode{true}.
+
+\pnum
+\effects
+Equivalent to \tcode{x.swap(y)}.
+\end{itemdescr}
+
+\rSec3[expected.un.eq]{Equality operator}
+
+\indexlibraryglobal{operator==}%
+\begin{itemdecl}
+template<class E2>
+  friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\mandates
+The expression \tcode{x.error() == y.error()} is well-formed and its result is convertible to \tcode{bool}.
+
+\pnum
+\returns
+\tcode{x.error() == y.error()}.
+\end{itemdescr}
+
+\rSec3[expected.un.ref]{Partial specialization \tcode{unexpected<E\&>}}
+
+\begin{codeblock}
+namespace std {
+  template<class E>
+  class @\libglobal{unexpected}@<E&> {
+  public:
+    constexpr unexpected(const unexpected&) = default;
+    constexpr unexpected(unexpected&&) = default;
+
+    template<class G = E> constexpr explicit unexpected(G&& e) noexcept;
+
+    template<class G = E> constexpr explicit unexpected(in_place_t, G&& e) noexcept;
+
+    constexpr unexpected& operator=(const unexpected&) = default;
+    constexpr unexpected& operator=(unexpected&&) = default;
+
+    constexpr E& error() const noexcept;
+
+    constexpr void swap(unexpected& other) noexcept;
+
+    template<class E2>
+    friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
+
+    friend constexpr void swap(unexpected& x, unexpected& y) noexcept;
+
+  private:
+    E* @\exposid{unex}@; // \expos
+  };
+}
+\end{codeblock}
+
+\pnum
+An object of type \tcode{unexpected<E\&>} holds a pointer to an object of type \tcode{E}. The referenced object is not owned by the \tcode{unexpected<E\&>} object.
+
+\pnum
+A program that instantiates the definition of \tcode{unexpected<E\&>} for a referenced type that is not an object type, an array type, or a specialization of \tcode{unexpected} is ill-formed. Unlike the primary template, \tcode{E} may be a cv-qualified type.
+
+\indexlibraryctor{unexpected}%
+\begin{itemdecl}
+template<class G = E>
+  constexpr explicit unexpected(G&& e) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\begin{itemize}
+\item \tcode{is_same_v<remove_cvref_t<G>, unexpected>} is \tcode{false},
+\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false}, and
+\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}.
+\end{itemize}
+
+\pnum
+\effects
+Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G>(e)))}.
+
+\pnum
+\remarks
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
+\end{itemdescr}
+
+\indexlibraryctor{unexpected}%
+\begin{itemdecl}
+template<class G = E>
+  constexpr explicit unexpected(in_place_t, G&& e) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\constraints
+\tcode{is_constructible_v<E\&, G>} is \tcode{true}.
+
+\pnum
+\effects
+Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G>(e)))}.
+
+\pnum
+\remarks
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
+\end{itemdescr}
+
+\indexlibrarymember{error}{unexpected}%
+\begin{itemdecl}
+constexpr E& error() const noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\returns
+\tcode{*\exposid{unex}}.
+
+\pnum
+\remarks
+The reference returned is not \tcode{const}-qualified even when \tcode{*this} is \tcode{const}; the constness of the \tcode{unexpected<E\&>} object does not propagate to the referenced object.
+\end{itemdescr}
+
+\indexlibrarymember{swap}{unexpected}%
+\begin{itemdecl}
+constexpr void swap(unexpected& other) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\effects
+Exchanges \exposid{unex} and \tcode{other.\exposid{unex}}.
+\end{itemdescr}
+
+\indexlibraryglobal{operator==}%
+\begin{itemdecl}
+template<class E2>
+  friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\mandates
+The expression \tcode{x.error() == y.error()} is well-formed and its result is convertible to \tcode{bool}.
+
+\pnum
+\returns
+\tcode{x.error() == y.error()}.
+\end{itemdescr}
+
+\indexlibraryglobal{swap}%
+\begin{itemdecl}
+friend constexpr void swap(unexpected& x, unexpected& y) noexcept;
+\end{itemdecl}
+
+\begin{itemdescr}
+\pnum
+\effects
+Equivalent to \tcode{x.swap(y)}.
+\end{itemdescr}

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+/.cache
+/compile_commands.json
+/build
+
+# ignore emacs temp files
+*~
+\#*\#
+
+# ignore vscode settings
+.vscode
+
+# ignore vim swap files
+.swp
+
+# ignore merge/patch backup files
+.orig
+/.build/
+/.install/
+/.update-submodules
+/uv.lock
+.build
+/.claude/
+
+# ignore emacs package cache and generated blog artifacts
+/.emacs.d/eln-cache/
+/.emacs.d/elpa-*/
+/.emacs.d/elpa/
+/.emacs.d/custom.el
+*.deps
+
+# specgen writes one *.root.tex per document, holding the exposition-only
+# helpers that sit outside every clause. The draft states those inline in the
+# clause that uses them, so they are not part of this paper's wording and are
+# not committed -- see papers/wording/README.md.
+papers/wording/fragments/*.root.tex
+
+# AUCTeX caches parsed style hooks for each .tex file it opens in an auto/
+# directory beside it.
+auto/

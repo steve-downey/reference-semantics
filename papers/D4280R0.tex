@@ -1,0 +1,925 @@
+\documentclass[a4paper,10pt,oneside,openany,final,article]{memoir}
+\input{common}
+\newcommand{\CppXXIX}{\Cpp{} 2029}
+\settocdepth{chapter}
+\usepackage{minted}
+\usepackage{fontspec}
+% \setromanfont{Source Serif Pro}
+% \setsansfont{Source Sans Pro}
+% \setmonofont{Source Code Pro}
+
+\begin{document}
+\title{Expected Over References}
+\author{
+  Steve Downey \small<\href{mailto:sdowney@gmail.com}{sdowney@gmail.com}> \\
+}
+\date{} %unused. Type date explicitly below.
+\maketitle
+
+\begin{flushright}
+  \begin{tabular}{ll}
+    Document \#: & D4280R0 \\
+    Date: & 2026-09-02 \\
+    Project: & Programming Language C++ \\
+    Audience: & LEWG
+  \end{tabular}
+\end{flushright}
+
+\begin{abstract}
+  We propose reference support for \tcode{std::expected}: the value type,
+  the error type, or both may be an lvalue reference. This takes one new
+  partial specialization, \tcode{expected<T\&, E>}, for a reference value; a
+  relaxation of the primary \tcode{expected<T, E>} and of
+  \tcode{expected<void, E>} to admit an lvalue-reference error type \tcode{E},
+  which today they reject; and a new \tcode{unexpected<E\&>} to carry one. All
+  four value/error reference combinations fall out; only the value-reference
+  case needs a specialization of its own.
+
+  The reference support follows \tcode{optional<T\&>} \cite{P2988R12}
+  exactly where the shapes coincide. A reference is held as a pointer.
+  Assignment rebinds; it never assigns through to the referent. \tcode{const}
+  is shallow --- the binding is fixed, the referent is not. Constructors that
+  would bind a reference to a temporary are deleted, with a diagnostic. This
+  completes reference support across the standard library's principal
+  fallible sum type, and delivers the first of the two follow-ons that
+  \cite{P2988R12} named.
+\end{abstract}
+
+\tableofcontents*
+
+\chapter*{Changes Since Last Version}
+
+\begin{itemize}
+\item \textbf{R0} Initial revision.
+\end{itemize}
+
+\chapter{Before / After}
+
+The value case first. A lookup that returns a reference to an element of a
+container, and can fail, has no satisfying spelling today.
+
+\section{A fallible lookup that returns a reference}
+
+The conventional idiom is a raw pointer, or an out-parameter. Neither carries
+the error reason.
+
+\begin{tabular}{ lr }
+  \begin{minipage}[t]{0.45\columnwidth}
+    \begin{minted}[fontsize=\small]{c++}
+Cat* find_cat(std::string_view name);
+
+Cat* cat = find_cat("Fido");
+if (cat != nullptr) {
+    return doit(*cat);
+}
+// error reason lost
+    \end{minted}
+  \end{minipage}
+  &
+    \begin{minipage}[t]{0.45\columnwidth}
+      \begin{minted}[fontsize=\small]{c++}
+auto find_cat(std::string_view name)
+    -> std::expected<Cat&, Error>;
+
+auto cat = find_cat("Fido");
+return cat.and_then(doit);
+      \end{minted}
+    \end{minipage}
+\end{tabular}
+
+\section{\tcode{expected<Cat*, E>} as a substitute}
+
+Returning \tcode{expected<Cat*, E>} is the common workaround. It forces an
+extra dereference on the happy path, and it still lets a null pointer escape
+as a ``success''.
+
+\begin{tabular}{ lr }
+  \begin{minipage}[t]{0.45\columnwidth}
+    \begin{minted}[fontsize=\small]{c++}
+auto find_cat(std::string_view name)
+    -> std::expected<Cat*, Error>;
+
+auto cat = find_cat("Fido");
+if (cat && *cat) {      // two checks
+    return doit(**cat); // two derefs
+}
+    \end{minted}
+  \end{minipage}
+  &
+    \begin{minipage}[t]{0.45\columnwidth}
+      \begin{minted}[fontsize=\small]{c++}
+auto find_cat(std::string_view name)
+    -> std::expected<Cat&, Error>;
+
+auto cat = find_cat("Fido");
+return cat.and_then(doit);
+      \end{minted}
+    \end{minipage}
+\end{tabular}
+
+\section{\tcode{expected<reference\_wrapper<Cat>, E>}}
+
+\tcode{std::reference_wrapper} closes the null hole but is verbose, exposes the
+wrapper rather than the reference as the value type, wants \tcode{.get()} where
+the reference is used, and requires adapters when composing monadic operations.
+
+\begin{tabular}{ lr }
+  \begin{minipage}[t]{0.45\columnwidth}
+    \begin{minted}[fontsize=\small]{c++}
+auto find_cat(std::string_view name)
+    -> std::expected<
+           std::reference_wrapper<Cat>,
+           Error>;
+
+auto cat = find_cat("Fido");
+if (cat) {
+    return doit(cat->get());
+}
+    \end{minted}
+  \end{minipage}
+  &
+    \begin{minipage}[t]{0.45\columnwidth}
+      \begin{minted}[fontsize=\small]{c++}
+auto find_cat(std::string_view name)
+    -> std::expected<Cat&, Error>;
+
+auto cat = find_cat("Fido");
+return cat.and_then(doit);
+      \end{minted}
+    \end{minipage}
+\end{tabular}
+
+\section{Monadic composition is uniform}
+
+The monadic API works the same whether \tcode{T} is a value or a reference, so
+a chain of fallible steps never has to leave \tcode{expected}.
+
+\begin{tabular}{ lr }
+  \begin{minipage}[t]{0.45\columnwidth}
+    \begin{minted}[fontsize=\small]{c++}
+Cat* cat = find_cat("Fido");
+if (!cat) return make_error();
+std::string* name = get_name(*cat);
+if (!name) return make_error();
+return process(*name);
+    \end{minted}
+  \end{minipage}
+  &
+    \begin{minipage}[t]{0.45\columnwidth}
+      \begin{minted}[fontsize=\small]{c++}
+return find_cat("Fido")
+    .and_then(get_name)
+    .and_then(process);
+      \end{minted}
+    \end{minipage}
+\end{tabular}
+
+\section{An error you do not own}
+
+The error channel has the same problem, and it is not hypothetical. A parser
+reports through a long-lived diagnostics engine; a driver reports through an
+error registry. The error is an existing object elsewhere, not a fresh value
+to copy into the \tcode{expected}. Today the choices are to copy it or to
+smuggle a pointer through \tcode{E}. \tcode{expected<T, E\&>}, given its
+error by an \tcode{unexpected<E\&>}, says what is meant.
+
+\begin{tabular}{ lr }
+  \begin{minipage}[t]{0.45\columnwidth}
+    \begin{minted}[fontsize=\small]{c++}
+// copies the whole diagnostic, or
+// hides a pointer inside the error type
+std::expected<Node*, Diagnostic>
+parse(Source&, DiagnosticEngine&);
+    \end{minted}
+  \end{minipage}
+  &
+    \begin{minipage}[t]{0.45\columnwidth}
+      \begin{minted}[fontsize=\small]{c++}
+std::expected<Node&, Diagnostic&>
+parse(Source& s, DiagnosticEngine& d) {
+    if (bad(s))
+        return std::unexpected<Diagnostic&>(
+            d.report(s));
+    return node_for(s);
+}
+      \end{minted}
+    \end{minipage}
+\end{tabular}
+
+The template argument is spelled out because \tcode{std::unexpected(x)} deduces
+an object type and copies \tcode{x}. The copy is a temporary that owns its
+error, and a reference error does not bind to it. Naming
+\tcode{unexpected<Diagnostic\&>} says the diagnostic is lent, not handed over.
+
+Nothing in the ``after'' column is new API. Each entry is the existing
+\tcode{expected} API with a reference where an object used to be.
+
+\chapter{The proposal}
+
+\tcode{std::expected<T, E>} \cite{P0323R12}, added in \CppXXIII{}, holds either
+a value of type \tcode{T} or an error of type \tcode{E}. Like
+\tcode{std::optional} before it, the primary template forbids reference types;
+the working draft instead requires that a program instantiating
+\tcode{expected<T, E>} use \tcode{void} or a complete non-array object type for
+\tcode{T}; otherwise the program is ill-formed. Reference values need a
+specialization; reference errors do not. In full, the proposal is:
+
+\begin{itemize}
+\item a new partial specialization \tcode{expected<T\&, E>} for a reference
+  value, in which \tcode{E} may be an object type or an lvalue reference;
+\item a relaxation of the primary \tcode{expected<T, E>} and of
+  \tcode{expected<void, E>}, whose error type \tcode{E} may now be an lvalue
+  reference where today it may not; and
+\item a new partial specialization \tcode{unexpected<E\&>}, which names an
+  error that is lent and not handed over.
+\end{itemize}
+
+That is one new \tcode{expected} specialization, not four: an error you do not
+own is stored as a pointer, so
+permitting a reference \tcode{E} means relaxing a constraint. The primary
+\tcode{expected<T, E>} and \tcode{expected<void, E>} are otherwise unchanged.
+A reference is stored as a pointer --- \tcode{T\&} as a \tcode{T*}, a reference
+error as a pointer to the error --- and there is no new
+state and no new vocabulary; the observers, the modifiers, the monadic
+operations, and the comparisons keep their names and their meanings.
+
+An illustrative synopsis of the one new specialization follows. It is the
+primary template with the value slot turned into a pointer and the operations a
+reference cannot support deleted, and nothing else.
+
+\begin{codeblock}
+namespace std {
+template<class T, class E>
+class expected<T&, E> {
+  public:
+    using value_type      = T;
+    using error_type      = E;
+    using unexpected_type = unexpected<E>;
+    template<class U>
+    using rebind = expected<U, error_type>;
+
+    // constructors
+    constexpr expected() = delete;
+    constexpr expected(const expected&);
+    constexpr expected(expected&&) noexcept(@\seebelow@);
+    template<class U = T>
+    constexpr explicit(@\seebelow@) expected(U&&);
+    template<class U>
+    constexpr expected(U&&) = delete;
+    template<class U, class G>
+    constexpr explicit(@\seebelow@) expected(expected<U, G>&) noexcept(@\seebelow@);
+    template<class U, class G>
+    constexpr explicit(@\seebelow@) expected(const expected<U, G>&) noexcept(@\seebelow@);
+    template<class U, class G>
+    constexpr explicit(@\seebelow@) expected(expected<U, G>&&) noexcept(@\seebelow@);
+    template<class U, class G>
+    constexpr explicit(@\seebelow@) expected(const expected<U, G>&&) noexcept(@\seebelow@);
+    template<class G>
+    constexpr explicit(@\seebelow@) expected(const unexpected<G>&);
+    template<class G>
+    constexpr explicit(@\seebelow@) expected(unexpected<G>&&);
+    template<class G>
+    constexpr explicit(@\seebelow@) expected(unexpected<G>&) noexcept;
+    template<class G>
+    constexpr explicit(@\seebelow@) expected(const unexpected<G>&&) noexcept;
+    template<class... Args>
+    constexpr expected(in_place_t, Args&&...) = delete;
+    template<class... Args>
+    constexpr explicit expected(unexpect_t, Args&&...);
+    template<class U, class... Args>
+    constexpr explicit expected(unexpect_t, initializer_list<U>, Args&&...);
+
+    constexpr ~expected();
+
+    // assignment
+    constexpr expected& operator=(const expected&);
+    constexpr expected& operator=(expected&&) noexcept(@\seebelow@);
+    template<class U = T>
+    constexpr expected& operator=(U&&);
+    template<class G>
+    constexpr expected& operator=(const unexpected<G>&);
+    template<class G>
+    constexpr expected& operator=(unexpected<G>&&);
+    template<class G>
+    constexpr expected& operator=(unexpected<G>&) noexcept;
+    template<class G>
+    constexpr expected& operator=(const unexpected<G>&&) noexcept;
+    template<class U = T>
+    constexpr T& emplace(U&&) noexcept(@\seebelow@);
+
+    constexpr void        swap(expected&) noexcept(@\seebelow@);
+    friend constexpr void swap(expected&, expected&) noexcept(@\seebelow@);
+
+    // observers
+    constexpr T*        operator->() const noexcept;
+    constexpr T&        operator*() const noexcept;
+    constexpr explicit  operator bool() const noexcept;
+    constexpr bool      has_value() const noexcept;
+    constexpr T&        value() const&;
+    constexpr T&        value() &&;
+    constexpr const E&  error() const& noexcept;
+    constexpr E&        error() & noexcept;
+    constexpr const E&& error() const&& noexcept;
+    constexpr E&&       error() && noexcept;
+    template<class U = remove_cv_t<T>>
+    constexpr remove_cv_t<T> value_or(U&&) const;
+    template<class G = remove_cv_t<remove_reference_t<E>>>
+    constexpr remove_cv_t<remove_reference_t<E>> error_or(G&&) const&;
+    template<class G = remove_cv_t<remove_reference_t<E>>>
+    constexpr remove_cv_t<remove_reference_t<E>> error_or(G&&) &&;
+
+    // monadic operations
+    template<class F>
+    constexpr auto and_then(F&&) &;
+    template<class F>
+    constexpr auto and_then(F&&) &&;
+    template<class F>
+    constexpr auto and_then(F&&) const&;
+    template<class F>
+    constexpr auto and_then(F&&) const&&;
+    template<class F>
+    constexpr auto or_else(F&&) &;
+    template<class F>
+    constexpr auto or_else(F&&) &&;
+    template<class F>
+    constexpr auto or_else(F&&) const&;
+    template<class F>
+    constexpr auto or_else(F&&) const&&;
+    template<class F>
+    constexpr auto transform(F&&) &;
+    template<class F>
+    constexpr auto transform(F&&) &&;
+    template<class F>
+    constexpr auto transform(F&&) const&;
+    template<class F>
+    constexpr auto transform(F&&) const&&;
+    template<class F>
+    constexpr auto transform_error(F&&) &;
+    template<class F>
+    constexpr auto transform_error(F&&) &&;
+    template<class F>
+    constexpr auto transform_error(F&&) const&;
+    template<class F>
+    constexpr auto transform_error(F&&) const&&;
+
+    // equality operators
+    template<class T2, class E2>
+    friend constexpr bool operator==(const expected&, const expected<T2, E2>&);
+    template<class T2>
+    friend constexpr bool operator==(const expected&, const T2&);
+    template<class E2>
+    friend constexpr bool operator==(const expected&, const unexpected<E2>&);
+
+  private:
+    bool @\exposid{has_val}@;   // \expos
+    union {
+        T* @\exposid{val}@;     // \expos
+        @\exposid{error-holder}@<E> @\exposid{unex}@; // \expos
+    };
+};
+}
+\end{codeblock}
+
+The Beman reference implementation is available online
+\cite{Downey_beman_expected}.
+
+\chapter{Motivation}
+
+Functions that return a reference to an element of a container are common in
+performance-sensitive code, because they do not copy. When such a
+function can fail, there is no good return type today:
+
+\begin{itemize}
+\item A raw pointer drops the error value and the error type.
+\item \tcode{expected<T*, E>} needs two checks and two dereferences on the
+  happy path, and nothing stops a null \tcode{T*} from being returned as a
+  success.
+\item \tcode{expected<std::reference_wrapper<T>, E>} works, but requires
+  \tcode{.get()} at every use, exposes the wrapper type in the interface, and
+  does not thread through the monadic API as a reference would.
+\end{itemize}
+
+\tcode{expected<T\&, E>} fills the gap. It participates in \tcode{and_then},
+\tcode{transform}, \tcode{or_else}, and \tcode{transform_error} with no
+adapter.
+
+\tcode{std::optional<T\&>} was accepted as \cite{P2988R12}. Its motivation
+observed:
+
+\begin{quote}
+  Thus, we expect future papers to propose \tcode{std::expected<T\&,E>} and
+  \tcode{std::variant} with the ability to hold references.
+\end{quote}
+
+This is the first of those two. It is also more than the sentence asked for:
+\tcode{E} is a template parameter exactly as \tcode{T} is, and an error you do
+not own is as ordinary as a value you do not own. Supporting references in the
+value position but not the error position would be an arbitrary asymmetry.
+So the proposal covers both --- the value position with a specialization, the
+error position by letting \tcode{E} be a reference in every one of them.
+
+There is a principled reason the standard disallowed references in its sum
+types: assignment means something different for a reference than for a value.
+\tcode{optional<T>} has value semantics and assignment copies;
+\tcode{optional<T\&>} rebinds. The observable behavior differs. However, the
+same difference already holds between
+\tcode{int} and \tcode{int*}, and between \tcode{tuple<int>} and
+\tcode{tuple<int\&>}. The standard already stores references in
+\tcode{std::tuple}, \tcode{std::pair}, and \tcode{std::reference_wrapper}. A
+fallible sum type is not a special case that warrants an exception.
+
+\tcode{optional<T>} is \tcode{variant<T, monostate>}; \tcode{expected<T, E>} is
+\tcode{variant<T, E>}. \tcode{tuple} and \tcode{pair} can hold references;
+\tcode{variant} cannot. The missing sum-type support is a separate and larger
+defect, and it should not block a feature that can be specified precisely now
+by following \tcode{optional<T\&>}.
+
+\chapter{Prior art and precedent}
+
+The design is not invented here. \tcode{optional<T\&>} \cite{P2988R12} settled
+the hard questions --- rebind versus assign-through, shallow versus deep
+\tcode{const}, dangling prevention --- after years of debate, and this paper
+copies its answers rather than relitigating them. Where the two designs
+diverge, it is only because \tcode{expected} carries an error where
+\tcode{optional} carries nothing.
+
+The choice of rebind semantics rests on JeanHeyd Meneide's survey of
+reference-holding optionals \cite{P1683R0, REFBIND}: every production
+implementation that shipped assign-through was later withdrawn or rewritten.
+The result is not a matter of taste. All other semantics are worse.
+
+The wider precedent is that the standard already holds references in its
+product types. \tcode{tuple<int\&>}, \tcode{pair<int\&, int>}, and
+\tcode{reference_wrapper<T>} exist and are used. What is missing is references
+in the sum types, and this paper closes half of that gap; \tcode{variant<T\&>}
+is the other half, tracked separately.
+
+\chapter{Design choices and decisions}
+
+The implementation was built against a numbered decision log. The decisions
+that shape the interface are argued here, so LEWG can poll against the numbers.
+
+\section{Rebind on assignment, never assign-through}
+
+Assignment to an engaged \tcode{expected<T\&, E>} rebinds the internal pointer.
+It does not assign through to the referent.
+
+\begin{minted}[fontsize=\small]{c++}
+int a = 1, b = 2;
+std::expected<int&, int> e(a);
+e = std::expected<int&, int>(b);   // e now refers to b; a is still 1
+\end{minted}
+
+This matches \tcode{std::reference_wrapper::operator=}, which rebinds the
+wrapper rather than assigning through to its referent. \cite{P2988R12} settled
+the same question for \tcode{optional<T\&>}, and the survey behind it
+\cite{P1683R0} records assign-through implementations that were abandoned.
+\tcode{emplace} rebinds too --- it is the only thing it can do --- and
+\tcode{swap} exchanges the two pointers and leaves the referents alone.
+
+\section{Shallow \tcode{const}}
+
+A \tcode{const expected<T\&, E>} yields a non-\tcode{const} \tcode{T\&} from
+\tcode{operator*}. The binding is \tcode{const}; the referent is not. The model
+is \tcode{T* const}, not \tcode{const T*}, and it matches
+\tcode{reference_wrapper} and \tcode{optional<T\&>}. A caller who wants deep
+\tcode{const} spells \tcode{expected<const T\&, E>}.
+
+The concession here is that a \tcode{const\&} parameter of this type no longer
+promises ``I will not touch your data.'' But a reference never made that
+promise --- a \tcode{T* const} does not either --- and the mistake is in
+reading \tcode{const} on a handle as \tcode{const} on the referent.
+
+\section{Dangling constructors are deleted, with a diagnostic}
+
+Every constructor that would bind \tcode{T\&} (or \tcode{E\&}) to a temporary is
+deleted, guarded by \tcode{reference_constructs_from_temporary_v}
+\cite{P2255R2}. This follows the \tcode{tuple} and \tcode{pair} precedent: make
+the dangling call ill-formed, rather than silently dropping the candidate and
+letting a worse overload win.
+
+One wrinkle produces two diagnostics for what looks like one error. A non-\tcode{const} \tcode{int\&} simply cannot bind a
+temporary at all, so \tcode{expected<int\&, E>(42)} fails as ``no matching
+function.'' A \tcode{const int\&} \emph{can} bind a prvalue, so
+\tcode{expected<const int\&, E>(42)} is where the deleted overload fires and the
+message is seen. Both are correct rejections. They do not read identically, and
+a reviewer should expect both forms.
+
+The detection is deliberately type-based. For a forwarding constructor, a
+prvalue and an xvalue deduce the same source type; the source expression's
+provenance is no longer available to the constraint. Accepting xvalues while
+rejecting prvalues would therefore require information this interface cannot
+recover, so both are conservatively rejected.
+
+The same test refuses an rvalue \tcode{expected} that owns what would be lent,
+whichever state it is in. Whether it holds a value or an error is known only
+when the program runs, and the test is on types; an rvalue owner is about to
+end, so a reference into either side of it would not outlast the statement.
+
+\section{References in the error position, by relaxation not specialization}
+
+The error type is a template parameter, and errors are routinely owned
+elsewhere --- a diagnostics engine, an error registry, a long-lived context
+object. So a reference error must be expressible. It does not, however, need a
+class of its own: the wording stores the error in an exposition-only holder
+that contains an \tcode{E}, or a pointer when \tcode{E} is a reference, so
+admitting a reference \tcode{E} only requires relaxing a constraint. Every \tcode{expected} template --- the primary, the
+\tcode{void} specialization, and the new \tcode{expected<T\&, E>} --- changes
+its guard from ``\tcode{E} is not a reference'' to ``\tcode{E} is not an
+\emph{rvalue} reference,'' and reference errors work throughout. Not being able
+to express \tcode{expected<T, E\&>} while \tcode{expected<T\&, E>} works would
+be inconsistent, hostile, and strictly worse than disallowing both.
+
+\section{\tcode{unexpected<E\&>} names a lent error}
+
+\tcode{unexpected<G>} is how a caller says which alternative it is handing to
+an \tcode{expected}, and \tcode{G} says on what terms. An
+\tcode{unexpected<G>} of an object type owns its error and gives it. An
+\tcode{unexpected<G\&>} refers to an error somebody else owns and lends it.
+That is why \tcode{unexpected<E\&>} is part of the proposal. It stores a
+pointer to an external object. It is not needed to build an \tcode{expected}
+with a reference error --- \tcode{expected(unexpect, lvalue)} does that
+already --- and the \tcode{expected} does not store one.
+
+When the error type is a reference, construction from \tcode{unexpected<G>}
+follows the rule every reference in the proposal follows: it is offered where
+the reference binds and cannot dangle, and is deleted otherwise.
+
+\begin{minted}[fontsize=\small]{c++}
+int err = 42;
+std::unexpected<int>     owner(err);
+std::expected<int, int&> a(std::unexpect, err);           // OK: binds to err
+std::expected<int, int&> b(std::unexpected<int&>(err));   // OK: the source lends err
+std::expected<int, int&> c(owner);                        // OK: refers to owner's error
+std::expected<int, int&> d(std::unexpected(42));          // deleted: the owner is a temporary
+std::expected<int, int&> e(std::move(owner));             // deleted: the owner is expiring
+\end{minted}
+
+An \tcode{unexpected<E\&>} refers to an object it does not own, so a reference
+to its \tcode{error()} cannot dangle, even when the \tcode{unexpected} is a
+temporary; it lends in every value category. An \tcode{unexpected<G>} for an
+object \tcode{G} owns that \tcode{G}. As an lvalue it outlives the statement
+and can lend. As an rvalue it is about to be destroyed, and a reference to
+its error would dangle at once.
+
+An earlier design of this library deleted every construction from an owning
+\tcode{unexpected<G>}, lvalue or not. That was a second rule, particular to
+\tcode{unexpected}, where one rule already answered the question, and it
+refused the lvalue owner for no reason the rule gives. Assignment from
+\tcode{unexpected<G>} follows construction: it repoints the stored pointer and
+does not assign through to the old referent. \tcode{unexpected(42)} is the
+case a user is most likely to meet, and the deleted overload's message names
+it.
+
+\section{A reference \tcode{expected} may borrow from an lvalue owning one}
+
+An \tcode{optional<T\&>} is constructible from an lvalue
+\tcode{optional<T>}, and refers into it. \tcode{expected} does the same, on
+both sides:
+
+\begin{minted}[fontsize=\small]{c++}
+std::expected<Cat, Error> owner = find_cat("Fluffy");
+std::expected<Cat&, Error&>      view(owner);   // refers into owner, whichever it holds
+std::expected<const Cat&, Error> half(owner);   // refers to the value, copies the error
+std::expected<Cat&, Error&>      bad(find_cat("Fluffy")); // deleted: the owner is a temporary
+\end{minted}
+
+For each side the question is whether the target's type for that side is a
+reference. A side that is not a reference is copied or moved from the source,
+as it is today. A side that is a reference binds to the source's, and the
+constructor is deleted if that reference would bind to a temporary. There are
+four overloads, one for each value category of the source, as
+\tcode{optional<T\&>} has. The language has no type that says ``this is
+lent'': an \tcode{X\&} may be an alias, an in-out parameter, or something the
+callee keeps, and only the last is a loan. So the value category of the source
+stands in for whether the source will still be there. A source whose side is
+already a reference lends it in every category, and the object it refers to is
+never moved from.
+
+The overload from a \tcode{const} rvalue is there to refuse. A
+\tcode{const X\&\&} says its object is on its way out and offers nothing: it
+cannot be moved from, only copied. Without that overload a \tcode{const}
+rvalue owner would bind to the constructor from a \tcode{const} lvalue, and
+the loan would be made from an object about to go.
+
+The conversion is implicit where both sides convert implicitly, as it is for
+\tcode{optional}. There is no converting assignment. Conversion followed by
+move assignment rebinds, which is what assignment means for a reference.
+
+The cost is in the mixed case, \tcode{half} above. One side is lent and the
+other is copied, so the result depends on the owner only when it holds a
+value, and that is not visible in its type. A function that returns
+\tcode{half} must keep the owner alive on the strength of the type alone,
+whichever state it is in. The alternative, refusing a conversion that lends
+only one side, would make \tcode{expected<T\&, E>} from an lvalue
+\tcode{expected<T, E>} ill-formed, and that is the conversion
+\tcode{optional<T\&>} from an lvalue \tcode{optional<T>} already is.
+
+\section{What leaves by exception is a copy}
+
+\tcode{value()} on an \tcode{expected} that holds an error throws
+\tcode{bad_expected_access}. When \tcode{E} is \tcode{X\&}, the exception is a
+\tcode{bad_expected_access<remove_cv_t<X>>} that holds a copy of the error.
+It never holds the reference. A handler can run after the object the
+\tcode{expected} referred to is gone, so an exception has to own what it
+carries. \tcode{bad_expected_access} of a reference type is ill-formed.
+
+This asks something of the error. It has to be copy constructible for
+\tcode{value()} to be used; the other observers ask nothing new. And an
+error held by reference to a polymorphic base is sliced when it is copied
+into the exception, as a base is sliced wherever it is copied by value. A
+handler that needs the dynamic type should test \tcode{has_value()} and use
+\tcode{error()}, which returns the reference.
+
+What \tcode{bad_expected_access<E>} asks of an object \tcode{E} is a question
+the working draft already has. \cite{LWG3843} settled that \tcode{value()} is
+ill-formed where the error cannot be copied into the exception, and
+\cite{LWG3688}, on the exception specifications of
+\tcode{bad_expected_access}'s copy and move members when \tcode{E}'s can
+throw, is open. This paper answers neither differently. For a reference error
+the same requirements fall on the type referred to, and nothing is added to
+them.
+
+\section{No change to existing exception specifications}
+
+The operations this paper adds that only store a pointer are
+\keyword{noexcept}: binding a reference value or a reference error, and
+rebinding one. They cannot throw. \tcode{optional<T\&>} does the same: its
+converting constructors and \tcode{emplace} have a conditional exception
+specification, and its copy, its assignment and \tcode{swap} are
+\keyword{noexcept}.
+
+The declarations the working draft already has are not touched. Construction
+and assignment from \tcode{unexpected<G>} for an object \tcode{E}, the
+converting constructors between object types, and the rest keep exactly the
+exception specifications they have today, including where a conditional
+\keyword{noexcept} could be written. That is deliberate. Strengthening the
+specification of an existing \tcode{std::expected} member is a change to
+\tcode{std::expected} and not to references. It needs its own analysis of what
+implementations do and what users rely on, and its own motivation, and this
+paper offers neither.
+
+\section{\tcode{value\_type} is \tcode{T}, not \tcode{T\&}}
+
+\tcode{expected<T\&, E>::value_type} is \tcode{T}, as
+\tcode{optional<T\&>::value_type} is \cite{P2988R12}. Generic code uses
+\tcode{value_type} to name the thing it holds on to: a local, a member, a
+container element, a return type. If \tcode{value_type} were \tcode{T\&}, each
+of those would become a reference, and one initialized from a temporary or from
+a referent that goes away first dangles without any diagnostic. With
+\tcode{T}, generic code that materializes a \tcode{value_type} gets an object
+that owns its storage. Code that wants the reference has
+\tcode{decltype(*e)}, which is \tcode{T\&}.
+
+One consequence reaches back to the primary template. \tcode{or_else} on
+\tcode{expected<T, E>} mandates that the callable's result \tcode{G} has
+\tcode{G::value_type} the same as \tcode{T}. Once \tcode{expected<T\&, X>} exists
+with \tcode{value_type} \tcode{T}, that test no longer tells
+\tcode{expected<T, X>} from \tcode{expected<T\&, X>}, and in the reference
+specialization it would accept a callable returning \tcode{expected<T, X>},
+whose value path copies the referent. The Mandates is restated as ``\tcode{G}
+is \tcode{expected<T, X>} for some type \tcode{X}'', and as
+\tcode{expected<T\&, X>} for the reference specialization. No program that
+was valid before is rejected.
+
+\section{\tcode{value\_or} returns by value; \tcode{error\_or} mirrors it}
+
+\tcode{value_or} returns \tcode{T} by value, as
+\tcode{optional<T\&>::value_or} does \cite{P2988R12}: a reference return would
+force the alternative to be a \tcode{T\&} or something convertible to one, which
+is too restrictive to be useful. \tcode{error_or} returns the error by value on
+the same reasoning. Callers who genuinely want a reference-returning fallback
+have the free-function forms, \tcode{reference_or}, from the unpublished draft
+\cite{D4270R0}, which work over all the nullable types at once.
+
+For \tcode{expected<void, E\&>} there is no value, so \tcode{value_or} is
+\tcode{= delete}d with a message, not left absent, so the error names
+the reason instead of leaving the reader to infer it from ``no member named
+\tcode{value_or}.''
+
+\section{A referent is a non-array object type}
+
+\tcode{optional<T\&>} admits a referent that is an array or a function, and \cite{LWG4304} adjusted its \tcode{value_or} so that such an \tcode{optional} is well-formed even though it cannot return its referent by value.
+This paper does not rewrite \tcode{expected} to pick that up.
+The referent of \tcode{expected<T\&, E>}, and of a reference \tcode{E}, is an object type that is not an array, in line with what \tcode{expected} already requires of a value \tcode{T}.
+Admitting the rest would mean reworking \tcode{value_or} and \tcode{error_or}, which return by value, and \tcode{value()}, whose exception carries a copy of the error.
+That is not taken on here without explicit direction to do so.
+
+\section{No default constructor, no in-place value, \tcode{emplace} rebinds}
+
+An engaged \tcode{expected<T\&, E>} must hold a real reference; there is no null
+reference, so there is no default constructor. \tcode{expected(in_place, ...)}
+is deleted --- there is nowhere to construct a \tcode{T}. \tcode{emplace}
+rebinds the pointer, which is the only thing it can do; nothing is being
+``emplaced,'' but the name is kept for parallelism with the primary template.
+
+\section{Monadic operations are uniform}
+
+\tcode{and_then}, \tcode{transform}, \tcode{or_else}, and
+\tcode{transform_error} are provided on every specialization. On a reference
+specialization the callable is always handed \tcode{T\&} (or the error
+\tcode{E\&}), regardless of the value category of the \tcode{expected} it is
+called on: the stored thing is a pointer, and an rvalue \tcode{expected} does
+not make the borrowed object an rvalue. The four ref-qualified overloads are
+kept for parity with the primary template even though, for a reference, they do
+the same work.
+
+A callable that returns an lvalue reference gives a reference result: \tcode{transform} returns \tcode{expected<U\&, E>} and \tcode{transform_error} returns \tcode{expected<T, G\&>}, each referring to the object the callable returned.
+This follows \tcode{optional}, whose \tcode{transform} returns \tcode{optional<U\&>} in the same case \cite{P2988R12}.
+A result that is an rvalue reference is ill-formed.
+
+Such a result can dangle.
+A callable can return a reference into the value or the error of an rvalue \tcode{expected}, or to anything else that does not outlive the result.
+That is a property of the callable, and neither \tcode{expected} nor \tcode{optional} can detect it.
+The same question was debated for \tcode{optional}, and the conclusion is the same here: the possibility of misuse does not warrant withholding the capability.
+
+\section{An rvalue \tcode{expected} must not let its referent be stolen}
+
+Converting a reference-holding \tcode{expected}, whether the reference is in the value or the error position, to a value-holding one copies the referent; it never moves out of it, even from an rvalue source.
+Calling \tcode{std::move} on such an \tcode{expected} moves the handle --- a pointer --- not the object it points at.
+Moving out of the referent is the \tcode{boost::optional<T\&>} pitfall.
+Here the copy is guaranteed:
+
+\begin{minted}[fontsize=\small]{c++}
+std::string s = "bar";
+std::expected<std::string&, int> r{s};
+std::expected<std::string, int> v{std::move(r)};   // copies; s == "bar" afterwards
+\end{minted}
+
+The internal rule that secures this is move-the-wrapper-then-access.
+For example, use \tcode{*std::move(r)} or \tcode{std::move(r).error()}.
+Never use access-then-move: \tcode{std::move(*r)} would create an rvalue reference to an object the wrapper does not own, making it possible to steal from the object the \tcode{expected} refers to.
+Because it is a guarantee and not merely an implementation habit, it belongs in the design.
+
+The current wording spells the error of an rvalue \tcode{expected} as \tcode{std::move(error())}, which is access-then-move.
+That was harmless while \tcode{E} could not be a reference.
+The proposed wording replaces it with \tcode{std::move(unex).error()}, moving the exposition-only member, in \tcode{value}, \tcode{error_or}, and the monadic operations: the same type for an object \tcode{E}, and an lvalue for a reference \tcode{E}.
+
+\section{Deleted functions carry messages}
+
+Every deleted operation says what is wrong and what to do instead. For example,
+the deleted default constructor explains that \tcode{T\&} cannot be null.
+Deleted-function messages \cite{P2573R2} are \CppXXVI{}, so every
+implementation of this proposal has them. The wording does not specify the
+message text.
+
+\section{The error holder is exposition-only; the observable
+  behavior is keyed on \tcode{E}}
+
+The wording stores the error in an exposition-only class template,
+\tcode{\exposid{error-holder}<E>}. For an object \tcode{E} it contains an
+\tcode{E}. For \tcode{E\&} it holds a pointer. It is a specification device,
+not a representation mandate. It supplies the reference case without a new
+specialization of \tcode{expected}, and that is its only purpose. In
+particular it must not reach an existing implementation and tell it to change
+what \tcode{expected<T, E>} stores.
+
+The holder is not \tcode{unexpected<E>}, although \tcode{unexpected<E\&>} also
+holds a pointer. \tcode{unexpected} is part of the interface: it is how a
+caller hands an error in, and its constructors answer questions about lending
+and giving. What an \tcode{expected} stores answers none of them. It only has
+to hold an \tcode{E}. Keeping the two apart lets each be specified for its
+own job.
+
+Every observable property is stated in terms of \tcode{E}: the
+\emph{Constraints}, the \emph{Mandates}, the exception specifications, and the
+triviality of each special member function read exactly as they do in the
+current \tcode{T}-and-\tcode{E} wording. An implementation that stores
+\tcode{E} directly, as every shipping one does, is conforming unchanged. Its
+layout, its name mangling, and its trait answers do not move. The design
+targets ABI stability for existing implementations.
+
+This is safe because the holder is a transparent wrapper over \tcode{E}: for
+an object \tcode{E} its copy, move, assignment, destruction, exception
+specifications, and triviality all track \tcode{E}'s own. The one place the
+language lets such a wrapper diverge --- a defaulted move that is defined as
+deleted is ignored by overload resolution, where a user-deleted move is not
+--- is reconciled by \tcode{expected}'s own fall-back from a constrained-out
+move to its copy, and lands on the same answer. The equivalence was checked
+trait by trait against \tcode{std::expected} across a battery of awkward
+error types.
+
+If an observable difference between the holder rendering and a rendering with
+separate \tcode{T} and \tcode{E} members is ever found, that is a defect in
+this proposal, and its resolution is already decided: the behavior is whatever
+the \tcode{T}-and-\tcode{E} rendering gives. The holder is how the error is
+described, never what the program is allowed to observe.
+
+\section{\tcode{expected<T, E>} is trivially copyable when \tcode{T} and
+  \tcode{E} are}
+
+A drive-by. \tcode{expected<int, int>} is not trivially copyable today, because
+\tcode{expected}'s copy and move assignment are specified as non-trivial
+operations even when every component is trivial. There is no semantic reason for
+this. The assignment of a sum of trivially copyable, trivially assignable,
+trivially destructible types can be defaulted, and then the whole
+\tcode{expected} is trivially copyable --- it can be passed in registers and
+relocated with \tcode{memcpy}.
+
+``Non-trivial by specification'' is not a reason; it is the absence of one. This
+proposal specifies the special member functions of \tcode{expected} to be trivial
+when \tcode{T} and \tcode{E} make them trivial, matching the intuition that a sum
+of trivial types is trivial. The change is a widening: types that were trivially
+copyable stay so, and \tcode{expected<int, int>} joins them. Nothing that was
+trivially copyable becomes less so.
+
+\chapter{Anticipated objections}
+
+\section{``Use \tcode{reference\_wrapper} instead''}
+
+It works, and it is what people write today. But \tcode{.get()} litters every
+use, the wrapper remains visible in the type, and monadic composition needs
+adaptation before a callable receives \tcode{T\&}. Its assignment correctly
+rebinds; the other interface friction is what the reference specialization
+retires.
+
+\section{``References in sum types were banned for a reason''}
+
+They were, and the reason is real: assignment differs between a value and a
+reference. Granted --- and it differs for \tcode{int} versus \tcode{int*}, and
+for \tcode{tuple<int>} versus \tcode{tuple<int\&>}, both of which the standard
+ships. The difference is a property of the type the programmer asked for, not a
+defect in the container. \tcode{optional<T\&>} decided this; \tcode{expected}
+should decide it the same way.
+
+\section{``\tcode{expected<T*, E>} is good enough''}
+
+It is two checks and two dereferences on the happy path, and it lets a null
+\tcode{T*} escape through the success channel as though it were a value. The
+type says less than the code means.
+
+\section{``Wait for \tcode{variant<T\&>} and do it all at once''}
+
+\tcode{tuple} and \tcode{pair} can hold references today; \tcode{variant}
+cannot. Extending \tcode{variant} is a separate, larger job.
+\tcode{expected<T\&, E>} can be specified right now by following
+\tcode{optional<T\&>} line for line. A clean, ready feature should not wait on
+an unrelated one.
+
+\chapter{Impact on the standard}
+
+A pure library extension. No core-language change, and no existing well-formed
+program is made ill-formed. The change adds the \tcode{expected<T\&, E>} and
+\tcode{unexpected<E\&>} specializations, and widens the error type of the
+existing \tcode{expected} templates from an object type to an object type or an
+lvalue reference. Widening a constraint only ever admits more programs, so the
+only code affected is code that relied on a reference error, or the
+\tcode{expected<T\&, E>} specialization, being rejected --- a
+\tcode{static_assert} against them, say --- which was deliberately excluding the
+feature.
+
+\chapter{Wording}
+
+The proposed wording is a marked edit of the \tcode{[expected]} subclause of the
+current working draft, reproduced below, and of two feature-test macros in
+\tcode{[version.syn]}: additions are shown \added{like this}
+and deletions \removed{like this}. The baseline is checked in verbatim and
+edited only in the copy, so the marks are exactly the proposed change and
+nothing else.
+
+The \tcode{[expected]} edits are of two kinds. A new \tcode{[expected.ref]} subclause specifies
+\tcode{expected<T\&, E>}, following the \tcode{optional<T\&>} wording of
+\cite{P2988R12} --- a synopsis with the value slot a pointer, the deleted
+default and in-place constructors, the rebind-semantics assignment, and the
+shallow-\tcode{const} observers. Marked edits in place widen the error type of
+the primary \tcode{expected<T, E>} and of \tcode{expected<void, E>} to admit an
+lvalue reference, add \tcode{unexpected<E\&>}, and add the overloads that
+bind a reference error to an \tcode{expected} or an \tcode{unexpected} that
+can lend it. The error is stored in an exposition-only
+\tcode{\exposid{error-holder}<E>}. The Mandates of the primary template's
+\tcode{or_else} is restated so that it names \tcode{expected<T, X>} rather
+than comparing \tcode{value_type}, which no longer separates
+\tcode{expected<T, X>} from \tcode{expected<T\&, X>}. The marked edits
+included here are the proposed
+changes.
+
+In \tcode{[version.syn]}, header \tcode{<version>} synopsis, update the values
+of the following macros, with the value selected by the editor to reflect the
+date of adoption of this paper:
+
+\begin{codeblock}
+#define @\defnlibxname{cpp_lib_expected}@               @\removed{202606L}\added{20XXXXL}@ // also in \libheader{expected}
+#define @\defnlibxname{cpp_lib_freestanding_expected}@  @\removed{202311L}\added{20XXXXL}@ // freestanding, also in \libheader{expected}
+\end{codeblock}
+
+\include{expected-new}
+
+\chapter{Acknowledgments}
+
+\tcode{expected<T\&, E>} is a direct extension of the work on
+\tcode{optional<T\&>} \cite{P2988R12} by Steve Downey and Peter Sommerlad. Many
+thanks to JeanHeyd Meneide for the foundational reference research
+\cite{P1683R0, REFBIND}, and to the contributors to the Beman Project's
+\tcode{beman.expected} reference implementation \cite{Downey_beman_expected}.
+
+\chapter*{Document history}
+
+\begin{itemize}
+\item \textbf{R0} Initial revision.
+\end{itemize}
+
+\renewcommand{\bibname}{References}
+\bibliographystyle{abstract}
+\bibliography{wg21,mybiblio}
+
+\end{document}
