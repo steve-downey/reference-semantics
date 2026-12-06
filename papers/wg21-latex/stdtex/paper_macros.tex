@@ -1,0 +1,56 @@
+%% Cross reference
+\renewcommand{\xref}{\textsc{See also:}\xspace}
+\renewcommand{\tref}[1]{}
+\renewcommand{\iref}[1]{}
+\renewcommand{\indexhdr}[1]{}
+
+%% Author contact address: typeset after the name as a mailto link, but
+%% omitted from the PDF Author metadata that hyperref's pdfusetitle
+%% extracts from \author. It supplies its own leading space, so write it
+%% directly after the name, and end lines inside \author with %: a stray
+%% space before it, \\, or \and leaks into the metadata.
+%%   \author{%
+%%     Jane Roe\authoremail{jr@example.com}\\%
+%%     John Doe\authoremail{jd@example.com}%
+%%   }
+\newcommand{\authoremail}[1]{\texorpdfstring{ \small<\href{mailto:#1}{#1}>}{}}
+
+\usepackage{amssymb,graphicx,stackengine,xcolor}
+\protected\def\ucr{\scalebox{1}{\stackinset{c}{}{c}{-.2pt}{%
+      \textcolor{white}{\sffamily\bfseries\small ?}}{%
+      \rotatebox{45}{$\blacksquare$}}}}
+
+\newenvironment{wording}{
+  \chapterstyle{cppstd}
+  \newcounter{scratchChapter}\setcounter{scratchChapter}{\value{chapter}}
+  \settocdepth{part}
+  \renewcommand\thesection{\ucr.\arabic{section}}
+  \renewcommand\thesubsection{\makebox{$\ucr$}.\makebox{$\ucr$}.\arabic{subsection}}
+} {
+  \setcounter{chapter}{\value{scratchChapter}}
+  \settocdepth{section}
+
+}
+
+\newenvironment{addedcode}
+{
+\color{addclr}
+\begin{codeblock}
+}
+{
+\end{codeblock}
+\color{black}
+}
+
+\newenvironment{removedcode}
+{
+\color{remclr}
+\begin{codeblock}
+}
+{
+\end{codeblock}
+\color{black}
+}
+
+\newcommand{\todo}[1]{}
+\renewcommand{\todo}[1]{{\color{red} TODO: {#1}}}
