@@ -1,0 +1,262 @@
+# Emitted programs on which a compiler disagrees with the model, one per
+# line as `<file> <compiler>`, each filed as a finding against the cited
+# sentence in docs/findings.md before it is listed here.
+#
+# The step-order hazard: GCC does not deduce for template candidates when
+# a non-template candidate is an exact match (the P3606 behaviour), so the
+# hard error in the default template argument never happens. The model
+# transcribes the C++26 text (docs/decisions.md#p3606-mode). Entries are
+# keyed by compiler name. CI runs the versioned names it pins in
+# .github/workflows/lean.yml; the unversioned names serve a local run with
+# the default PROBE_COMPILERS, and mean whatever that machine installs.
+step_order_hazard.cpp g++
+step_order_hazard.cpp g++-13
+step_order_hazard.cpp g++-14
+step_order_hazard.cpp g++-15
+step_order_hazard.cpp g++-16
+step_order_hazard_guarded.cpp g++
+step_order_hazard_guarded.cpp g++-13
+step_order_hazard_guarded.cpp g++-14
+step_order_hazard_guarded.cpp g++-15
+step_order_hazard_guarded.cpp g++-16
+#
+# The draft's second example of [temp.deduct.general]/5: Clang 17 to 20 check
+# the conversion of zz to void* before the constraint C<int>, the ordering
+# CWG2369 replaced, so the conversion instantiates Z<void> and the
+# well-formed example fails to compile (docs/findings.md).
+draft_temp_deduct_general_5_step_order.cpp clang++
+draft_temp_deduct_general_5_step_order.cpp clang++-17
+draft_temp_deduct_general_5_step_order.cpp clang++-18
+draft_temp_deduct_general_5_step_order.cpp clang++-19
+draft_temp_deduct_general_5_step_order.cpp clang++-20
+#
+# The same ordering: with the requires-clause unsatisfied, Clang 17 to 20
+# still substitute the function parameter whose type instantiates a lookup
+# that fails hard, where the requires-clause should shield it.
+sfinae_requires_shields.cpp clang++
+sfinae_requires_shields.cpp clang++-17
+sfinae_requires_shields.cpp clang++-18
+sfinae_requires_shields.cpp clang++-19
+sfinae_requires_shields.cpp clang++-20
+#
+# The tie-break with a type-constraint on an auto constant parameter:
+# [temp.over.link]/6 says equivalence of constant template parameters
+# ignores type-constraints on placeholder types, so the parameter lists
+# are equivalent, [temp.func.order]/8 compares constraints, and the more
+# constrained overload wins. GCC 13 to 15 and Clang 17 and 18 report the call as
+# ambiguous; Clang 19 and later agree with the model (docs/findings.md).
+tie_break_placeholder_constraint.cpp g++
+tie_break_placeholder_constraint.cpp g++-13
+tie_break_placeholder_constraint.cpp g++-14
+tie_break_placeholder_constraint.cpp g++-15
+tie_break_placeholder_constraint.cpp clang++
+tie_break_placeholder_constraint.cpp clang++-17
+tie_break_placeholder_constraint.cpp clang++-18
+#
+# Clang 21 and later do not deduce for template candidates when a
+# non-template candidate is an exact match, so the hard error in a default
+# template argument, and the one in constraint satisfaction in the draft's
+# [temp.constr.atomic]/3 example, never happen. This is the model's
+# Mode.p3606 reading; the emitted cases state the text's expectation
+# (docs/decisions.md#p3606-mode, docs/findings.md).
+step_order_hazard.cpp clang++-21
+step_order_hazard.cpp clang++-22
+step_order_hazard.cpp clang++-23
+step_order_hazard.cpp clang++-24
+step_order_hazard_guarded.cpp clang++-21
+step_order_hazard_guarded.cpp clang++-22
+step_order_hazard_guarded.cpp clang++-23
+step_order_hazard_guarded.cpp clang++-24
+draft_temp_constr_atomic_3_better_match.cpp clang++-21
+draft_temp_constr_atomic_3_better_match.cpp clang++-22
+draft_temp_constr_atomic_3_better_match.cpp clang++-23
+draft_temp_constr_atomic_3_better_match.cpp clang++-24
+#
+# An ambiguous instance lookup in the operation object's default template
+# argument: matching partial specializations is part of instantiation,
+# outside the immediate context, so the model makes the call ill-formed.
+# GCC and every Clang treat the ambiguity as a deduction failure for a
+# variable template and select the fallback (docs/findings.md).
+op_object_ambiguous_hard.cpp g++
+op_object_ambiguous_hard.cpp g++-13
+op_object_ambiguous_hard.cpp g++-14
+op_object_ambiguous_hard.cpp g++-15
+op_object_ambiguous_hard.cpp g++-16
+op_object_ambiguous_hard.cpp clang++
+op_object_ambiguous_hard.cpp clang++-17
+op_object_ambiguous_hard.cpp clang++-18
+op_object_ambiguous_hard.cpp clang++-19
+op_object_ambiguous_hard.cpp clang++-20
+op_object_ambiguous_hard.cpp clang++-21
+op_object_ambiguous_hard.cpp clang++-22
+op_object_ambiguous_hard.cpp clang++-23
+op_object_ambiguous_hard.cpp clang++-24
+# The by-value route, with the policy type defaulted to the type of the
+# lookup: the same ambiguity, the same deduction failure on every
+# compiler (docs/findings.md).
+by_value_ambiguous_hard.cpp g++
+by_value_ambiguous_hard.cpp g++-13
+by_value_ambiguous_hard.cpp g++-14
+by_value_ambiguous_hard.cpp g++-15
+by_value_ambiguous_hard.cpp g++-16
+by_value_ambiguous_hard.cpp clang++
+by_value_ambiguous_hard.cpp clang++-17
+by_value_ambiguous_hard.cpp clang++-18
+by_value_ambiguous_hard.cpp clang++-19
+by_value_ambiguous_hard.cpp clang++-20
+by_value_ambiguous_hard.cpp clang++-21
+by_value_ambiguous_hard.cpp clang++-22
+by_value_ambiguous_hard.cpp clang++-23
+by_value_ambiguous_hard.cpp clang++-24
+# The plan's type route beside the canonical overload, at an ambiguous
+# type: the canonical overload's default is the same ambiguity, a
+# deduction failure on every compiler (docs/findings.md).
+routes_type_ambiguous_hard.cpp g++
+routes_type_ambiguous_hard.cpp g++-13
+routes_type_ambiguous_hard.cpp g++-14
+routes_type_ambiguous_hard.cpp g++-15
+routes_type_ambiguous_hard.cpp g++-16
+routes_type_ambiguous_hard.cpp clang++
+routes_type_ambiguous_hard.cpp clang++-17
+routes_type_ambiguous_hard.cpp clang++-18
+routes_type_ambiguous_hard.cpp clang++-19
+routes_type_ambiguous_hard.cpp clang++-20
+routes_type_ambiguous_hard.cpp clang++-21
+routes_type_ambiguous_hard.cpp clang++-22
+routes_type_ambiguous_hard.cpp clang++-23
+routes_type_ambiguous_hard.cpp clang++-24
+#
+# A derived class value for a base-typed class constant template
+# parameter: [temp.arg.nontype]/3 as rewritten by P2308R1 introduces
+# `constexpr T v = A;`, which slices the value to its base subobject. GCC
+# applies the rule before P2308R1 and rejects the argument as a conversion
+# not permitted in a converted constant expression; Clang slices it
+# (docs/findings.md, docs/probes.md).
+derived_to_base_value.cpp g++
+derived_to_base_value.cpp g++-13
+derived_to_base_value.cpp g++-14
+derived_to_base_value.cpp g++-15
+derived_to_base_value.cpp g++-16
+routes_value_sliced.cpp g++
+routes_value_sliced.cpp g++-13
+routes_value_sliced.cpp g++-14
+routes_value_sliced.cpp g++-15
+routes_value_sliced.cpp g++-16
+#
+# libstdc++ 15 has no std::is_implicit_lifetime_v, so these fail to compile
+# with GCC 15 and with any Clang that uses that library, as Clang 21 does
+# on the CI image. A library gap, not a rule (docs/findings.md).
+trait_implicit_lifetime_aggregate.cpp g++
+trait_implicit_lifetime_reference.cpp g++
+trait_implicit_lifetime_scalar.cpp g++
+trait_implicit_lifetime_user_ctor.cpp g++
+trait_implicit_lifetime_user_dtor.cpp g++
+#
+# The object model, phase 16 (docs/findings.md, "Compiler disagreements",
+# 11 November 2026). Both constant evaluators treat a pointer to an object
+# whose storage was reused as pointing to the new object whether or not
+# the old one was transparently replaceable ([basic.life]/9, /10,
+# [ptr.launder]/5, /6).
+object_base_subobject_not_replaced.cpp g++
+object_base_subobject_not_replaced.cpp g++-13
+object_base_subobject_not_replaced.cpp clang++
+object_base_subobject_not_replaced.cpp clang++-18
+# GCC 13's constant evaluator does not end an object's lifetime at
+# std::destroy_at, nor refuse an inactive union member after `U u{}`;
+# Clang 18 does both.
+object_union_inactive_read.cpp g++
+object_union_inactive_read.cpp g++-13
+object_destroy_then_read.cpp g++
+object_destroy_then_read.cpp g++-13
+object_double_destroy.cpp g++
+object_double_destroy.cpp g++-13
+object_implicit_destructor.cpp g++
+object_implicit_destructor.cpp g++-13
+# The same leniency on P4222R3's accepted traces (phase 16, stage 5).
+object_base_destroyed_replaced_complete.cpp g++
+object_base_destroyed_replaced_complete.cpp g++-13
+object_base_destroyed_replaced_complete.cpp clang++
+object_base_destroyed_replaced_complete.cpp clang++-18
+# GCC 13 again does not end the lifetime at std::destroy_at, here inside
+# a called function (phase 16, stage 7).
+object_callee_destroys.cpp g++
+object_callee_destroys.cpp g++-13
+# GCC 15 and Clang 24 (libstdc++ 15 and 16), phase 16. The evaluators still
+# treat a pointer to a destroyed base subobject as pointing to the object
+# created in its storage ([basic.life]/9, [ptr.launder]/5). Both now end
+# lifetimes at std::destroy_at and refuse an inactive union member.
+object_base_subobject_not_replaced.cpp g++-15
+object_base_subobject_not_replaced.cpp clang++-24
+object_base_destroyed_replaced_complete.cpp g++-15
+object_base_destroyed_replaced_complete.cpp clang++-24
+# Clang 21, which CI pins, accepts both as Clang 18 and Clang 24 do
+# (4 December 2026).
+object_base_subobject_not_replaced.cpp clang++-21
+object_base_destroyed_replaced_complete.cpp clang++-21
+# libstdc++ 15 has no std::is_implicit_lifetime (findings.md).
+trait_implicit_lifetime_aggregate.cpp g++-15
+trait_implicit_lifetime_reference.cpp g++-15
+trait_implicit_lifetime_scalar.cpp g++-15
+trait_implicit_lifetime_user_ctor.cpp g++-15
+trait_implicit_lifetime_user_dtor.cpp g++-15
+trait_implicit_lifetime_aggregate.cpp clang++
+trait_implicit_lifetime_reference.cpp clang++
+trait_implicit_lifetime_scalar.cpp clang++
+trait_implicit_lifetime_user_ctor.cpp clang++
+trait_implicit_lifetime_user_dtor.cpp clang++
+trait_implicit_lifetime_aggregate.cpp clang++-21
+trait_implicit_lifetime_reference.cpp clang++-21
+trait_implicit_lifetime_scalar.cpp clang++-21
+trait_implicit_lifetime_user_ctor.cpp clang++-21
+trait_implicit_lifetime_user_dtor.cpp clang++-21
+# libstdc++ 13 has no std::is_implicit_lifetime either (findings.md).
+trait_implicit_lifetime_aggregate.cpp g++-13
+trait_implicit_lifetime_reference.cpp g++-13
+trait_implicit_lifetime_scalar.cpp g++-13
+trait_implicit_lifetime_user_ctor.cpp g++-13
+trait_implicit_lifetime_user_dtor.cpp g++-13
+# GCC 16 and Clang 23, run on 6 December 2026 for phase 18, accept both
+# as every other version does.
+object_base_subobject_not_replaced.cpp g++-16
+object_base_subobject_not_replaced.cpp clang++-23
+object_base_destroyed_replaced_complete.cpp g++-16
+object_base_destroyed_replaced_complete.cpp clang++-23
+#
+# Phase 18, the term of a loan (docs/findings.md, "Compiler disagreements",
+# 6 December 2026).
+# An int destroyed with std::destroy_at and then destroyed again at block
+# exit ([stmt.dcl]/2). [basic.life]/11 makes that undefined only for a
+# non-trivial destructor and [class.dtor]/18 is about destructors, so the
+# model runs it; GCC 14 to 16 and Clang 19 to 24 reject it in constant
+# evaluation as destroying an object outside its lifetime.
+object_scalar_destroyed_at_block_exit.cpp g++
+object_scalar_destroyed_at_block_exit.cpp g++-14
+object_scalar_destroyed_at_block_exit.cpp g++-15
+object_scalar_destroyed_at_block_exit.cpp g++-16
+object_scalar_destroyed_at_block_exit.cpp clang++
+object_scalar_destroyed_at_block_exit.cpp clang++-19
+object_scalar_destroyed_at_block_exit.cpp clang++-20
+object_scalar_destroyed_at_block_exit.cpp clang++-21
+object_scalar_destroyed_at_block_exit.cpp clang++-22
+object_scalar_destroyed_at_block_exit.cpp clang++-23
+object_scalar_destroyed_at_block_exit.cpp clang++-24
+# int& r = *n; with n null, in constant evaluation: undefined
+# ([dcl.ref]/6, [expr.unary.op]/1). Clang 19 to 21 accept it; GCC 13 to
+# 16 and Clang 22 to 24 reject it.
+reference_null.cpp clang++-19
+reference_null.cpp clang++-20
+reference_null.cpp clang++-21
+# A reference member bound to a temporary in a mem-initializer or by a
+# default member initializer is ill-formed ([class.base.init]/8, /13).
+# GCC 13 to 16 accept both, with a warning under -Wextra for the first;
+# Clang 19 to 24 reject both.
+temporary_mem_initializer.cpp g++
+temporary_mem_initializer.cpp g++-13
+temporary_mem_initializer.cpp g++-14
+temporary_mem_initializer.cpp g++-15
+temporary_mem_initializer.cpp g++-16
+temporary_default_member_initializer.cpp g++
+temporary_default_member_initializer.cpp g++-13
+temporary_default_member_initializer.cpp g++-14
+temporary_default_member_initializer.cpp g++-15
+temporary_default_member_initializer.cpp g++-16
