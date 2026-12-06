@@ -1,0 +1,4 @@
+specgen 0.58.0 (git 0d034bcdb6acb5702a629ce42cb209743ac1c602)
+clang args: -std=c++2c
+-I/home/sdowney/src/typeclass/main/include
+--gcc-toolchain=/home/sdowney/install/gcc-16

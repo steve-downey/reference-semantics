@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<!-- 2026-09-23 Wed 00:03 -->
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trees, Transposition, and a new Container for C++29</title>
+<meta name="author" content="Steve Downey" />
+<meta name="description" content="Four proposals for C++29: shape-preserving traversal and transpose, algorithms for trees, a persistent fingertree container, and a backtick infix operator." />
+<meta name="generator" content="Org Mode" />
+<script>
+// @license magnet:?xt=urn:btih:1f739d935676111cfff4b4693e3816e664797050&amp;dn=gpl-3.0.txt GPL-v3-or-Later
+     function CodeHighlightOn(elem, id)
+     {
+       var target = document.getElementById(id);
+       if(null != target) {
+         elem.classList.add("code-highlighted");
+         target.classList.add("code-highlighted");
+       }
+     }
+     function CodeHighlightOff(elem, id)
+     {
+       var target = document.getElementById(id);
+       if(null != target) {
+         elem.classList.remove("code-highlighted");
+         target.classList.remove("code-highlighted");
+       }
+     }
+// @license-end
+</script>
+</head>
+<body>
+<div id="content" class="content">
+<h1 class="title">Trees, Transposition, and a new Container for C++29</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org4da98d6">1. Abstract</a></li>
+<li><a href="#org4d9245b">2. Why four papers</a></li>
+<li><a href="#org9eddf71">3. What?</a>
+<ul>
+<li><a href="#org81e8fc7">3.1. Transpose</a></li>
+<li><a href="#org571ef28">3.2. Algorithms for Trees</a></li>
+<li><a href="#org5077c29">3.3. Fingertrees</a></li>
+<li><a href="#orgcfd4e14">3.4. Backticks For Infix</a></li>
+</ul>
+</li>
+<li><a href="#orgd401524">4. "Only be sure always to call it please 'Research'" &mdash; Tom Lehrer</a></li>
+<li><a href="#org0d3cc23">5. "Why in the <b>Standard</b>"</a></li>
+<li><a href="#orgdd92091">6. Not Quite What I Set Out To Do</a></li>
+<li><a href="#orgf38c107">7. What I want</a></li>
+<li><a href="#orgd5cde58">8. When?</a></li>
+</ul>
+</div>
+</div>
+<div id="outline-container-org4da98d6" class="outline-2">
+<h2 id="org4da98d6"><span class="section-number-2">1.</span> Abstract</h2>
+<div class="outline-text-2" id="text-1">
+<p>
+You have a <code>vector&lt;sender&lt;int&gt;&gt;</code> and you need a <code>sender&lt;vector&lt;int&gt;&gt;</code>, or a <code>vector&lt;optional&lt;int&gt;&gt;</code> and you need an <code>optional&lt;vector&lt;int&gt;&gt;</code>.
+</p>
+
+<p>
+You don't want to write a binary tree. Again. By hand.
+</p>
+
+<p>
+You have a pure function. You have arguments in two vectors. You just want to zip the arguments together and apply it.
+</p>
+
+<p>
+You want to keep working on a data structure while something else works on it. Making copies is expensive.
+</p>
+
+<!-- TEASER_END -->
+
+<p>
+I am on a campaign to improve support in C++ for contemporary algorithms.
+By contemporary I mean more recent than the Sedgewick C++ Algorithms book I used back in the 90s.
+There has been extraordinary work done in programming language and algorithmic research in the last 30 years.
+Much of it even well understood and codified enough to be standardized.
+</p>
+
+<p>
+It's not one huge paper, though a couple are shaping up to be beefy.
+All of them have hooks for the types you already have; none of them asks you to throw away the binary tree you already wrote.
+</p>
+</div>
+</div>
+<div id="outline-container-org4d9245b" class="outline-2">
+<h2 id="org4d9245b"><span class="section-number-2">2.</span> Why four papers</h2>
+<div class="outline-text-2" id="text-2">
+<p>
+This started as a fingertree. A container, adapters for the classic structures it can model, and a Rope.
+The algorithms we already have work with it, but only as a Sequence, and a fingertree is a tree.
+So it needed algorithms that did not exist yet, and those algorithms have nothing to do with fingertrees.
+That is the first paper boundary.
+</p>
+
+<p>
+It was always a little strange that the standard library has nothing tree-shaped except <code>map</code> and <code>set</code>.
+Trees are basic.
+When I looked, it turned out the <code>Fix</code> data type could be implemented in C++, literally, and it worked surprisingly well.
+Pattern matching and the visitor are the same thing at the core, Church-encoded sum types fall out of that, and Kmett's recursion schemes stop being exotic.
+That is the tree paper, and it has its own reason to exist.
+</p>
+
+<p>
+If you have trees, you want to traverse them.
+The insight was that <code>invoke</code> is the key operation and <code>ap</code> is implementation detail.
+P3200 owns that, and the tree paper wanted it before I knew what it was.
+And then zip lists, data parallelism, and SIMD fell out of the same research, which I had not known going in.
+So the base paper is broader than trees.
+That is why it is the base.
+</p>
+
+<p>
+The papers are in the reverse of the order I found them.
+Each one is what the one before it turned out to need, and the last one turned out to be bigger than the need.
+</p>
+
+<p>
+They come apart cleanly.
+Without traverse and transpose the tree algorithms are less rich, but they are separable and useful: <code>Fix</code>, the recursion schemes, adaptable to the tree types you already have, treatable as Ranges.
+Fingertree survives on its own as a concrete container that most other languages have had for years; the base tree algorithms and the adapters are what make it a rich one.
+</p>
+
+<p>
+If only P3200 Transpose survives, we have Applicative and Traversable, instances for Ranges and others, and a worked-out path for Monad.
+Range of Context to Context of Ranges is enough.
+</p>
+
+<p>
+The word that crosses every boundary is Monoid.
+It was one of the first typeclasses I wrote, years ago, trying to get what C++11 concept maps would have given us.
+The interface is trivial.
+The number of different ways an <code>int</code> can be a Monoid is what forced most of the decisions about how instances are found and passed around.
+</p>
+
+<p>
+Backtick is parallel evolution.
+I have been thinking about it since C added <code>`</code>, <code>@</code>, and <code>$</code> to the basic character set for C23, and about the uniform function call proposals as really being about infix position.
+That it was actually possible I did not work out until the Brno WG21 meeting in Spring 2026.
+There was also a faction that wanted the backtick for escaping keywords into identifiers.
+Both turned out to be possible, but probably only if they were done together.
+The crossover with the rest of this is just that infix is easier to read than nesting, even more than pipelines are.
+</p>
+</div>
+</div>
+<div id="outline-container-org9eddf71" class="outline-2">
+<h2 id="org9eddf71"><span class="section-number-2">3.</span> What?</h2>
+<div class="outline-text-2" id="text-3">
+<p>
+The base paper is P3200.
+I got the number by honest accident and sat on it.
+</p>
+</div>
+<div id="outline-container-org81e8fc7" class="outline-3">
+<h3 id="org81e8fc7"><span class="section-number-3">3.1.</span> Transpose</h3>
+<div class="outline-text-3" id="text-3-1">
+<p>
+You have a <code>vector&lt;sender&lt;int&gt;&gt;</code> and you need a <code>sender&lt;vector&lt;int&gt;&gt;</code>. Or you need to swap array of struct to struct of array for lane-wise SIMD processing. And you don't want to write that loop one more time.
+</p>
+
+<p>
+This is actually what McBride and Paterson invented Applicative and Transpose <b>for</b>.
+Transposing a matrix is the opening example of <a href="https://www.staff.city.ac.uk/~ross/papers/Applicative.html"><i>Applicative Programming with Effects</i></a> (JFP 2008).
+</p>
+
+<p>
+Also, Applicative has almost nothing to do with partial application or currying.
+It is all about applying a pure function to arguments in contexts.
+</p>
+
+<p>
+One verb, three contexts.
+The code is from the <a href="https://github.com/steve-downey/transpose">transpose</a> repository's example, which builds and runs in CI.
+</p>
+
+<p>
+P3200, <i>Shape-Preserving Traversal and Transposition for Contextual Computations</i>, proposes a shape-preserving traversal facility together with <code>transpose</code> operations that convert a structure of contextual values into a contextual structure, and the bundled customization model it takes to do that coherently.
+</p>
+
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/transpose">https://github.com/steve-downey/transpose</a></dt><dd>Transpose Context and Structure</dd>
+</dl>
+</div>
+</div>
+<div id="outline-container-org571ef28" class="outline-3">
+<h3 id="org571ef28"><span class="section-number-3">3.2.</span> Algorithms for Trees</h3>
+<div class="outline-text-3" id="text-3-2">
+<p>
+Sometimes you don't want to flatten everything to a sequence.
+You want to preserve the shape of the structure.
+</p>
+
+<p>
+It also turns out there are <b>efficient</b> tools for building recursive data structures out of flat templated types, then folding them into a value, unfolding a value into a structure, and fusing the two so the structure is never materialized.
+The fold/unfold/fuse trio goes back to <a href="https://maartenfokkinga.github.io/utwente/mmf91m.pdf"><i>Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire</i></a> (Meijer, Fokkinga, and Paterson, 1991).
+</p>
+
+<p>
+We should standardize those tools, and provide the hooks so your current handwritten binary tree can use all the same algorithms.
+</p>
+
+<p>
+Here is yesterday's tree: <code>unique_ptr</code> children, not even copyable, no <code>Fix</code> anywhere.
+Three ingredients, and then the fold runs over it as it is.
+From the <a href="https://github.com/steve-downey/tree_algorithms">tree_algorithms</a> repository's examples.
+</p>
+
+<p>
+P4322, <i>Algorithms for Trees</i>, proposes generic algorithms centered on recursive structure instead of flat external iteration: fold, unfold, and the fusion of the two, plus the hooks that let a hand-written tree use them.
+</p>
+
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/tree_algorithms">https://github.com/steve-downey/tree_algorithms</a></dt><dd>Algorithms for Trees</dd>
+</dl>
+</div>
+</div>
+<div id="outline-container-org5077c29" class="outline-3">
+<h3 id="org5077c29"><span class="section-number-3">3.3.</span> Fingertrees</h3>
+<div class="outline-text-3" id="text-3-3">
+<p>
+A twenty-year-old data structure.
+<a href="https://www.staff.city.ac.uk/~ross/papers/FingerTree.html">Hinze and Paterson's 2006 paper</a> is still the reference, and Haskell has shipped it as <a href="https://hackage.haskell.org/package/containers/docs/Data-Sequence.html"><code>Data.Sequence</code></a> the whole time.
+</p>
+
+<p>
+That is, by the way, the same Paterson on all three foundational papers.
+</p>
+
+<p>
+It's "purely functional" and "persistent", which means that operations on the tree return a new tree rather than mutating the original tree.
+Nonetheless, by clever sharing of state, it is still very efficient.
+You can hand a fingertree to a long-running job on another thread and keep working on your own copy.
+You don't have to pause the world while writing out state to disk.
+</p>
+
+<p>
+Further, by annotating the interior nodes, many other data structures can be efficiently modeled, using monoids: a type, an associative binary operation, and an identity element.
+The monoidal tag accumulates a measurement of what is held below a node, and the tree is navigated by that measure.
+It can act as a sequence, a priority queue, or an interval map, all depending on the choice of measure.
+</p>
+
+<p>
+Every container in the standard library beats a fingertree at the one thing it was built for. A fingertree is merely decent at all of them at once, and a copy is O(1).
+That is very hard to beat.
+</p>
+
+<p>
+A <code>shared_ptr&lt;const vector&gt;</code> allows O(1) copy of the shared_ptr, but the <code>vector</code> can't be modified by anyone else. A <code>fingertree</code>, or any persistent data structure, can be modified without affecting anyone holding the old one. Modifications produce a new <code>fingertree</code>, cheaply.
+</p>
+
+<p>
+Split by measure, and the original is untouched.
+From the <a href="https://github.com/steve-downey/fingertree">fingertree</a> repository's example.
+</p>
+
+<p>
+P4325, <i>A Persistent Measured Sequence for the Standard Library</i>, proposes a persistent measured sequence abstraction with efficient concatenation, prefix-based search, and split operations, drawing on the finger-tree literature without committing to one implementation.
+</p>
+
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/fingertree">https://github.com/steve-downey/fingertree</a></dt><dd>Hinze &amp; Paterson's Fingertrees</dd>
+</dl>
+</div>
+</div>
+<div id="outline-container-orgcfd4e14" class="outline-3">
+<h3 id="orgcfd4e14"><span class="section-number-3">3.4.</span> Backticks For Infix</h3>
+<div class="outline-text-3" id="text-3-4">
+<p>
+<code>a `f` b</code> == <code>f(a, b)</code>
+</p>
+
+<p>
+This is apparently either something you have always desired, or you have no idea why anyone would ever need such a thing.
+</p>
+
+<p>
+C++26 added the backtick to the basic character set (<a href="https://wg21.link/p2558">P2558</a>). Nothing uses it yet.
+</p>
+
+<p>
+It's not the same as the <code>pizza</code> operator, <code>|&gt;</code> (<a href="https://wg21.link/p2011">P2011</a>), although they are near each other.
+</p>
+
+<p>
+Infix makes pipelines built from the algebraic gadgets I am proposing easier to read.
+Subject-verb-object is the common order in most of the native languages programmers reading this post use.
+No language stacks its verbs in front the way <code>f(g(h(x)))</code> does.
+Naming every intermediate result just to break up a chain makes the reader keep track of state that exists only to be named.
+</p>
+
+<p>
+P4307, <i>An Infix Operator and a Keyword Escape for C++</i>, proposes two uses for the backtick, the last printable ASCII character the language can still claim: any callable as a binary operator, and a keyword escaped for use as an ordinary identifier.
+Each is defined by rewrite into something the language already has, and they are proposed together because two independent claims on one character, designed separately, would end in contradiction.
+</p>
+
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/backtick">https://github.com/steve-downey/backtick</a></dt><dd>Infix function notation for C++
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/llvm-project/tree/backtick">https://github.com/steve-downey/llvm-project/tree/backtick</a></dt><dd>Backticks in LLVM</dd>
+<dt><a href="https://github.com/steve-downey/gcc/tree/backtick">https://github.com/steve-downey/gcc/tree/backtick</a></dt><dd>Backticks in GCC</dd>
+</dl></dd>
+</dl>
+</div>
+</div>
+</div>
+<div id="outline-container-orgd401524" class="outline-2">
+<h2 id="orgd401524"><span class="section-number-2">4.</span> "Only be sure always to call it please 'Research'" &mdash; Tom Lehrer</h2>
+<div class="outline-text-2" id="text-4">
+<p>
+The core ideas that run through all of this work are
+</p>
+<ol class="org-ol">
+<li>Higher Order Functions</li>
+<li>Internal Iteration</li>
+<li>Typeclasses</li>
+</ol>
+
+<p>
+None are at all novel.
+</p>
+
+<p>
+Higher order functions, functions that take functions as arguments, or return functions, are the central mechanism of Ranges and Senders, as well as being in Stepanov's STL.
+Separation of the mechanism, or shape, of an algorithm from the operation the algorithm performs is table stakes these days.
+</p>
+
+<p>
+Iteration is also a central concern of the STL.
+Applying functions to or inspecting each element in some collection in some manner defined by the structure (abstracted away from the algorithm that applies a user operation) was Stepanov's key insight in defining Generic Programming.
+The STL exposes the iteration externally, making Iterators a key component. Algorithms, Iterators, and Containers are the triad that defines the STL.
+Ranges provides a bridge to internal iteration, where the iteration is not necessarily exposed.
+</p>
+
+<p>
+It has turned out that external iteration, using pointers or indices, is a source of needless safety problems.
+Moving the details of unsafe operations, such as checking if an iterator is valid, or dereferenceable, into small and reused blocks of code improves safety, and correctness.
+It has also turned out that there is little to no loss of performance.
+Sometimes even performance improvements because the compiler can see it is lowering known safe code to unsafe implementation and can elide checks it might otherwise need to do.
+Compiler middle and back ends have learned an astonishing number of tricks, often driven by other languages that have made safety a priority.
+</p>
+
+<p>
+Typeclasses are newer to C++ as an organizing principle, but not as an implementation technique.
+They are merely a record that collects a coherent set of named operations together.
+In a language with first class support for them the compiler or runtime will arrange to make these names available to functions constrained on them.
+</p>
+
+<p>
+I am not proposing a language extension for typeclasses.
+</p>
+
+<p>
+I am proposing pure and efficient library mechanisms for discovering and forwarding the bundle of named operations.
+</p>
+
+<p>
+Use an object holding callables with well known names, one for each operation in a related family. A concrete interface.
+</p>
+
+<p>
+Provide a generic lookup mechanism for the object so that algorithms can find the instance for the types provided to the algorithms. The typeclass instance.
+</p>
+
+<p>
+Structs, with named operations. No other required indirection. No required virtual functions. No required inheritance.
+</p>
+
+<p>
+Everything visible to the compiler, and available for inlining and defunctionalization.
+</p>
+
+<p>
+The compiler's middle and back ends are extremely happy with them.
+</p>
+
+<p>
+I am proposing some more complicated machinery to help write a typeclass instance, one that derives the rest of the operations from a few core ones.
+Consumers of an instance do not care.
+All they look for is how to perform one of the named operations the typeclass provides.
+How it is provided is not their problem.
+Purely duck typing.
+</p>
+
+<p>
+The generic programming facilities of C++26 are enough to implement these abstractions type-safely.
+Even taking into account the effects of error handling and failures.
+Using these facilities also produces efficient and correct by construction code, at the cost of some debugging overhead without inlining, and some complexity in the implementation of the proposed framework for users to provide typeclass instances for their own types.
+</p>
+
+<p>
+Haskell is not the only language to use typeclasses as an organizing principle.
+<a href="https://lean-lang.org/">Lean</a>, which the mathematicians and the machine learning people have both taken up lately, borrowed them as well.
+</p>
+<blockquote>
+<p>
+A type class describes a collection of overloadable operations. To overload these operations for a new type, an instance is created that contains an implementation of each operation for the new type. For example, a type class named <code>Add</code> describes types that allow addition, and an instance of <code>Add</code> for <code>Nat</code> provides an implementation of addition for <code>Nat</code>.
+</p>
+</blockquote>
+<p>
+From <a href="https://lean-lang.org/functional_programming_in_lean/Overloading-and-Type-Classes/#type-classes"><i>Functional Programming in Lean</i></a>.
+</p>
+</div>
+</div>
+<div id="outline-container-org0d3cc23" class="outline-2">
+<h2 id="org0d3cc23"><span class="section-number-2">5.</span> "Why in the <b>Standard</b>"</h2>
+<div class="outline-text-2" id="text-5">
+<p>
+Typeclasses are shared vocabulary.
+A treaty between algorithm writers, data structure writers and programmers trying to use those two together.
+Standardizing the generic verbs of a typeclass allows generic reuse.
+That is why we standardize things.
+</p>
+
+<p>
+A typeclass is a very lightweight adapter.
+Providing the translation from the vocabulary a type would like to use for its own domain to the abstract verbs something like Traversable or Monad provides is a benefit to everyone.
+</p>
+
+<p>
+Providing the typeclass also signals how the native vocabulary of the type works.
+</p>
+
+<p>
+Anyone can build typeclass support for themselves.
+I certainly have, for years.
+Stepanov's insight was that making the interface between algorithms and containers a distinct third thing improved both algorithms and containers.
+Making the iterators what each sees turns M*N into M+N.
+Making them standard made them worth providing for everything, even third party code.
+</p>
+
+<p>
+We then failed to provide any support for writing iterators.
+</p>
+
+<p>
+This is a running problem.
+We also failed to provide support for writing coroutine types, and initially failed to provide the extension point for writing pipeable range algorithms.
+Writing typeclasses is a first-class part of the proposals, while keeping the coupling as minimal as I could make it.
+There's no inherent requirement to use the facilities.
+Algorithms and code that consume a typeclass do not care how it is implemented.
+</p>
+
+<p>
+We've also learned a lot about ABI stability and the mistakes that make evolution difficult.
+The lack of names in the vtable makes for silent breaks if that layout is ever changed or extended.
+This is one of the problems with locale facets in iostreams, as well as with <code>pmr::memory_resource</code>.
+Typeclasses are not virtual interfaces, and are fully typed.
+Changing a function in them can cause errors, and be a breaking change, but extending them can be a compatible, non-breaking change if the instance uses the implementation infrastructure, because derived operations are built from a small set of core functions.
+We can even add a new alternative basis operation in terms of the existing ones.
+Entirely new operation sets would instead be a new typeclass.
+</p>
+
+<p>
+Complexity of implementation is also an issue for new standard components.
+There can be legitimate concerns that specialized knowledge is necessary for a high quality implementation.
+This often comes up in numerical processing.
+However, in this case, the implementation is fairly boring.
+It is not at all complex and well within the normal work of a standard library writer.
+</p>
+
+<p>
+The typeclasses being proposed are ancient.
+It is highly unlikely that Monoid or Functor get new or different operations which would break everything.
+The implementation for a particular instance can be updated with normal care as the standard typeclasses being proposed are all stateless.
+User written typeclasses might have state, and that can be a useful instrumentation technique, but that is a user manageable problem.
+</p>
+</div>
+</div>
+<div id="outline-container-orgdd92091" class="outline-2">
+<h2 id="orgdd92091"><span class="section-number-2">6.</span> Not Quite What I Set Out To Do</h2>
+<div class="outline-text-2" id="text-6">
+<p>
+One of the main use cases I set out to solve with all of this turned out to be better not done at all.
+The particular problem of Unicode normalization can require many small insertions and deletions of code points in the middle of strings, and is a worst-case scenario for vector, and string.
+I was originally envisioning Text types that would maintain a normalization as an invariant as the text is manipulated.
+</p>
+
+<p>
+That turns out to be unnecessary.
+</p>
+
+<p>
+While I still believe that a Unicode Text type would be a valuable addition to the standard, simply maintaining well-formedness of the underlying UTF encoded data is sufficient to support Unicode algorithms and interoperability with facilities and languages, such as Python 3, that have well-formed UTF-8 as a hard requirement for bringing data into their string types.
+Normalization is best done once, as needed, at the boundaries of the system.
+Canonical normalization (<a href="https://unicode.org/reports/tr15/">UAX #15</a>) never changes the meaning of text, simply some details of representation.
+Unicode algorithms generally just do not care.
+</p>
+
+<p>
+I will still be bringing the Container I had planned, since it's very widely useful, available in several different languages already, and can solve many real-world problems efficiently and safely.
+Just not as a necessary part of Text.
+Instead as one of many Containers that Text could be an adapter for.
+</p>
+
+<p>
+A Text adapter is, also, not on my core road map for Unicode in C++29.
+Access to the primary algorithms defined by the Unicode standard is much more important, and would be, in any case, the underpinnings for a Text type.
+</p>
+</div>
+</div>
+<div id="outline-container-orgf38c107" class="outline-2">
+<h2 id="orgf38c107"><span class="section-number-2">7.</span> What I want</h2>
+<div class="outline-text-2" id="text-7">
+<p>
+I want excellent support in the standard for algorithms that are not just processing a sequence.
+</p>
+
+<p>
+I want to take what we have learned from the STL, from std::ranges, and from std::execution, and extend the capabilities to more classes of structures.
+</p>
+
+<p>
+I want C++ to be as expressive as Python, Rust, Swift, or Haskell.
+</p>
+
+<p>
+I want to package into the standard the tools, facilities, and vocabulary that make all of this accessible to working programmers.
+</p>
+
+<p>
+Without having to go back to University and get a Maths degree specializing in Category Theory and Programming Languages.
+</p>
+</div>
+</div>
+<div id="outline-container-orgd5cde58" class="outline-2">
+<h2 id="orgd5cde58"><span class="section-number-2">8.</span> When?</h2>
+<div class="outline-text-2" id="text-8">
+<p>
+Papers are forthcoming.
+</p>
+
+<p>
+Code exists.
+</p>
+
+<p>
+Public uses of the code exist, also.
+</p>
+<dl class="org-dl">
+<dt><a href="https://github.com/steve-downey/fixpoint">https://github.com/steve-downey/fixpoint</a></dt><dd>Astronautics with Kmett's recursion schemes</dd>
+<dt><a href="https://github.com/steve-downey/compile-time-scheme">https://github.com/steve-downey/compile-time-scheme</a></dt><dd>A compile time <del>Scheme</del> Common Lisp compiler</dd>
+<dt><a href="https://github.com/steve-downey/compile-time-forth">https://github.com/steve-downey/compile-time-forth</a></dt><dd>A compile time Forth compiler</dd>
+</dl>
+
+<p>
+In order to keep this feasible for C++29 I am keeping the papers minimal and focused.
+It's also why there are several papers instead of one "One Typeclass Proposal" paper.
+This means possibly leaving some work undone, without foreclosing it.
+The largest gap right now is a Monad typeclass.
+It's clear how to do one, and what would go in it.
+But it's not necessary for solving the problems that any of the papers I'm working on are trying to solve.
+</p>
+
+<p>
+The code is up now, and issues on any of the repos are welcome. Comments on the papers, when they land, even more so.
+</p>
+</div>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,258 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Continuous Integration Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '55 8 * * 5'
+
+concurrency:
+  group: ${{format('{0}:{1}', github.repository, github.ref)}}
+  cancel-in-progress: true
+
+jobs:
+  beman-submodule-check:
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.4
+
+  preset-test:
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.4
+    with:
+      matrix_config: >
+        [
+          {"preset": "gcc-debug", "image": "ghcr.io/bemanproject/infra-containers-gcc:latest"},
+          {"preset": "gcc-release", "image": "ghcr.io/bemanproject/infra-containers-gcc:latest"},
+          {"preset": "llvm-debug", "image": "ghcr.io/bemanproject/infra-containers-clang:latest"},
+          {"preset": "llvm-release", "image": "ghcr.io/bemanproject/infra-containers-clang:latest"},
+          {"preset": "appleclang-debug", "runner": "macos-latest"},
+          {"preset": "appleclang-release", "runner": "macos-latest"},
+          {"preset": "msvc-debug", "runner": "windows-latest"},
+          {"preset": "msvc-release", "runner": "windows-latest"}
+        ]
+
+  # The union of the three libraries' former matrices. Floors differ:
+  # beman.transpose and beman.tree_algorithms are C++23 (deducing this; gcc 14,
+  # clang 19). beman.fingertree needs std::inplace_vector at C++26, which only
+  # libstdc++ 16 ships; src/beman/CMakeLists.txt probes for it and skips
+  # fingertree elsewhere, so the full fingertree suite runs only in the gcc 16
+  # C++26 row.
+  #
+  # libc++ before llvm.org/PR160431 rejects any C++26 use of std::expected
+  # whose comparison operands drag expected in by ADL -- which includes
+  # constructing a vector<expected<T, E>>, transpose's central case. The fix
+  # is in the clang 23 image and in no earlier one, and it has not reached the
+  # libc++ shipped in the macOS SDK, so clang 22 and 21 test C++26 on
+  # libstdc++ only and appleclang stays on C++23. Restore libc++ to those rows
+  # once their toolchains carry the fix.
+  #
+  # BEMAN_TYPECLASS_USE_MODULES builds tree_algorithms as a module;
+  # transpose has no module interface and fingertree's cannot be built yet.
+  build-and-test:
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.4
+    with:
+      matrix_config: >
+        {
+          "gcc": [
+            { "versions": ["16"],
+              "tests": [
+                { "cxxversions": ["c++26"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++"],
+                      "tests": [
+                        "Debug.Default", "Release.Default",
+                        "Release.MaxSan", "Debug.Werror", "Debug.Coverage"
+                      ]
+                    }
+                  ]
+                },
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++"],
+                      "tests": [
+                        "Release.Default", "Debug.-DBEMAN_TYPECLASS_USE_MODULES=On"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            { "versions": ["15"],
+              "tests": [
+                { "cxxversions": ["c++26"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++"],
+                      "tests": [
+                        "Debug.Default", "Release.Default",
+                        "Release.MaxSan", "Debug.Werror"
+                      ]
+                    }
+                  ]
+                },
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++"],
+                      "tests": [
+                        "Release.Default", "Debug.-DBEMAN_TYPECLASS_USE_MODULES=On"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            { "versions": ["14"],
+              "tests": [
+                { "cxxversions": ["c++26", "c++23"],
+                  "tests": [{ "stdlibs": ["libstdc++"], "tests": ["Release.Default"]}]
+                }
+              ]
+            }
+          ],
+          "clang": [
+            { "versions": ["23"],
+              "tests": [
+                { "cxxversions": ["c++26"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++", "libc++"],
+                      "tests": [
+                        "Debug.Default", "Release.Default",
+                        "Release.MaxSan", "Debug.Werror"
+                      ]
+                    }
+                  ]
+                },
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++", "libc++"], "tests": ["Release.Default"]}
+                  ]
+                }
+              ]
+            },
+            { "versions": ["22"],
+              "tests": [
+                { "cxxversions": ["c++26"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++"], "tests": ["Release.Default"]}
+                  ]
+                },
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    { "stdlibs": ["libstdc++", "libc++"],
+                      "tests": [
+                        "Debug.Default", "Release.Default",
+                        "Release.MaxSan", "Debug.Werror",
+                        "Debug.-DBEMAN_TYPECLASS_USE_MODULES=On"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            { "versions": ["21"],
+              "tests": [
+                { "cxxversions": ["c++26"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++"], "tests": ["Release.Default"]}
+                  ]
+                },
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++", "libc++"], "tests": ["Release.Default"]}
+                  ]
+                }
+              ]
+            },
+            { "versions": ["20", "19"],
+              "tests": [
+                { "cxxversions": ["c++26", "c++23"],
+                  "tests": [
+                    {"stdlibs": ["libstdc++", "libc++"], "tests": ["Release.Default"]}
+                  ]
+                }
+              ]
+            }
+          ],
+          "appleclang": [
+            { "versions": ["latest"],
+              "tests": [
+                { "cxxversions": ["c++23"],
+                  "tests": [{ "stdlibs": ["libc++"], "tests": ["Release.Default"]}]
+                }
+              ]
+            }
+          ],
+          "msvc": [
+            { "versions": ["latest"],
+              "tests": [
+                { "cxxversions": ["c++23"],
+                  "tests": [
+                    { "stdlibs": ["stl"],
+                      "tests": [
+                        "Debug.Default", "Release.Default", "Release.MaxSan",
+                        "Debug.-DBEMAN_TYPECLASS_USE_MODULES=On"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+
+  # Docker's default seccomp profile blocks personality(ADDR_NO_RANDOMIZE).
+  # Current TSan runtimes need it to reserve their shadow address space on
+  # hosted runners. Keep every sanitizer row, with this permission confined
+  # to the TSan containers; the shared workflow has no container-options input.
+  thread-sanitizer:
+    name: "${{ matrix.compiler }} ${{ matrix.version }} ${{ matrix.cxxversion }} ${{ matrix.stdlib }} Release.TSan"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {compiler: gcc, version: '16', cxxversion: '26', stdlib: 'libstdc++', toolchain: gnu}
+          - {compiler: gcc, version: '15', cxxversion: '26', stdlib: 'libstdc++', toolchain: gnu}
+          - {compiler: clang, version: '23', cxxversion: '26', stdlib: 'libstdc++', toolchain: llvm}
+          - {compiler: clang, version: '23', cxxversion: '26', stdlib: 'libc++', toolchain: llvm-libc++}
+          - {compiler: clang, version: '22', cxxversion: '23', stdlib: 'libstdc++', toolchain: llvm}
+          - {compiler: clang, version: '22', cxxversion: '23', stdlib: 'libc++', toolchain: llvm-libc++}
+    container:
+      image: ghcr.io/bemanproject/infra-containers-${{ matrix.compiler }}:${{ matrix.version }}
+      options: --security-opt seccomp=unconfined
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Configure CMake
+        run: >-
+          cmake -B build -S . -G "Ninja Multi-Config"
+          -DCMAKE_CXX_STANDARD=${{ matrix.cxxversion }}
+          -DCMAKE_TOOLCHAIN_FILE=infra/cmake/${{ matrix.toolchain }}-toolchain.cmake
+          -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=./infra/cmake/use-fetch-content.cmake
+          -DBEMAN_BUILDSYS_SANITIZER=TSan
+      - name: Build and verify headers
+        run: |
+          cmake --build build --config Release --parallel 2
+          cmake --build build --config Release --target all_verify_interface_header_sets --parallel 2
+      - name: Install
+        run: cmake --install build --config Release --prefix /opt/beman.package
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+
+  vcpkg-ci:
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.4
+    with:
+      port_name: beman-typeclass
+      feature_combinations: |
+        [
+          {"features": {}},
+          {"features": {"modules": true}}
+        ]
+
+  create-issue-when-fault:
+    needs: [preset-test, build-and-test, thread-sanitizer]
+    if: failure() && github.event_name == 'schedule'
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.4
