@@ -250,7 +250,8 @@ The pattern document, [Forces][pd-forces].
 
 **Status.** SETTLED.
 
-**Rule.** Three facts, for every value of the type and for the read that is declared to lend.
+**Rule.** Three facts, for every value of the type.
+They are true or false of one alternative at a time; what a consumer can ask is the type's one declaration, by [lending-declaration](#lending-declaration).
 
 1. The referent's lifetime is not the wrapper's.
    Destroying the wrapper, moving from it or assigning to it invalidates no reference already read from it.
@@ -283,63 +284,95 @@ A type whose destructor reaches the referent in some state fails it: see [shared
 **Question.** What is the unit of a lending declaration: a type, or one read of a type?
 And so: where is it written, and what may a generic consumer conclude from it?
 
-**Status.** OPEN.
-Raised for the author's ruling on 7 December 2026.
+**Status.** SETTLED, 7 December 2026.
 
-**What the sources agree on.** Lending has to be declared, because the first fact of [lender-warrant](#lender-warrant) cannot be observed.
-Lending is in truth a property of one read: `expected<T&, E>` lends its value and owns its error, and `expected<T, E&>` the reverse.
-The model document says the warrant is made per alternative.
-The pattern document says "a read, not a type".
-The Lean model defines the warrant for a wrapper type and one of its reads.
+**Decided by.** The author, 7 December 2026, in this review.
 
-**Where they part.**
+**Rule.**
 
-- *The template argument.*
-  A wrapper that spells an alternative `X&` has declared that side lent.
-  This is per alternative, it is what [temporary-refusal](#temporary-refusal) reads, and it is available only to code that can name the wrapper's arguments.
-  `expected` uses it for both sides, by its plan's decision `borrow-error`.
-- *A trait.*
-  `enable_borrowed_range`, and P4270's `enable_borrowed_nullable`.
-  One fact per type, about one read, `*w`.
-  For `expected<T&, E>` it is silent on `error()`.
-  It is all a consumer has that knows a wrapper only through `*` and `bool`.
-- *The pattern document's rule 10.*
-  One declaration per type, for its main read, mirroring the trait, "since there is nowhere to put a second"; a reference argument on another side says that side lends.
-  The typeclass decisions add that each focus of an instance has its own lending fact ([instance-focus-selection][td-focus]), which is per read again, carried by the instance and not by the type.
+1. A declaration is made by a type, for its principal read, or not at all.
+   There is no second.
+   The special numbers are zero and one.
+2. A declaration must be true in every state of the type.
+   For a read that can yield any of several alternatives, as `visit` does over a `variant`, that means every alternative it can yield is lent.
+   So the numbers are zero, one and all, and "all" is one declaration whose truth is a conjunction, not several declarations.
+3. A reference template argument is not a declaration.
+   It is what the type's own constructors test, in [temporary-refusal](#temporary-refusal).
+4. Another side is reached by an adapter that makes it principal, and the adapter is a type with its own declaration.
+5. A read no declaration speaks for lets no reference out of an rvalue, at the cost of a copy.
+   That is [lending-default](#lending-default).
 
-The first two are in the model document.
-The third is a record of the typeclass work, and so is `expected`'s `borrow-error`; by the [order of trust](README.md#which-source-is-trusted) they are positions to test and not constraints on the ruling.
+The three facts of [lender-warrant](#lender-warrant) stay true or false one alternative at a time, and that is how a type's author reasons about them.
+What is per type is the declaration: the thing a consumer can ask.
 
-So there are three carriers, the argument, the trait and the instance, and no statement of how they relate.
-None of these is a contradiction in what lending is.
-It is a gap in what a declaration is.
+**Why.**
+The test for a question of this kind is what `variant` would do, and in general it can do nothing: which alternative is held is a fact of the state.
+`variant<A&, B>` cannot make the claim truly, for the reason `shared_ptr` cannot ([shared-owner-lending](#shared-owner-lending)).
+A rule that worked for two sides would be a rule for N, and N is what `variant` cannot have.
 
-**What a ruling has to say.**
+The theory the consumers are built on has one value of interest.
+Functor and Monad are over one parameter, and reaching another takes a different class or a wrapper that moves the focus.
+Applying them to a type that holds several values needs an adapter, lens-like, to shift the focus from the first.
 
-1. Whether the catalogue's unit is the read, with the trait defined as "the declaration for the read `*w`", or the type, with other sides handled as exceptions.
-2. Whether a reference template argument is a declaration on its own, or only evidence a trait specialization is expected to agree with.
-   Today `enable_borrowed_nullable` is specialized by hand for `optional<T&>` and `expected<T&, E>`, so the two can disagree.
-3. What a consumer may do with a read no carrier speaks for, such as `error()` seen through the trait.
-   [lending-default](#lending-default) says: let no reference out.
-4. Whether a declaration can be true of some states of a type and not others.
-   [shared-owner-lending](#shared-owner-lending) shows a type for which it is.
+The two rules were always written by different people.
+The Lean model's [lending-proxy][od-proxy] says so: the refusal test by the author of a wrapper, about construction; the declaration by the author of a type, for its consumers.
+A template argument is visible only to the first, so it was never a declaration.
 
-**What waits on it.** The row for every type in the audit matrix: what its declaration is and where it is found.
-The reconciliation of `free_value_or`'s `borrowed_nullable` with `expected`'s per-side rule.
-The typeclass instances' lending fact, and the decision [rebinding-reference-rules][td-rules], which is still open there.
-Whether the Lean model's `Lending.warrant` needs a second argument for the read where it now has the type's one read.
+Nothing needs building for it.
+Every wrapper of the Lean model has one read, and `Warrant.declared` asks whether the warrant is claimed for the type.
+
+The aim, apart from lending itself, is not to be theoretically interesting.
+
+**Standing.** chosen.
+Point 2 for a shared owner is proved, `shared_ptr_warrant` in [`Shared.lean`][lean-shared].
+For a sum with one lent and one owned alternative it is argued here and not proved.
+
+**What it costs.**
+
+- `expected<T, E&>` lends its error to its own converting constructors, which can see the argument, and to no generic consumer.
+  A reference from `error()` on an rvalue is undeclared.
+- `expected`'s plan decision `borrow-error`, that the error side lends as the value side does, stands as a statement about construction and about nothing else.
+- An eventual `either` has no principal side, and declares nothing without an adapter.
+
+**Sources differ.**
+The model document says "the warrant is made per alternative" and lists the template argument beside the trait under "Where the declaration is written".
+The first runs the facts and the declaration together; the second is point 3 the other way round.
+Both are to be reworded in `expected/`, as a change to that prefix.
+The pattern document's rule 10 has the type declare "for its main read", which agrees, and adds that a reference argument on another side "has said that side lends", which does not.
+An earlier draft of this entry said the Lean model defines the warrant for a type and one of its reads.
+It is keyed on the type alone.
+
+**What follows.**
+
+- The model document's two sentences, above.
+- A theorem for point 2 in the Lean model: a sum with one lent and one owned alternative fails the first fact on some run.
+  It would put `variant`'s case in the model.
+- The typeclass record [instance-focus-selection][td-focus] has a flipped instance "with its own lending fact" and no `Flip<>` wrapper type.
+  It agrees with point 4 if the instance object is the adapter.
+  Whether an object, and not a type, can carry a declaration is to be tested, with [callable-warrant](#callable-warrant).
+- `enable_borrowed_nullable` is specialized by hand for `optional<T&>` and `expected<T&, E>`.
+  Under point 3 that is as it should be, and it is the only declaration those types make.
+- [borrowed-iteration](#borrowed-iteration): `enable_borrowed_range` is then a range type's declaration for the read that yields its iterators, with nothing special about it.
+- [variant-lending](#variant-lending): `variant` declares only when every alternative is lent.
+
+**Check.** For each type in the audit matrix: its principal read, whether a declaration is made for it and where, and whether it is true in every state.
+Then every place a reference from another read leaves an rvalue.
 
 **Sources.** The model document, [Two facts, kept apart][md-two].
 The pattern document, [Forces][pd-forces], "A read, not a type", and [rule 10][pd-solution].
 The typeclass decisions, [context-family-keying][td-family] and [instance-focus-selection][td-focus].
-The Lean model, the design of phase 17, "The warrant is three predicates on runs".
+The Lean model, [lending-proxy][od-proxy] and `Warrant.declared` in [`Warrant.lean`][lean-warrant].
 
 **Log.**
 2026-12-07 — Raised.
 An earlier summary in the review called this a disagreement between a per-read pattern document and a per-type model.
-Read closely the model is per alternative too; what differs is the carrier.
+Read closely, every document says lending is a property of one read; what differed was what carries the declaration: the template argument, a trait, or a typeclass instance.
 2026-12-07 — The author's order of trust puts the Lean model and the model document above the library records.
-So the ruling starts from the warrant as the Lean model has it, for a type and one of its reads, and the instance as a carrier becomes part of [callable-warrant](#callable-warrant) and not a third answer here.
+2026-12-07 — Decided.
+The author's test: what would `variant` do, and the good special numbers are zero and one, since two is asking for N.
+Two points were added in discussion and accepted.
+`variant` can do one thing: a read over several alternatives lends when all of them are lent, so the numbers are zero, one and all.
+And the model document's "per alternative" is kept for the facts and dropped for the declaration.
 
 ## lending-default
 
@@ -746,6 +779,8 @@ This entry is the input list for the proposal that extends `variant` to referenc
 
 - Injection is by overload resolution over `FUN`, and the deleted-twin form does not carry over: see [refusal-form](#refusal-form).
 - Whether a lend between two `variant` types is by position or by type is not settled.
+- By [lending-declaration](#lending-declaration), a `variant` declares that it lends only when every alternative is lent.
+  Whether an alternative is lent in a given state is known to `visit`'s callable and to no type.
 - A change of alternative while a loan is out is one of the four lends [temporary-refusal](#temporary-refusal) accepts, and no rule on types can refuse it.
   `optional` and `expected` have the same hazard in `reset`, `emplace` and assignment of an owner, so it is not new with `variant`; `variant` has more ways to reach it and a valueless state.
 - The Lean model has a union whose inactive-member read is the hazard, and no `variant`.
@@ -818,8 +853,9 @@ The Lean model names `enable_borrowed_range` as a lending declaration and has no
   Its iconv views keep a caller's `span` buffer under a precondition written in prose.
 - `fingertree`'s iterator keeps its tree alive by a count: [shared-owner-lending](#shared-owner-lending).
 
-**What a rule would say.** Probably that a borrowed range is the first fact of [lender-warrant](#lender-warrant) asked of the range and its iterators, and so that `enable_borrowed_range` is one more carrier in [lending-declaration](#lending-declaration).
-That is a proposal of this draft and is in no source.
+**What a rule would say.** Probably that a borrowed range is the first fact of [lender-warrant](#lender-warrant) asked of the range and its iterators.
+By [lending-declaration](#lending-declaration), `enable_borrowed_range` is then the range type's one declaration, for the read that yields iterators.
+The first sentence is a proposal of this draft and is in no source.
 
 ## What no source states
 

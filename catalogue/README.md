@@ -85,7 +85,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [refusal-form](rules.md#refusal-form) | OPEN for `variant` | chosen |
 | [loan-passes-on](rules.md#loan-passes-on) | SETTLED | chosen |
 | [lender-warrant](rules.md#lender-warrant) | SETTLED | warranted |
-| [lending-declaration](rules.md#lending-declaration) | OPEN | — |
+| [lending-declaration](rules.md#lending-declaration) | SETTLED | chosen |
 | [lending-default](rules.md#lending-default) | SETTLED | chosen |
 | [mutable-loan-sharing](rules.md#mutable-loan-sharing) | SETTLED | proved |
 | [shared-owner-lending](rules.md#shared-owner-lending) | SETTLED | proved |
