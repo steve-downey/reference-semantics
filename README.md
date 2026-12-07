@@ -35,7 +35,9 @@ What the review finds against it is recorded as a thing not to repeat, or as a l
 - A commit touches one prefix, or the top level, and never both.
   A change across libraries is several commits under one merge.
   This is what lets `git subtree split` give each repository a clean branch.
-- What belongs to the review and to no library lives at the top level and is never pushed back: this file, `catalogue/`, `conformance/`.
+- What belongs to the review and to no library lives at the top level and is never pushed back: this file, `catalogue/`, `conformance/`, `provenance/`.
+  `provenance/` is the record of the working session of 3 to 5 December 2026 that came before the workspace: what the author said, the options not taken, what was checked and what was not.
+  It is background, and where it disagrees with a library's document the library's document is right.
 - Links inside a library keep pointing at that library's own repository on GitHub.
   They have to be right after the push back, not here.
 - `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are vendored copies of libraries that are also at the top level.
