@@ -19,7 +19,27 @@ Each entry reports what its sources say and where they differ, and marks as open
 | the typeclass decisions | [`typeclass/docs/transpose/decisions.md`](../typeclass/docs/transpose/decisions.md) | Rulings on what an instance does with a reference operand and a reference result. |
 | the Lean model | [`overload/docs/plan.md`](../overload/docs/plan.md), phases 17 and 18, and [`overload/Overload/Lending/`](../overload/Overload/Lending) | The check: definitions, theorems, and the one obligation. |
 
-Where two sources disagree, the model document and the Lean model are taken as current, and the entry says what the other source says under **Sources differ**.
+## Which source is trusted
+
+The sources are not equals.
+The order is the author's, given on 7 December 2026.
+
+1. **The Lean model and its documents**, in `overload/`.
+   Definitions, theorems and one obligation, kept honest by a proof checker.
+2. **The model document.**
+   Own, lend, give is the principled account, and the Lean model exists to keep it so.
+3. **Decisions recorded in the library repositories**: the rules document, the pattern document, the typeclass plan and decisions, the plans under `expected/docs/plan/`, and what the code does.
+   They were informed by the work that became the model, and most were made locally, to get something done, often beside the task at hand.
+   Some may be wishful about what can work.
+   Each is a record of what was decided and not evidence that it is right.
+
+Where two sources disagree, the higher is taken as current, and the entry says what the lower says under **Sources differ**.
+A rule that rests on the third tier alone has the status `RECORDED`: it stands as what the libraries do, and the audit tests it against the model before anything is built on it.
+
+The typeclass algorithms have the weakest connection to the model.
+Like Ranges they come from a value-semantic account, with expectations of the types they operate on, and the functions they are handed are ordinary C++.
+What they need from this catalogue is one thing, [callable-warrant](rules.md#callable-warrant): what the author of such a function warrants about the reference arguments it is given and the references it returns.
+
 `optional<T&>` has shipped, so an entry never asks it to change.
 What an entry finds against it goes under **Not to repeat**.
 
@@ -28,7 +48,9 @@ What an entry finds against it goes under **Not to repeat**.
 Each entry is headed by a slug named for its question, so the slug survives the answer changing.
 
 - **Question.** What is being asked.
-- **Status.** `SETTLED`, `OPEN` or `DEFERRED`.
+- **Status.** `SETTLED`, `RECORDED`, `OPEN` or `DEFERRED`.
+  `SETTLED` means the model or the model document states it, or the author ruled on it there.
+  `RECORDED` means a decision made in a library's repository that the model neither states nor checks.
   `OPEN` covers both a question nobody has answered and one the sources answer differently.
 - **Rule.** The answer, where there is one.
 - **Standing.** What kind of thing the rule is, from the list below.
@@ -69,11 +91,12 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [shared-owner-lending](rules.md#shared-owner-lending) | SETTLED | proved |
 | [loan-term](rules.md#loan-term) | SETTLED | proved |
 | [consumer-conduct](rules.md#consumer-conduct) | SETTLED | derived |
-| [nothrow-pointer-operations](rules.md#nothrow-pointer-operations) | SETTLED | chosen |
-| [owning-template-remainder](rules.md#owning-template-remainder) | SETTLED | chosen |
-| [comparison-meaning](rules.md#comparison-meaning) | OPEN in part | chosen |
-| [member-type-names](rules.md#member-type-names) | SETTLED | chosen |
-| [referent-types](rules.md#referent-types) | SETTLED | chosen, a stated departure |
+| [callable-warrant](rules.md#callable-warrant) | OPEN | warranted, once stated |
+| [nothrow-pointer-operations](rules.md#nothrow-pointer-operations) | RECORDED | chosen |
+| [owning-template-remainder](rules.md#owning-template-remainder) | RECORDED | chosen |
+| [comparison-meaning](rules.md#comparison-meaning) | RECORDED; OPEN for the laws | chosen |
+| [member-type-names](rules.md#member-type-names) | RECORDED | chosen |
+| [referent-types](rules.md#referent-types) | RECORDED | chosen; the records disagree |
 | [exception-exit](rules.md#exception-exit) | SETTLED | chosen |
 | [injection-payload](rules.md#injection-payload) | SETTLED | chosen |
 | [value-result-lender](rules.md#value-result-lender) | OPEN | — |
