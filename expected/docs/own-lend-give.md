@@ -215,8 +215,9 @@ A consumer gains one permission and loses one.
 A reference read from an rvalue wrapper may outlive the call.
 It may not be moved from.
 
-The warrant is made per alternative, like everything else here.
-`expected<T&, E>` makes it for the value side and not for the error side, and `expected<T, E&>` the reverse.
+The facts are true or false one alternative at a time, like everything else here.
+For `expected<T&, E>` they are true of the value side and not of the error side, and for `expected<T, E&>` the reverse.
+Declaring them is another matter: a type declares once, for its principal read, or not at all ([Two facts, kept apart](#two-facts-kept-apart)).
 
 ### What owns
 
@@ -310,7 +311,7 @@ A wrapper that reads so has declared nothing.
 
 "Not lent" means only that a reference from this read may not outlive an rvalue wrapper.
 It never means "owned, so an rvalue may be moved from".
-The default is safe because the two stay apart: an alternative nobody declared lets no reference out, and `std::move(w).error()` on a reference error still yields `E&`, so nothing is stolen either.
+The default is safe because the two stay apart: a read nobody declared lets no reference out of an rvalue, and `std::move(w).error()` on a reference error still yields `E&`, so nothing is stolen either.
 The cost of the default is a copy where a reference would have been sound.
 
 This is the blind spot of [One mechanism](#one-mechanism-ask-the-accessor) seen from both sides.
@@ -318,18 +319,19 @@ This is the blind spot of [One mechanism](#one-mechanism-ask-the-accessor) seen 
 The accessor cannot see a class that owns through an indirection.
 Both need the type to say.
 
-Where the declaration is written.
+A type declares that it lends for its principal read, or not at all.
+The declaration is written in a trait: `enable_borrowed_range`, or P4270's `enable_borrowed_nullable`.
+It is one fact per type, and it has to be true in every state of the type.
 
-- **In the template argument.** A wrapper that spells an alternative as `X&` has said that it lends it.
-  That is what R3's test reads, and it is available per alternative.
-- **In a trait.** `enable_borrowed_range`, and P4270's `enable_borrowed_nullable`, for a type whose spelling does not say.
-  A trait is one fact per type, about one read.
-  For `expected<T&, E>` it speaks for `*e` and is silent on `error()`.
+- **Zero, one or all.** `variant` is the test, and which alternative it holds is a fact of the state.
+  `variant<A&, B>` cannot make the claim truly.
+  A read that can yield any of several alternatives, as `visit` does, lends only when all of them are lent.
+- **A reference template argument is not a declaration.** It is what the type's own constructors look at, in R3's test, and they can look at each side.
+  The plan's [borrow-error](plan/reference-parity.md#borrow-error), that both sides of `expected` lend, is a statement about those constructors.
+- **Another side is reached by an adapter.** For `expected<T&, E>` the declaration speaks for `*e` and is silent on `error()`.
+  An adapter that makes the error the principal read is a type with its own declaration.
 
-A generic consumer that knows a wrapper only through `*` and `bool` sees one read and needs one fact.
-A wrapper that can name its own arguments has one per alternative.
-The typeclass work leaned to one lending property per type, with the error side not lent by default, because C++ has nothing to hang a per-read property on.
-`expected` could do better because the argument is there to look at, and the plan's [borrow-error](plan/reference-parity.md#borrow-error) ruled that both sides lend.
+A generic consumer knows a wrapper through `*` and `bool`, so it sees one read and needs one fact.
 
 ### A lender passes on only what it was granted
 
@@ -1535,3 +1537,6 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
   A shared owner is a handle onto a count, and `shared_ptr` does not lend under the warrant as stated.
   A reference read from a lender is a second place the accounting does not fit.
   The special cases of literal references gain the new extension paths and contexts.
+- 2026-12-08. What declares a loan, as Steve ruled on 7 December: a type, for its principal read, or not at all, and truly in every state.
+  [What a lender warrants](#what-a-lender-warrants) had the warrant made per alternative, and now says that of the facts only.
+  [Two facts, kept apart](#two-facts-kept-apart) had a reference template argument as a declaration, and it is not one.
