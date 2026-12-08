@@ -39,6 +39,7 @@ It is not a function of a type's members: a handle and the `unique_ptr` shape ha
 
 **Standing.** proved, on particular runs: `handle_does_not_own`, `owns_through_pointer`, `same_members_different_owning`, `ownership_transitive`, `loan_cuts_ownership`, `give_keeps_owner` in [`Owning.lean`][lean-owning].
 "Always destroys" is a statement over every run and no theorem makes it.
+And a destructor models owning in correct code: reading owning back from code assumes the code is correct.
 
 **Sources.** The model document, [What owns][md-owns].
 The Lean model, [owning-definition][od-owning].
@@ -153,6 +154,9 @@ Access then move, `std::move(*r)`, skips the one place that knows whether the al
 **Standing.** derived, from [read-category](#read-category) and [operation-table](#operation-table).
 Listed because it is the `boost::optional<T&>` defect, and because the same shape was found and fixed in `expected` and in ten places in `typeclass`.
 
+**Sources differ.** The pattern document says the Boost defect was in assignment.
+The model document reports what was run: construction moves from the referent, in Boost 1.64 to 1.90.
+
 **Sources.** The rules document, [R5][rd-r5].
 The pattern document, [Problem][pd-problem] and [rule 6][pd-solution].
 The model document, [Appendix: the stolen referent][md-appendix].
@@ -196,8 +200,8 @@ The pattern document states the rule as deleted overloads and does not name the 
 **Check.** For each binding constructor and each value category, which type the trait is asked of.
 `optional<T&>` asks it of the template argument, and `expected` does the same.
 `free_value_or`'s `reference_or` has two tests; the second is on `deref_t<T>`, the accessor's result, which is the form `refusal_on_argument_not_on_accessor` shows refusing nothing for an rvalue owner.
-It is not a defect there: `reference_or` refuses an rvalue owner by the declaration, `borrowed_nullable`, before either test is reached ([`reference_or_rvalue_owner`][hz]).
-The function follows the second rule set of the Lean model and not the first, and the test on `deref_t<T>` is left to catch an `operator*` that returns by value.
+Its `borrowed_nullable` requirement covers that case: `reference_or` on an rvalue `std::optional<int>` is ill-formed there, compiled on GCC 15 and 16 and Clang 20 to 24 (kept as [`reference_or_rvalue_owner`][hz]).
+So the second test is redundant for an owner and is not a hole; it is left to catch an `operator*` that returns by value.
 Every paper's sentence about dangling, against "a proxy that errs both ways".
 
 **Not to repeat.** `optional<T&>` falls back to a polyfill for the trait whose own comment calls it not exhaustive, and one constructor tests the forwarded type and then converts from an lvalue.
@@ -396,7 +400,9 @@ The pattern document, [Forces][pd-forces], "Two facts that pull apart".
 
 **Check.** That nothing infers lending from an lvalue read.
 `free_value_or` trusts any lvalue nullable, which is a third rule beside the trait and the argument: an lvalue's own lifetime stands in for the loan's term.
-That nothing checks the converse either: an opted-in type whose `operator*() &&` returned `X&&` would be moved from.
+That nothing checks the converse either.
+A type opted in to `enable_borrowed_nullable` whose `operator*() &&` returns `X&&` is moved from by `value_or`: run on 7 December 2026, the referent is left empty.
+The fault is the declarer's, since the third fact is false of the type; but it is the fact that can be observed, so `borrowed_nullable` could check it.
 
 ## mutable-loan-sharing
 
@@ -483,9 +489,24 @@ What the consumer hands a callable, and what it does with what comes back, is [c
 
 **Question.** What does the author of a function handed to a typeclass operation warrant about the reference arguments it is given and the references it returns?
 
-**Status.** OPEN.
+**Status.** OPEN in part.
 Raised on 7 December 2026 from the author's account of where the typeclass algorithms stand.
-No source states it.
+What a returned reference warrants and whether an argument may be kept are settled; the rest is open.
+
+**Rule, so far.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
+It is the weakest warrant that a projection such as `&employee::name` already keeps.
+Whether the reference may be kept is then the algorithm's to work out, from the operand it read the argument from: an lvalue, or a type that declares it lends.
+From any other rvalue, a kept reference is the algorithm's fault and not the function's.
+
+The algorithm warrants that a reference argument is good for the call, and nothing longer.
+A function that keeps one past its return relies on what its author knows of the operand, and the fault is the author's if that is wrong.
+Returning a reference is not keeping it.
+
+**Decided by.** The author, 7 December 2026, for both rules.
+
+**Not taken.** That the referent outlasts the call whatever the operand was, which every member projection breaks on an rvalue owner.
+That the function warrants nothing, so that the algorithm must always decay.
+That an argument may be kept when the operand is an lvalue or declares that it lends: the function cannot see which, since `X&` looks the same from either and from an rvalue `unique_ptr`.
 
 **The setting.** The typeclass algorithms come from a value-semantic model, as Ranges does, and have expectations of the contexts they operate on.
 The functions they accept are open extension points written in ordinary C++: they may take a parameter by reference, keep it, move from it, or return a reference.
@@ -501,11 +522,12 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
    That half is the algorithm's to keep, and the stolen referent is what breaking it looks like ([owner-conversion](#owner-conversion)).
 2. *What the function may do with a reference argument.*
    Whether it may keep it past the call.
-   By [lending-default](#lending-default) the answer for an argument read from an undeclared context is no.
+   Settled, by the rule above: not on the algorithm's word.
    Whether an rvalue argument may be moved from is already answered by its type.
 3. *What a returned reference may refer to.*
-   The argument's referent, in which case its term is the argument's; something that outlives the operation; never a local or a by-value parameter.
-   Which of the first two it is cannot be observed from the function's type, which is the lender's first fact over again.
+   Settled, by the rule above: anything that lasts at least as long as the argument's referent.
+   So never a local or a by-value parameter.
+   For a function of several arguments the draft reads it as the shortest-lived of them, which has not been put to the author.
 4. *What the algorithm may do with a returned reference.*
    Decay it, which needs nothing from the function and costs a copy, or keep it, which rests on item 3 and on the term of the context it was read from.
    That choice is [reference-result-wrapping](#reference-result-wrapping).
@@ -516,7 +538,13 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
 **What is recorded.** The typeclass decisions [reference-operand-constness][td-constness], that the function receives `T&` and that owning is detected from `*as_const(o)` and `*move(o)`, and [reference-result-wrapping][td-wrapping], that `invoke`, `fmap` and `pure` decay.
 Both are library records.
 The second is the default that needs no warrant, which is a point in its favour that its own entry does not make.
-The first detects owning by observation, and [lending-default](#lending-default) says a read that looks like an lvalue has declared nothing; what it is used to conclude needs checking against that.
+The first detects owning by observation.
+Checked on 7 December 2026, it is used only to choose the constness and category of what the function is handed, which is the fact that can be observed, and not to conclude that anything lends.
+So it agrees with [lending-default](#lending-default), though its word for what it detects is not [owning-definition](#owning-definition)'s: by it a `unique_ptr` does not own.
+
+The model document, above both, has two of the answers as proposals in [For a typeclass][md-typeclass]: `fmap` hands the function what the ref-qualified accessor yields from the forwarded wrapper, and a reference result is lent.
+The first is item 1.
+The second is the opposite of the recorded decay, and it is a hazard exactly when the operand is an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)).
 
 **Standing.** Once stated, warranted.
 The Lean model has `Semantic` requirements and `#owes` for exactly this kind of fact, and no callable with a reference parameter yet.
@@ -530,6 +558,8 @@ Every derived operation that wraps the user's function in a closure of its own, 
 
 **Log.**
 2026-12-07 — Raised.
+2026-12-07 — The author ruled on item 3: at least as long as the argument's referent.
+2026-12-07 — The author ruled on item 2: the argument is good for the call and nothing longer.
 
 ## nothrow-pointer-operations
 
@@ -547,8 +577,9 @@ Where the same operation also constructs or assigns an owned alternative it is c
 **Sources.** The rules document, [R6][rd-r6].
 
 **Check.** `noexcept` on every such operation.
-In `expected`, construction of a lent error from `unexpect` is not `noexcept`, recorded as pending.
-The typeclass plan's comparison of the two libraries found rebinding not `noexcept` in `expected` where it is in `optional`.
+In `expected`, construction of a lent error from `unexpect` is not `noexcept`.
+It is left so on purpose: the declaration is the working draft's, and `expected`'s plan ruled that only new declarations gain `noexcept`.
+The typeclass plan lists rebinding as not `noexcept` in `expected`; that was true of the copy it vendors and has since been fixed.
 
 **Not to repeat.** Four converting constructors of `optional<T&>` are specified `noexcept(noexcept(is_nothrow_...))`, which is always true.
 The value is the right one for a pointer store; the spelling is a wording defect to report, not a behaviour to change.
@@ -567,7 +598,8 @@ It rests on the rules document alone; the model neither states nor checks it.
 **Sources.** The rules document, [R7][rd-r7].
 
 **Check.** A diff of each reference specialization's declarations against the primary's.
-In `expected`, `unexpected<E&>::operator==` uses Mandates where the reference specializations use constraints, and the typeclass plan found an unconstrained `operator==`.
+The typeclass plan lists an unconstrained `operator==` in `expected`; that was true of the copy it vendors and has since been fixed.
+`unexpected<E&>::operator==` uses Mandates, as `unexpected<E>` does, so it follows the rule.
 The `expected<T&, E>` value constructor and `operator=(U&&)` lack an exclusion the primary has.
 
 ## comparison-meaning
@@ -685,7 +717,9 @@ It is the fourth of the lends [temporary-refusal](#temporary-refusal) accepts, t
 
 **What is there today.** `free_value_or` refuses an rvalue owning nullable in `value_or` and `or_invoke` unless the result type is the nullable's own value type.
 `or_construct` has no such guard.
-`or_construct<string_view>` on an rvalue `optional<string>` compiles, and reading the result is a use of storage after deallocation ([`or_construct_view_of_rvalue_owner`][hz], with `value_or_view_of_rvalue_owner` as the control that is refused).
+`or_construct<std::string_view>(f(), "d")`, where `f` returns `std::optional<std::string>`, compiles and is a heap-use-after-free under AddressSanitizer, on GCC 15 and 16 and Clang 20 to 24, 7 December 2026.
+It is kept as [`or_construct_view_of_rvalue_owner`][hz], with `value_or_view_of_rvalue_owner` as the control that is refused.
+Issue 14 named `value_or` and `or_invoke` and is closed; this is the same hole in the third function.
 `expected<T&, E>::value_or` returns `remove_cv_t<T>` from one `const` overload, and `optional<T&>::value_or` returns `decay_t<T>`.
 
 **Sources.** The model document, the open point "A value result that is itself a lender".
@@ -706,15 +740,18 @@ The pattern document, [rule 7][pd-solution].
 - D4280: a reference-returning callable gives `expected<U&, E>`, "a property of the callable".
 - The typeclass decisions, [reference-result-wrapping][td-wrapping], decided 6 December 2026: `invoke`, `fmap` and `pure` decay; a reference result is available only where the caller names a reference context as the target; "`invoke` is not `transform`".
 - The model document: lists it as open, "lent, or decayed by default with the lent result as a second named form".
+  Its section [For a typeclass][md-typeclass] takes the first side, as a proposal nothing has been built against: "decaying a reference result is an Own the caller did not ask for".
 
 **The hazard.** A member `transform` on an rvalue owning wrapper, with a callable that returns a reference into its argument, yields a handle into the temporary.
 That is the refused cell of [operation-table](#operation-table), reached without any constructor [temporary-refusal](#temporary-refusal) guards.
 The typeclass decisions measured it on `optional` and recorded it as accepted.
-It reproduces on beman.optional and on the primary `expected`: the handle compiles, and reading through it is a use of storage after deallocation ([`transform_reference_from_rvalue_owner`][hz], `optional_transform_reference_from_rvalue_owner`).
-The converting constructor from the same rvalue owner is deleted (`convert_reference_from_rvalue_owner`), so the two ways to the same lend disagree.
+Run on 7 December 2026 with a callable `const emp& -> const std::string&` and a prvalue owner, `std::optional`, `beman::optional` and `beman::expected` each compile it with no error and each is a stack-use-after-scope under AddressSanitizer, on GCC 16 and Clang 23.
+The two Beman types are kept as cases, [`transform_reference_from_rvalue_owner`][hz] and `optional_transform_reference_from_rvalue_owner`.
+In `expected` the converting constructor from the same rvalue owner is deleted (`convert_reference_from_rvalue_owner`), so the two ways to the same lend disagree.
+`transform_error` has the same shape and was not run.
 
-**Trust.** Three of the four answers are library records, and the fourth, the model document's, is that it is open.
-So nothing above the third tier has answered it.
+**Trust.** Three of the four answers are library records.
+The model document's is open with a leaning, and the leaning is the opposite of the typeclass ruling.
 
 **What would settle it.** [callable-warrant](#callable-warrant), since a reference result is sound exactly when what the callable returned is good for as long as the result is kept.
 Then a rule for the member operation on an rvalue owner: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
@@ -729,7 +766,8 @@ For `optional` the behaviour is fixed, so the entry will carry a **Not to repeat
 **The case.** [temporary-refusal](#temporary-refusal) refuses a lend from an owner on its way out.
 For a parameter that lend is sound, and `string_view` and `function_ref` allow it.
 The refusal protects the variable and the return value at the parameter's expense.
-The author's account, 3 December 2026: the conversion is safe for one call stack and unsafe in general, so `optional<const T&>` and `expected<const T&, E>` make the caller spell it out; and what `string_view` takes from a temporary may be a loan whose term is the full-expression, which nothing in its type says.
+The author's account, 3 December 2026: the conversion is safe for one call stack and unsafe in general, so `optional<const T&>` and `expected<const T&, E>` make the caller spell it out; such a handle cannot lend on, cannot safely be copied or stashed, and does not carry over to async without async scopes; and Lend may give a more principled way to say so.
+That what `string_view` takes is a loan whose term is the full-expression is an agent's framing of that account, in the model document and never confirmed.
 
 **Standing.** `proxy_not_complete` in [`Proxy.lean`][lean-proxy] has the loan to a parameter as a refused safe run.
 

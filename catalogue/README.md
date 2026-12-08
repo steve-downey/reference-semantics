@@ -91,7 +91,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [shared-owner-lending](rules.md#shared-owner-lending) | SETTLED | proved |
 | [loan-term](rules.md#loan-term) | SETTLED | proved |
 | [consumer-conduct](rules.md#consumer-conduct) | SETTLED | derived |
-| [callable-warrant](rules.md#callable-warrant) | OPEN | warranted, once stated |
+| [callable-warrant](rules.md#callable-warrant) | OPEN in part | warranted |
 | [nothrow-pointer-operations](rules.md#nothrow-pointer-operations) | RECORDED | chosen |
 | [owning-template-remainder](rules.md#owning-template-remainder) | RECORDED | chosen |
 | [comparison-meaning](rules.md#comparison-meaning) | RECORDED; OPEN for the laws | chosen |
