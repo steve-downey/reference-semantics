@@ -489,14 +489,15 @@ What the consumer hands a callable, and what it does with what comes back, is [c
 
 **Question.** What does the author of a function handed to a typeclass operation warrant about the reference arguments it is given and the references it returns?
 
-**Status.** OPEN in part.
+**Status.** SETTLED, 8 December 2026.
 Raised on 7 December 2026 from the author's account of where the typeclass algorithms stand.
-Open still: what a function of several arguments warrants, and whether the warrant is declared or assumed.
 
-**Rule, so far.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
+**Rule.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
 It is the weakest warrant that a projection such as `&employee::name` already keeps.
 Whether the reference may be kept is then the algorithm's to work out, from the operand it read the argument from: an lvalue, or a type that declares it lends.
 From any other rvalue, a kept reference is the algorithm's fault and not the function's.
+For a function of several arguments, it is the shortest-lived of their referents.
+So the algorithm may keep the reference only if every operand is an lvalue or declares that it lends.
 
 The algorithm warrants that a reference argument is good for the call, and nothing longer.
 A function that keeps one past its return relies on what its author knows of the operand, and the fault is the author's if that is wrong.
@@ -505,7 +506,10 @@ Returning a reference is not keeping it.
 The plain verbs decay a returned reference, so they always produce values.
 A reference result comes only from a separate, named form, which is ill-formed unless the operand is an lvalue or declares that it lends.
 
-**Decided by.** The author, 7 December 2026 for the first two rules and 8 December 2026 for the third.
+The warrant is assumed and not declared.
+Passing a function to an algorithm makes it, and if it is false the fault is with whoever supplied the function.
+
+**Decided by.** The author, on 7 December 2026 for the first two rules, and on 8 December 2026 for the third, the fourth and the case of several arguments.
 
 **The author's account of the third.** It mirrors the distinction between member `transform` and the algorithm `transform`.
 It suggests a different, named, algorithm for the cases where a mutating algorithm is actually desired.
@@ -516,10 +520,20 @@ An eager verb has let go of the operand by the time it returns, so it has to cop
 A lazy form would be a third way to avoid the copy, beside the named reference form.
 And a mutating algorithm may mean the named reference form, whose result can be written through, or one that updates the operand in place; the second needs no reference in the result.
 
+**The author's account of the fourth.** Adding ceremony would probably not increase safety, and would annoy programmers.
+Making them type more boilerplate for something they are incorrectly certain about doesn't increase correctness, much, and it increases code bloat, since wrappers are not free in C++.
+UTF transcoding is leaning the same way: when a programmer is certain that a `char*` always holds UTF-8, requiring a cast, or a "range cast", does not improve correctness.
+That case is slightly different.
+The signature is of no use for any other scenario, and mojibake is incorrect defined behavior, not unsafe.
+
+**Inferred from it, not confirmed.** The argument tells against a mark a programmer adds at each call.
+It leaves [lending-declaration](#lending-declaration) alone, where the type's author declares once and the default without it is safe.
+
 **Not taken.** That the referent outlasts the call whatever the operand was, which every member projection breaks on an rvalue owner.
 That the function warrants nothing, so that the algorithm must always decay.
 That an argument may be kept when the operand is an lvalue or declares that it lends: the function cannot see which, since `X&` looks the same from either and from an rvalue `unique_ptr`.
 That a verb keep the reference where that is safe and decay otherwise, which makes the result's type depend on the operand's value category.
+That the named form accept only functions marked as keeping the warrant, by a trait or a wrapper.
 That a verb keep the reference and be ill-formed where that is not safe, which refuses a projection from an rvalue owner when only a copy was wanted.
 
 **The setting.** The typeclass algorithms come from a value-semantic model, as Ranges does, and have expectations of the contexts they operate on.
@@ -529,7 +543,7 @@ So, as with [lender-warrant](#lender-warrant), the rule is not something the alg
 It is a set of facts the function's author certifies, and if one is false, what breaks is that author's fault and not the algorithm's.
 The Standard already reads a semantic requirement this way ([res.on.requirements]/2), and the Lean model's plan left the door open for it: the typeclass side "may import [the lending side] later, when a functor is asked what it does with a reference argument".
 
-**What the entry has to state.** This list is the draft's proposal for the questions, not for the answers.
+**The questions it answers.**
 
 1. *What the algorithm hands over.*
    By [consumer-conduct](#consumer-conduct) it reads the context whole and passes what the read yields: an lvalue from a lender in any category, an rvalue only from an owner on its way out.
@@ -541,14 +555,14 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
 3. *What a returned reference may refer to.*
    Settled, by the rule above: anything that lasts at least as long as the argument's referent.
    So never a local or a by-value parameter.
-   For a function of several arguments the draft reads it as the shortest-lived of them, which has not been put to the author.
+   With several arguments, the shortest-lived.
 4. *What the algorithm may do with a returned reference.*
    Decay it, which needs nothing from the function and costs a copy, or keep it, which rests on item 3 and on the term of the context it was read from.
    Settled, by the rule above: the plain verbs decay it, and a named form keeps it.
    What a member such as `transform` does is [reference-result-wrapping](#reference-result-wrapping).
 5. *Whether the warrant is declared or assumed.*
-   A lender declares; a callable has nowhere to declare today.
-   If it is assumed, the default has to be the one that needs no warrant.
+   Settled, by the rule above: assumed.
+   The default, the plain verb, is the one that needs no warrant, and calling the named form is the opt-in.
 
 **What is recorded.** The typeclass decisions [reference-operand-constness][td-constness], that the function receives `T&` and that owning is detected from `*as_const(o)` and `*move(o)`, and [reference-result-wrapping][td-wrapping], that `invoke`, `fmap` and `pure` decay.
 Both are library records.
@@ -563,7 +577,7 @@ The second is the opposite of the rule, and it is a hazard exactly when the oper
 Its reason, that decay is "an Own the caller did not ask for", no longer holds: the caller asks for it by choosing the verb.
 Rewording that section is a follow-up in `expected/`, not done.
 
-**Standing.** Once stated, warranted.
+**Standing.** Warranted.
 The Lean model has `Semantic` requirements and `#owes` for exactly this kind of fact, and no callable with a reference parameter yet.
 
 **Sources.** The author, 7 December 2026.
@@ -579,6 +593,8 @@ Every derived operation that wraps the user's function in a closure of its own, 
 2026-12-07 — The author ruled on item 2: the argument is good for the call and nothing longer.
 2026-12-08 — The author ruled on item 4: the plain verbs decay, and a reference result needs a named form.
 This upholds the typeclass ruling of 6 December 2026, and narrows it: the named form is refused on an rvalue that does not declare that it lends.
+2026-12-08 — The author ruled on item 5, that the warrant is assumed, and confirmed shortest-lived for several arguments.
+The entry is settled.
 
 ## nothrow-pointer-operations
 
