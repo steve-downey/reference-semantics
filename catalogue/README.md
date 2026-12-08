@@ -43,6 +43,8 @@ What they need from this catalogue is one thing, [callable-warrant](rules.md#cal
 `optional<T&>` has shipped, so an entry never asks it to change.
 What an entry finds against it goes under **Not to repeat**.
 
+What the libraries do against these rules is in [audit.md](audit.md).
+
 ## Shape of an entry
 
 Each entry is headed by a slug named for its question, so the slug survives the answer changing.
@@ -99,6 +101,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [referent-types](rules.md#referent-types) | RECORDED | chosen; the records disagree |
 | [exception-exit](rules.md#exception-exit) | SETTLED | chosen |
 | [injection-payload](rules.md#injection-payload) | SETTLED | chosen |
+| [element-handover](rules.md#element-handover) | OPEN | — |
 | [value-result-lender](rules.md#value-result-lender) | OPEN | — |
 | [reference-result-wrapping](rules.md#reference-result-wrapping) | OPEN in part | — |
 | [parameter-loan](rules.md#parameter-loan) | OPEN | — |

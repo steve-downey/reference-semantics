@@ -483,6 +483,7 @@ The model document, [Two facts, kept apart][md-two].
 
 **Check.** Every generic function over wrappers: the `free_value_or` functions, the typeclass instances and derived operations.
 In `typeclass`, derived monad operations capture `[&]` and assume a synchronous bind, and `finger_tree_traversable` keeps a vector of element pointers on the same assumption; each is a reference kept on a term the consumer assumes and nothing declares.
+The [audit](audit.md) cleared the second and reproduced the first, for a `bind` that is deferred.
 What the consumer hands a callable, and what it does with what comes back, is [callable-warrant](#callable-warrant).
 
 ## callable-warrant
@@ -738,6 +739,20 @@ The model document, [The bias and the injection][md-bias].
 **Check.** `expected` only.
 `unexpected<E&>` has no conversion from `unexpected<G&>`, which the uniform rule would give it.
 
+## element-handover
+
+**Question.** When the operand is an lvalue, may an algorithm hand the function a copy of an element in place of the element?
+
+**Status.** OPEN.
+Raised by the [audit](audit.md#copied-elements), 8 December 2026.
+
+**The case.** A fold whose state is a `string_view` or a pointer, "the longest string in this vector", keeps a reference argument past the call.
+[callable-warrant](#callable-warrant) says the function's author then relies on what they know of the operand.
+What they know, that it is a named vector, is right, and the result dangles, because what they were handed was not in the vector.
+[consumer-conduct](#consumer-conduct) says a consumer takes what the wrapper yields, which reads against the copy, but it was written of wrappers and not of containers.
+
+**What is there today.** Both, in one library, by operation and by type.
+
 ## value-result-lender
 
 **Question.** When an operation returns by value and the value is itself a handle, has the loan ended?
@@ -759,6 +774,9 @@ Issue 14 named `value_or` and `or_invoke` and is closed; this is the same hole i
 **Sources.** The model document, the open point "A value result that is itself a lender".
 The pattern document, [rule 7][pd-solution].
 `steve-downey/free_value_or` issue 14.
+
+The [audit](audit.md#value-handle-results) found the same case on the function's side, in `bind` and `fmap`, and in the fallback of all three value-producing functions.
+[callable-warrant](#callable-warrant) does not reach it, since what the function returns is not a reference.
 
 **What would settle it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
 
