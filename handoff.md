@@ -5,20 +5,23 @@ Rewritten when a stage closes; the dated line says which.
 
 ## Where things stand, 8 December 2026
 
-The workspace exists, the rule catalogue is drafted, one of its two gating questions is ruled on, and the first hazard cases are compiled.
+The workspace exists, the rule catalogue is drafted, `lending-declaration` is ruled on and `callable-warrant` in part, and the first hazard cases are compiled on current compilers.
 Nothing has been pushed back to any library.
 
-`main` holds the six subtree imports and the README.
-Two branches are stacked on it and not merged:
+`main` holds the six subtree imports, the README, and [`provenance/`](provenance/README.md), the record of an earlier long session on the same problem.
+It is background and holds no rulings; read its `author-statements.md` first.
+
+Two branches are not merged to `main`:
 
 - `rule-catalogue`: [`catalogue/`](catalogue/README.md), 35 entries.
-- `hazard-cases`, on top of it: [`conformance/hazards/`](conformance/hazards/README.md), and this file.
+- `hazard-cases`: all of `main` and `rule-catalogue`, and [`conformance/hazards/`](conformance/hazards/README.md) and this file.
 
 No pull request is open.
 There is no CI here, on purpose.
+The branches are mirrored on GitHub (`origin`), `ceridwen` and `mimir`; a push goes to all three.
 
-The session that did this ran in a cloud container with GCC 13.3 and Clang 18.1 only, and no Lean toolchain.
-Everything below that says "not run" or "not built" is for that reason.
+The work is now on the author's workstation, which has the release and trunk compilers of GCC and Clang, and Lean.
+`/usr/bin/g++-16` there is a pre-release snapshot; the release is `~/.local/bin/g++-16`.
 
 ## What was decided, and by whom
 
@@ -38,7 +41,9 @@ All by the author, in the session.
   A reference template argument is not a declaration.
   Another side is reached by an adapter.
 - **The typeclass algorithms need one thing from the catalogue**: what the author of a function handed to them warrants about reference arguments and reference results.
-  That is [callable-warrant](catalogue/rules.md#callable-warrant), raised and open.
+  That is [callable-warrant](catalogue/rules.md#callable-warrant), and two parts of it are ruled on.
+  A function that returns a reference warrants that the referent lasts at least as long as the argument's.
+  A reference argument is good for the call and nothing longer.
 
 ## What was found
 
@@ -65,42 +70,37 @@ Stale statements in the sources are listed in the catalogue, each under **Source
 1. **Landing.**
    Whether `rule-catalogue` and `hazard-cases` merge to `main`, by merge commit, or go through pull requests first.
 2. **[callable-warrant](catalogue/rules.md#callable-warrant).**
-   Five questions are listed in the entry.
+   What is left: what the algorithm may do with a returned reference, whether the warrant is declared or assumed, and how the ruling on a returned reference reads for a function of several arguments.
    It gates the typeclass rows of the audit and [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping), and nothing else.
-3. **Where Lean work is done.**
-   A session with `lake` is needed for anything under `overload/`.
 
 ## What comes next
 
 In the order that needs the least from anyone.
 
-1. **Rerun the hazard cases on current compilers.**
-   `COMPILERS="g++-16 clang++-23" conformance/hazards/run.sh`, with whatever the machine has.
-   Four cases were skipped on Clang 18 for want of the trait.
-   Record the run in `conformance/hazards/README.md` as a second dated section.
-2. **Reword two sentences of the model document**, as a commit to `expected/` alone.
+1. **Reword two sentences of the model document**, as a commit to `expected/` alone.
    "The warrant is made per alternative" runs the facts and the declaration together, and the template argument is listed as a place the declaration is written.
    [lending-declaration](catalogue/rules.md#lending-declaration) has the wording to follow.
-3. **The audit matrix**, type by rule, for `optional<T&>`, `expected<T&, E>`, `expected<T, E&>`, `unexpected<E&>`, the `free_value_or` functions, and the `transcode` views.
+2. **The audit matrix**, type by rule, for `optional<T&>`, `expected<T&, E>`, `expected<T, E&>`, `unexpected<E&>`, the `free_value_or` functions, and the `transcode` views.
    Each catalogue entry has a **Check** line that says what to ask.
    A cell holds with a test, fails with a case under `conformance/hazards/`, or does not apply.
    The cases not yet written are listed at the end of the hazards README.
-4. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
+3. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
    It puts `variant`'s case in the model.
-5. **The typeclass rows**, after `callable-warrant`.
-6. **Push back.**
+4. **The typeclass rows**, after `callable-warrant`.
+5. **Push back.**
    The fix to `or_construct` is small and could go first, as a branch split from `free_value_or/`.
 
 ## Unlanded work in the source repositories
 
-The imports were taken from these, and none had landed when they were taken.
+Checked against GitHub on 8 December 2026.
 
-- `steve-downey/overload`: `term-of-a-loan`, phase 18, complete, to merge to `main`.
-- `steve-downey/expected`: pull requests 36 and 37, which the import includes, and 31, which it does not.
-  31 corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
-- `steve-downey/typeclass`: pull request 61, and two commits past it on `rebinding-reference-pattern`.
+- `steve-downey/overload`: `term-of-a-loan`, phase 18, complete; `main` lacks 14 commits of the import.
+- `steve-downey/expected`: the import has landed, by pull requests 36 and 37, and `main` has the same tree.
+  Pull request 31 is open and not in the import; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
+- `steve-downey/typeclass`: pull request 61 is open, with two commits past it on `rebinding-reference-pattern`; `main` has two commits the import lacks.
 
-When they land by merge commit, `git subtree pull` of each `main` should bring no change to the tree, except 31.
+When `overload` lands by merge commit, `git subtree pull` of its `main` should bring no change to the tree.
+`expected`'s will bring 31 once it lands, and `typeclass`'s will bring what its `main` has gained.
 
 ## How the work runs
 

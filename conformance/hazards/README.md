@@ -25,7 +25,12 @@ Clang 18 has no builtin for `reference_constructs_from_temporary`, so libstdc++ 
 | `convert_reference_from_rvalue_owner` | [temporary-refusal](../../catalogue/rules.md#temporary-refusal) | expected | Refused: the deleted converting constructor. The control. |
 | `optional_transform_reference_from_rvalue_owner` | [reference-result-wrapping](../../catalogue/rules.md#reference-result-wrapping) | optional | **Accepted, and dangles.** Shipped, so recorded and not to be repeated. |
 
-## What the run says
+## Second run, 8 December 2026
+
+GCC 16.2.1, GCC 17.0.0 of 5 December, Clang 23.1.7 and Clang 24.0.0 of 1 December, `-std=c++23`, at the same commits.
+All six cases give the outcome stated in their headers on all four compilers, and none is skipped.
+
+## What the runs say
 
 - `or_construct` with an explicit result type lets a handle out of an rvalue owner, where `value_or` and `or_invoke` refuse the same thing.
   It is an omission in one function and not a choice: the guard the other two use, `value_result_cannot_outlive_v`, applies as written.
@@ -39,7 +44,7 @@ Clang 18 has no builtin for `reference_constructs_from_temporary`, so libstdc++ 
 
 Candidates from the survey that no case covers:
 
-- an opted-in nullable whose `operator*() &&` yields `X&&`, which `value_or` would move from;
+- an opted-in nullable whose `operator*() &&` yields `X&&`, which `value_or` moves from ([lending-default](../../catalogue/rules.md#lending-default), run and not kept as a case);
 - `expected`'s assignments, against "conversion, then assignment";
 - fingertree's `front()` and `back()` on a temporary tree;
 - the constructor of `optional<T&>` that tests the forwarded type and converts from an lvalue.
