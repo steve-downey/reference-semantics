@@ -340,16 +340,14 @@ For a sum with one lent and one owned alternative it is argued here and not prov
 - An eventual `either` has no principal side, and declares nothing without an adapter.
 
 **Sources differ.**
-The model document says "the warrant is made per alternative" and lists the template argument beside the trait under "Where the declaration is written".
-The first runs the facts and the declaration together; the second is point 3 the other way round.
-Both are to be reworded in `expected/`, as a change to that prefix.
+The model document ran the facts and the declaration together, and listed the template argument as a place the declaration is written.
+Both were reworded in `expected/` on 8 December 2026, to agree with this entry.
 The pattern document's rule 10 has the type declare "for its main read", which agrees, and adds that a reference argument on another side "has said that side lends", which does not.
 An earlier draft of this entry said the Lean model defines the warrant for a type and one of its reads.
 It is keyed on the type alone.
 
 **What follows.**
 
-- The model document's two sentences, above.
 - A theorem for point 2 in the Lean model: a sum with one lent and one owned alternative fails the first fact on some run.
   It would put `variant`'s case in the model.
 - The typeclass record [instance-focus-selection][td-focus] has a flipped instance "with its own lending fact" and no `Flip<>` wrapper type.

@@ -11,10 +11,11 @@ Nothing has been pushed back to any library.
 `main` holds the six subtree imports, the README, and [`provenance/`](provenance/README.md), the record of an earlier long session on the same problem.
 It is background and holds no rulings; read its `author-statements.md` first.
 
-Two branches are not merged to `main`:
+Three branches are not merged to `main`:
 
 - `rule-catalogue`: [`catalogue/`](catalogue/README.md), 35 entries.
 - `hazard-cases`: all of `main` and `rule-catalogue`, and [`conformance/hazards/`](conformance/hazards/README.md) and this file.
+- `lending-declaration-wording`, on top of `hazard-cases`: the model document reworded to agree with [lending-declaration](catalogue/rules.md#lending-declaration).
 
 No pull request is open.
 There is no CI here, on purpose.
@@ -77,17 +78,14 @@ Stale statements in the sources are listed in the catalogue, each under **Source
 
 In the order that needs the least from anyone.
 
-1. **Reword two sentences of the model document**, as a commit to `expected/` alone.
-   "The warrant is made per alternative" runs the facts and the declaration together, and the template argument is listed as a place the declaration is written.
-   [lending-declaration](catalogue/rules.md#lending-declaration) has the wording to follow.
-2. **The audit matrix**, type by rule, for `optional<T&>`, `expected<T&, E>`, `expected<T, E&>`, `unexpected<E&>`, the `free_value_or` functions, and the `transcode` views.
+1. **The audit matrix**, type by rule, for `optional<T&>`, `expected<T&, E>`, `expected<T, E&>`, `unexpected<E&>`, the `free_value_or` functions, and the `transcode` views.
    Each catalogue entry has a **Check** line that says what to ask.
    A cell holds with a test, fails with a case under `conformance/hazards/`, or does not apply.
    The cases not yet written are listed at the end of the hazards README.
-3. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
+2. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
    It puts `variant`'s case in the model.
-4. **The typeclass rows**, after `callable-warrant`.
-5. **Push back.**
+3. **The typeclass rows**, after `callable-warrant`.
+4. **Push back.**
    The fix to `or_construct` is small and could go first, as a branch split from `free_value_or/`.
 
 ## Unlanded work in the source repositories
