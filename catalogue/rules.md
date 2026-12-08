@@ -489,9 +489,19 @@ What the consumer hands a callable, and what it does with what comes back, is [c
 
 **Question.** What does the author of a function handed to a typeclass operation warrant about the reference arguments it is given and the references it returns?
 
-**Status.** OPEN.
+**Status.** OPEN in part.
 Raised on 7 December 2026 from the author's account of where the typeclass algorithms stand.
-No source states it.
+What a returned reference warrants is settled; the rest is open.
+
+**Rule, so far.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
+It is the weakest warrant that a projection such as `&employee::name` already keeps.
+Whether the reference may be kept is then the algorithm's to work out, from the operand it read the argument from: an lvalue, or a type that declares it lends.
+From any other rvalue, a kept reference is the algorithm's fault and not the function's.
+
+**Decided by.** The author, 7 December 2026, for that rule.
+
+**Not taken.** That the referent outlasts the call whatever the operand was, which every member projection breaks on an rvalue owner.
+That the function warrants nothing, so that the algorithm must always decay.
 
 **The setting.** The typeclass algorithms come from a value-semantic model, as Ranges does, and have expectations of the contexts they operate on.
 The functions they accept are open extension points written in ordinary C++: they may take a parameter by reference, keep it, move from it, or return a reference.
@@ -510,8 +520,9 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
    By [lending-default](#lending-default) the answer for an argument read from an undeclared context is no.
    Whether an rvalue argument may be moved from is already answered by its type.
 3. *What a returned reference may refer to.*
-   The argument's referent, in which case its term is the argument's; something that outlives the operation; never a local or a by-value parameter.
-   Which of the first two it is cannot be observed from the function's type, which is the lender's first fact over again.
+   Settled, by the rule above: anything that lasts at least as long as the argument's referent.
+   So never a local or a by-value parameter.
+   For a function of several arguments the draft reads it as the shortest-lived of them, which has not been put to the author.
 4. *What the algorithm may do with a returned reference.*
    Decay it, which needs nothing from the function and costs a copy, or keep it, which rests on item 3 and on the term of the context it was read from.
    That choice is [reference-result-wrapping](#reference-result-wrapping).
@@ -542,6 +553,7 @@ Every derived operation that wraps the user's function in a closure of its own, 
 
 **Log.**
 2026-12-07 — Raised.
+2026-12-07 — The author ruled on item 3: at least as long as the argument's referent.
 
 ## nothrow-pointer-operations
 
