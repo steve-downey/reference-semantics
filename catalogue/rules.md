@@ -491,17 +491,22 @@ What the consumer hands a callable, and what it does with what comes back, is [c
 
 **Status.** OPEN in part.
 Raised on 7 December 2026 from the author's account of where the typeclass algorithms stand.
-What a returned reference warrants is settled; the rest is open.
+What a returned reference warrants and whether an argument may be kept are settled; the rest is open.
 
 **Rule, so far.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
 It is the weakest warrant that a projection such as `&employee::name` already keeps.
 Whether the reference may be kept is then the algorithm's to work out, from the operand it read the argument from: an lvalue, or a type that declares it lends.
 From any other rvalue, a kept reference is the algorithm's fault and not the function's.
 
-**Decided by.** The author, 7 December 2026, for that rule.
+The algorithm warrants that a reference argument is good for the call, and nothing longer.
+A function that keeps one past its return relies on what its author knows of the operand, and the fault is the author's if that is wrong.
+Returning a reference is not keeping it.
+
+**Decided by.** The author, 7 December 2026, for both rules.
 
 **Not taken.** That the referent outlasts the call whatever the operand was, which every member projection breaks on an rvalue owner.
 That the function warrants nothing, so that the algorithm must always decay.
+That an argument may be kept when the operand is an lvalue or declares that it lends: the function cannot see which, since `X&` looks the same from either and from an rvalue `unique_ptr`.
 
 **The setting.** The typeclass algorithms come from a value-semantic model, as Ranges does, and have expectations of the contexts they operate on.
 The functions they accept are open extension points written in ordinary C++: they may take a parameter by reference, keep it, move from it, or return a reference.
@@ -517,7 +522,7 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
    That half is the algorithm's to keep, and the stolen referent is what breaking it looks like ([owner-conversion](#owner-conversion)).
 2. *What the function may do with a reference argument.*
    Whether it may keep it past the call.
-   By [lending-default](#lending-default) the answer for an argument read from an undeclared context is no.
+   Settled, by the rule above: not on the algorithm's word.
    Whether an rvalue argument may be moved from is already answered by its type.
 3. *What a returned reference may refer to.*
    Settled, by the rule above: anything that lasts at least as long as the argument's referent.
@@ -554,6 +559,7 @@ Every derived operation that wraps the user's function in a closure of its own, 
 **Log.**
 2026-12-07 — Raised.
 2026-12-07 — The author ruled on item 3: at least as long as the argument's referent.
+2026-12-07 — The author ruled on item 2: the argument is good for the call and nothing longer.
 
 ## nothrow-pointer-operations
 
