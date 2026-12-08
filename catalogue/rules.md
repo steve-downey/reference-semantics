@@ -196,7 +196,8 @@ The pattern document states the rule as deleted overloads and does not name the 
 **Check.** For each binding constructor and each value category, which type the trait is asked of.
 `optional<T&>` asks it of the template argument, and `expected` does the same.
 `free_value_or`'s `reference_or` has two tests; the second is on `deref_t<T>`, the accessor's result, which is the form `refusal_on_argument_not_on_accessor` shows refusing nothing for an rvalue owner.
-Whether its `borrowed_nullable` requirement covers that case is the audit's first question there.
+It is not a defect there: `reference_or` refuses an rvalue owner by the declaration, `borrowed_nullable`, before either test is reached ([`reference_or_rvalue_owner`][hz]).
+The function follows the second rule set of the Lean model and not the first, and the test on `deref_t<T>` is left to catch an `operator*` that returns by value.
 Every paper's sentence about dangling, against "a proxy that errs both ways".
 
 **Not to repeat.** `optional<T&>` falls back to a polyfill for the trait whose own comment calls it not exhaustive, and one constructor tests the forwarded type and then converts from an lvalue.
@@ -683,7 +684,8 @@ The trait does not see it, for the reason it does not see a conversion that retu
 It is the fourth of the lends [temporary-refusal](#temporary-refusal) accepts, the handle returned by value, and the lending declaration is true of it.
 
 **What is there today.** `free_value_or` refuses an rvalue owning nullable in `value_or` and `or_invoke` unless the result type is the nullable's own value type.
-`or_construct` appears to have no such guard; that is read from the code and not yet compiled.
+`or_construct` has no such guard.
+`or_construct<string_view>` on an rvalue `optional<string>` compiles, and reading the result is a use of storage after deallocation ([`or_construct_view_of_rvalue_owner`][hz], with `value_or_view_of_rvalue_owner` as the control that is refused).
 `expected<T&, E>::value_or` returns `remove_cv_t<T>` from one `const` overload, and `optional<T&>::value_or` returns `decay_t<T>`.
 
 **Sources.** The model document, the open point "A value result that is itself a lender".
@@ -708,7 +710,8 @@ The pattern document, [rule 7][pd-solution].
 **The hazard.** A member `transform` on an rvalue owning wrapper, with a callable that returns a reference into its argument, yields a handle into the temporary.
 That is the refused cell of [operation-table](#operation-table), reached without any constructor [temporary-refusal](#temporary-refusal) guards.
 The typeclass decisions measured it on `optional` and recorded it as accepted.
-The primary `expected`'s rvalue `transform` and `transform_error` have the same shape.
+It reproduces on beman.optional and on the primary `expected`: the handle compiles, and reading through it is a use of storage after deallocation ([`transform_reference_from_rvalue_owner`][hz], `optional_transform_reference_from_rvalue_owner`).
+The converting constructor from the same rvalue owner is deleted (`convert_reference_from_rvalue_owner`), so the two ways to the same lend disagree.
 
 **Trust.** Three of the four answers are library records, and the fourth, the model document's, is that it is open.
 So nothing above the third tier has answered it.
@@ -869,6 +872,7 @@ Found while assembling the entries, and not yet entries of their own because not
   The Lean model has it only as a null pointer in an invariant.
 - Constant evaluation, where a dangling read is diagnosed and the rules could be checked by the compiler.
 
+[hz]: ../conformance/hazards/README.md
 [md-sum]: ../expected/docs/own-lend-give.md#the-sum-reading
 [md-three]: ../expected/docs/own-lend-give.md#three-operations
 [md-accessor]: ../expected/docs/own-lend-give.md#one-mechanism-ask-the-accessor
