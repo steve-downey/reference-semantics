@@ -770,8 +770,7 @@ What they know, that it is a named vector, is right, and the result dangles, bec
 
 **Question.** When an operation returns by value and the value is itself a handle, has the loan ended?
 
-**Status.** SETTLED in part, 9 December 2026.
-How a refused call is refused is open.
+**Status.** SETTLED, 9 December 2026.
 
 **Decided by.** The author, 9 December 2026.
 
@@ -779,15 +778,16 @@ How a refused call is refused is open.
 That holds for what a function given to an algorithm returns, for a fallback, and for what an observer such as `value_or` returns.
 The declaration asked of the result type is the one of [lending-declaration](#lending-declaration): for the types that exist today, `enable_borrowed_range` and `enable_borrowed_nullable`.
 A view type that declares nothing is not refused, as in Ranges.
+A refused call is ill-formed, with a diagnostic that says why, as `reference_or` and the deleted binding constructors are.
 
 **Why.** It is what Ranges does: `ranges::find` on an rvalue range yields an iterator only when the range is a `borrowed_range`, and the same declaration decides for the input and for the handle returned.
+Ranges returns `ranges::dangling` in place of refusing because many of its algorithms are worth calling for their effect alone; these operations are called only for their result, so a placeholder would move the error to the next line.
 It adds no ceremony at the call, which the author ruled against in [callable-warrant](#callable-warrant): a type's author declares once.
 One rule covers each case the [audit](audit.md#value-handle-results) found.
 
 **Not taken.** That from an rvalue owner the result be the owner's own value type, which is `free_value_or`'s rule today: it catches a view that declares nothing, but `bind` and `fmap` have no own value type to compare with, and it does not reach the fallback.
 That the caller keep the term, as `std::optional::and_then` and `value_or` do.
-
-**Open.** Whether a refused call is ill-formed, or returns a placeholder as `ranges::dangling` is.
+That a refused call return a placeholder, as `ranges::dangling` is; an operation called for its effect may follow Ranges when one appears.
 
 **The case.** A value-returning observer returns a value, and that copy is taken to end the loan.
 It does not when what is copied out is a handle.
@@ -813,6 +813,7 @@ The first.
 
 **Log.**
 2026-12-09 — The author ruled that the result type's declaration decides.
+2026-12-09 — The author ruled that a refused call is ill-formed.
 
 ## reference-result-wrapping
 

@@ -102,7 +102,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [exception-exit](rules.md#exception-exit) | SETTLED | chosen |
 | [injection-payload](rules.md#injection-payload) | SETTLED | chosen |
 | [element-handover](rules.md#element-handover) | SETTLED | chosen |
-| [value-result-lender](rules.md#value-result-lender) | SETTLED in part | chosen |
+| [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
 | [reference-result-wrapping](rules.md#reference-result-wrapping) | OPEN in part | — |
 | [parameter-loan](rules.md#parameter-loan) | OPEN | — |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
