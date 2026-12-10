@@ -576,7 +576,7 @@ The model document, above both, has two of the answers as proposals in [For a ty
 The first is item 1.
 The second is the opposite of the rule, and it is a hazard exactly when the operand is an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)).
 Its reason, that decay is "an Own the caller did not ask for", no longer holds: the caller asks for it by choosing the verb.
-Rewording that section is a follow-up in `expected/`, not done.
+The section was reworded in `expected/` on 10 December 2026 to follow the rule.
 
 **Standing.** Warranted.
 The Lean model has `Semantic` requirements and `#owes` for exactly this kind of fact, and no callable with a reference parameter yet.

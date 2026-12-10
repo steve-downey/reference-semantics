@@ -3,90 +3,80 @@
 The state of the review at the end of the last session, for the next one to read after [README.md](README.md).
 Rewritten when a stage closes; the dated line says which.
 
-## Where things stand, 8 December 2026
+## Where things stand, 10 December 2026
 
-The workspace exists, the rule catalogue is drafted, `lending-declaration` is ruled on and `callable-warrant` in part, and the first hazard cases are compiled on current compilers.
+The catalogue is settled for everything the libraries do today, the libraries have been audited against it, and the model document agrees with it.
 Nothing has been pushed back to any library.
 
 `main` holds the six subtree imports, the README, and [`provenance/`](provenance/README.md), the record of an earlier long session on the same problem.
 It is background and holds no rulings; read its `author-statements.md` first.
 
-Three branches are not merged to `main`:
+Three branches are not merged to `main`, each containing the one before:
 
-- `rule-catalogue`: [`catalogue/`](catalogue/README.md), 35 entries.
-- `hazard-cases`: all of `main` and `rule-catalogue`, and [`conformance/hazards/`](conformance/hazards/README.md) and this file.
-- `lending-declaration-wording`, on top of `hazard-cases`: the model document reworded to agree with [lending-declaration](catalogue/rules.md#lending-declaration).
+- `rule-catalogue`: [`catalogue/`](catalogue/README.md), with the [audit](catalogue/audit.md) and its probes.
+  Other sessions work on this branch.
+- `hazard-cases`: [`conformance/hazards/`](conformance/hazards/README.md) and this file.
+  The audit's probes under `catalogue/probes/` cover the same cases and more; the hazard cases are the earlier, smaller set, kept because they run in a constant expression and need no sanitizer.
+- `lending-declaration-wording`: the model document, `expected/docs/own-lend-give.md`, reworded to follow the rulings.
 
 No pull request is open.
 There is no CI here, on purpose.
 The branches are mirrored on GitHub (`origin`), `ceridwen` and `mimir`; a push goes to all three.
 
-The work is now on the author's workstation, which has the release and trunk compilers of GCC and Clang, and Lean.
+The work is on the author's workstation, which has the release and trunk compilers of GCC and Clang, and Lean.
 `/usr/bin/g++-16` there is a pre-release snapshot; the release is `~/.local/bin/g++-16`.
 
 ## What was decided, and by whom
 
-All by the author, in the session.
+All by the author.
+Each ruling is in its catalogue entry with `Decided by`; this is the list.
 
 - **The workspace is a subtree collection, temporary, to be pushed back.**
-  Not a history merge and not submodules.
-- **The order of trust.**
-  The Lean model and its documents, then the model document `expected/docs/own-lend-give.md`, then the decisions recorded in the library repositories, which are records of what was decided and not evidence that it is right.
-  It is in [`catalogue/README.md`](catalogue/README.md#which-source-is-trusted), and a rule resting on the third tier alone has the status `RECORDED`.
+- **The order of trust**: the Lean model, then the model document, then the library records ([`catalogue/README.md`](catalogue/README.md#which-source-is-trusted)).
 - **`optional` has shipped and is not to change.**
-  A finding against it is something not to repeat, or a library issue where the wording is at fault.
+  A finding against it is something not to repeat, or a library issue.
 - **Upstream means the `steve-downey` repositories first**, the Beman ones second.
-- **[lending-declaration](catalogue/rules.md#lending-declaration).**
-  A type declares that it lends for its principal read, or not at all, and the declaration must be true in every state.
-  The numbers are zero, one and all.
-  A reference template argument is not a declaration.
-  Another side is reached by an adapter.
-- **The typeclass algorithms need one thing from the catalogue**: what the author of a function handed to them warrants about reference arguments and reference results.
-  That is [callable-warrant](catalogue/rules.md#callable-warrant), and two parts of it are ruled on.
-  A function that returns a reference warrants that the referent lasts at least as long as the argument's.
-  A reference argument is good for the call and nothing longer.
+- [lending-declaration](catalogue/rules.md#lending-declaration): a type declares for its principal read or not at all, true in every state; zero, one or all.
+- [callable-warrant](catalogue/rules.md#callable-warrant): a returned reference lasts as long as the shortest-lived argument's referent; an argument is good for the call; the plain verbs decay and a named form keeps a reference; the warrant is assumed.
+- [value-result-lender](catalogue/rules.md#value-result-lender): a value result whose type declares that it lends is refused, ill-formed, from an rvalue that does not.
+- [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping): member `transform` and `transform_error` refuse a reference result on an rvalue owner that does not lend; `optional`'s difference is marked for closer examination.
+- [element-handover](catalogue/rules.md#element-handover): for an lvalue operand the function is handed the element itself.
+- [deferred-continuation](catalogue/rules.md#deferred-continuation): derived monad operations keep operands as `views::all` does.
 
 ## What was found
 
-In [`conformance/hazards/README.md`](conformance/hazards/README.md), with the run.
+The [audit](catalogue/audit.md#result) has the table.
+In short: no operation moves from the referent of a wrapper that truly lends.
+What fails is defects that need only fixing, in `free_value_or`, `typeclass`, `expected` and `transcode`, and three candidate library issues against the working draft's `optional`.
+Each finding has a probe, and [`catalogue/probes/run.sh`](catalogue/probes/run.sh) runs them.
 
-- `or_construct` with an explicit result type lets a `string_view` out of an rvalue `optional<string>`.
-  `value_or` and `or_invoke` refuse the same thing, so it is an omission.
-- A member `transform` on an rvalue owner, with a callable that returns a reference, yields a handle into the temporary.
-  It reproduces on `expected` and on beman.optional.
-  The converting constructor from the same source is deleted, so one type gives two answers to one lend.
-- `reference_or` is sound on the point the survey doubted.
-  That candidate is withdrawn.
-
-Three generations of `expected` are in the tree.
-`expected/` is `steve-downey/expected`, 86 commits past `bemanproject/expected`.
-`typeclass/vendor/expected` is `bemanproject/expected` of 1 December.
-`free_value_or/include/beman/expected` is older still: its `expected<T&, E>::value_type` is `T&`, and it carries the P3413 members `value_or_construct` and `value_or_else`, which the top-level copy lacks.
-`optional` has no such drift.
-
-Stale statements in the sources are listed in the catalogue, each under **Sources differ**.
+Three generations of `expected` are in the tree: `expected/`, the vendored copy in `typeclass/`, and an older one in `free_value_or/`.
+A difference between them is a finding.
 
 ## What waits on the author
 
 1. **Landing.**
-   Whether `rule-catalogue` and `hazard-cases` merge to `main`, by merge commit, or go through pull requests first.
-2. **[callable-warrant](catalogue/rules.md#callable-warrant).**
-   What is left: what the algorithm may do with a returned reference, whether the warrant is declared or assumed, and how the ruling on a returned reference reads for a function of several arguments.
-   It gates the typeclass rows of the audit and [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping), and nothing else.
+   One merge commit of `lending-declaration-wording` to `main` lands all three branches.
+2. **Pushing back.**
+   Which fixes go to which repository, in what order, and as pull requests or straight to a branch.
+   [What comes next](#what-comes-next) has a proposed order.
+3. **The candidate library issues** in the [audit](catalogue/audit.md#optional-not-to-repeat), and the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
 
 ## What comes next
 
 In the order that needs the least from anyone.
 
-1. **The audit matrix**, type by rule, for `optional<T&>`, `expected<T&, E>`, `expected<T, E&>`, `unexpected<E&>`, the `free_value_or` functions, and the `transcode` views.
-   Each catalogue entry has a **Check** line that says what to ask.
-   A cell holds with a test, fails with a case under `conformance/hazards/`, or does not apply.
-   The cases not yet written are listed at the end of the hazards README.
-2. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
-   It puts `variant`'s case in the model.
-3. **The typeclass rows**, after `callable-warrant`.
-4. **Push back.**
-   The fix to `or_construct` is small and could go first, as a branch split from `free_value_or/`.
+1. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
+   It is point 2 of [lending-declaration](catalogue/rules.md#lending-declaration), argued and not proved, and it puts `variant`'s case in the model.
+2. **Push back**, once the author says how.
+   The proposed order, smallest first:
+   `free_value_or`'s missing guard in `or_construct`, then [value-result-lender](catalogue/rules.md#value-result-lender) across its three functions;
+   `expected`'s five operations under the same rule, its member `transform` refusal, and its own declaration that `expected<T&, E>` lends;
+   the `typeclass` defects, then [element-handover](catalogue/rules.md#element-handover) and [deferred-continuation](catalogue/rules.md#deferred-continuation), whose entry lists what to do before it lands;
+   `transcode`'s iconv adaptor.
+   Each is a branch split from its prefix, so that the library's history gets ordinary commits.
+3. **The open entries**: [parameter-loan](catalogue/rules.md#parameter-loan), [giving-wrapper](catalogue/rules.md#giving-wrapper), [lent-unit](catalogue/rules.md#lent-unit), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [borrowed-iteration](catalogue/rules.md#borrowed-iteration), and [refusal-form](catalogue/rules.md#refusal-form) for `variant`.
+   None blocks a fix; they are the theory `variant` needs.
 
 ## Unlanded work in the source repositories
 
