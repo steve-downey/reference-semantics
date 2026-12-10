@@ -43,6 +43,8 @@ What they need from this catalogue is one thing, [callable-warrant](rules.md#cal
 `optional<T&>` has shipped, so an entry never asks it to change.
 What an entry finds against it goes under **Not to repeat**.
 
+What the libraries do against these rules is in [audit.md](audit.md).
+
 ## Shape of an entry
 
 Each entry is headed by a slug named for its question, so the slug survives the answer changing.
@@ -91,7 +93,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [shared-owner-lending](rules.md#shared-owner-lending) | SETTLED | proved |
 | [loan-term](rules.md#loan-term) | SETTLED | proved |
 | [consumer-conduct](rules.md#consumer-conduct) | SETTLED | derived |
-| [callable-warrant](rules.md#callable-warrant) | OPEN in part | warranted |
+| [callable-warrant](rules.md#callable-warrant) | SETTLED | warranted |
 | [nothrow-pointer-operations](rules.md#nothrow-pointer-operations) | RECORDED | chosen |
 | [owning-template-remainder](rules.md#owning-template-remainder) | RECORDED | chosen |
 | [comparison-meaning](rules.md#comparison-meaning) | RECORDED; OPEN for the laws | chosen |
@@ -99,8 +101,10 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [referent-types](rules.md#referent-types) | RECORDED | chosen; the records disagree |
 | [exception-exit](rules.md#exception-exit) | SETTLED | chosen |
 | [injection-payload](rules.md#injection-payload) | SETTLED | chosen |
-| [value-result-lender](rules.md#value-result-lender) | OPEN | — |
-| [reference-result-wrapping](rules.md#reference-result-wrapping) | OPEN | — |
+| [deferred-continuation](rules.md#deferred-continuation) | SETTLED | chosen |
+| [element-handover](rules.md#element-handover) | SETTLED | chosen |
+| [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
+| [reference-result-wrapping](rules.md#reference-result-wrapping) | SETTLED | Steve Downey, 10 December 2026 |
 | [parameter-loan](rules.md#parameter-loan) | OPEN | — |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
 | [lent-unit](rules.md#lent-unit) | OPEN | — |
