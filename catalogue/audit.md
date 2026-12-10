@@ -1,8 +1,8 @@
 # Audit
 
 The libraries against the settled [rules](rules.md).
-`typeclass` and `free_value_or` are done, 8 December 2026.
-`expected`, `transcode` and `optional` are not started.
+`typeclass` and `free_value_or` were done on 8 December 2026, and `expected`, `transcode` and `optional` on 10 December 2026.
+`optional` is checked for what not to repeat, since it has shipped; the standard library's `std::optional<T&>` in libstdc++ 16 is checked beside the beman one.
 
 The unsafe findings were run on GCC 16 and Clang 23 under AddressSanitizer and UndefinedBehaviorSanitizer, and both compilers fail every one.
 [probes/run.sh](probes/run.sh) runs them again.
@@ -28,6 +28,11 @@ What fails is of two kinds: defects, which need only fixing, and cases the rules
 | [deferred-bind](#deferred-bind) | `typeclass` | defect, by [deferred-continuation](rules.md#deferred-continuation) | in a user's monad |
 | [narrow-cases](#narrow-cases) | `typeclass` | defects | seldom |
 | [safe-but-wrong](#safe-but-wrong) | `typeclass` | defects | yes, with no undefined behaviour |
+| [expected-value-handles](#expected-value-handles) | `expected` | defect, by [value-result-lender](rules.md#value-result-lender) | yes |
+| [expected-triviality](#expected-triviality) | `expected` | defect, recorded in part | yes, with no undefined behaviour |
+| [iconv-names](#iconv-names) | `transcode` | defect | yes |
+| [iconv-shared-buffer](#iconv-shared-buffer) | `transcode` | defect, by [mutable-loan-sharing](rules.md#mutable-loan-sharing) | yes, with no undefined behaviour |
+| [optional-not-to-repeat](#optional-not-to-repeat) | `optional`, both implementations | not to repeat | yes |
 
 ## Matrix: free_value_or
 
@@ -240,6 +245,90 @@ The `mutable` choice cannot satisfy both rows that refuse: a closure that owns t
 
 All but the two with probes were reported by the reading of 8 December 2026 and have not been run a second time.
 
+## expected-value-handles
+
+The lending design of `expected` holds wherever it applies.
+Every refusal is a deleted overload, `const&&` included, and each is diagnosed; nothing moves from a handle; a read through a handle is an lvalue; the monadic operations hand over the element itself; assignment rebinds; and constness only narrows.
+
+What fails is [value-result-lender](rules.md#value-result-lender), settled after the code was written, in five operations.
+
+| Operation | Case | Result |
+|---|---|---|
+| `value_or` on an empty `expected<string_view, int>` with a `std::string` temporary | 3 | heap-use-after-free |
+| `error_or` on `expected<int, string_view>`, and its `void` and `T&` forms | 4 | heap-use-after-free |
+| rvalue `transform` returning a `string_view` into the owner | 5 | heap-use-after-free |
+| rvalue `and_then` returning `expected<const S&, int>` into the owner | 6 | stack-use-after-scope |
+| rvalue `transform_error` returning a `string_view` into the error | 7 | heap-use-after-free |
+
+`std::expected` does the same.
+The evidence for [reference-result-wrapping](rules.md#reference-result-wrapping), the member `transform` and `transform_error` keeping a reference into an rvalue owner, is cases 8 and 9, and it holds on the error side too.
+
+Where: `expected/include/beman/expected/expected.hpp:1866`, `:1897`, `:1953`, `:2116`, `:2220`.
+Probe: `expected-cases`.
+
+`free_value_or` vendors an older `expected`, in which case 9 is ill-formed because the error side could not hold a reference.
+
+## expected-triviality
+
+Every specialization whose error is a reference stops being trivially copyable, and trivially copy- and move-assignable, when the referent's own assignment is not trivial, as for `std::string&`.
+The defaulted assignment is chosen by `is_trivially_copy_assignable_v<E>`, which asks about assigning through the reference, where the assignment only rebinds a pointer.
+`expected<S&, int>`, `unexpected<S&>` and `std::optional<S&>` are trivial.
+
+`expected_reference_rules.test.cpp` records the case of `const int&` as pending, with the mechanism; the cases of class referents are not recorded.
+It costs triviality and nothing else.
+
+Where: `expected.hpp:615`, `:658`, `:2533`, `:4043`.
+Probe: `expected-triviality`.
+
+## iconv-names
+
+The iconv adaptor keeps the encoding names as `const char*` and calls `iconv_open` only at `begin()`.
+A name from a temporary, `name().c_str()`, has gone by then: a use-after-free, and without a sanitizer a view that silently yields nothing.
+No rule here reaches it; it is the C string hazard, made worse by opening late.
+Opening when the adaptor is built, or keeping the names, removes it.
+
+Where: `transcode/include/beman/transcode/iconv_real.hpp:33`, `:44`.
+Probe: `iconv-name`.
+
+## iconv-shared-buffer
+
+Two views made from one named iconv adaptor share the caller's buffer, and each writes it as if it were the only writer, so the second view's output is wrong.
+The buffer is a mutable loan, and [mutable-loan-sharing](rules.md#mutable-loan-sharing) says a consumer may not assume it is exclusive.
+The documentation says the buffer's contents are unspecified between two increments of one view, and nothing about two views.
+
+Where: `transcode/include/beman/transcode/iconv_transcode_view.hpp:102`, `:116`.
+Probe: `iconv-shared-buffer`.
+
+The rest of `transcode` holds: its views are borrowed exactly when their base is, an rvalue base goes through `views::all`, and no eager function returns anything into its source.
+`null_term_view` could declare itself borrowed and does not, which is the safe direction.
+
+## optional-not-to-repeat
+
+`optional<T&>` keeps the rules wherever its own constructors and accessors are concerned, in both implementations.
+What it gets wrong, in one implementation or in the wording:
+
+| What | beman | libstdc++ 16 | The wording | Probe |
+|---|---|---|---|---|
+| `value_or` turns a temporary fallback into a view | dangles | dangles | requires it | `optional-value-or-view` |
+| rvalue `transform` and `and_then` keep a reference or handle into the owner | dangle | dangle | requires it | `optional-transform-owner` |
+| a converting constructor whose conversion throws | `noexcept(noexcept(...))`, always true: terminates | an internal helper is `noexcept`: terminates | correct | `optional-static`, `optional-noexcept-throw` |
+| `optional(U&&)` tests `U` and converts from an lvalue | binds into the temporary | correct | correct | `optional-lvalue-conversion` |
+| the fallback for the trait, without the standard one | refuses two safe bindings; at C++20 on Clang lets one dangle | n-a | names the standard trait | `optional-polyfill-run` |
+| the `const optional<U>&&` constructor asks the trait of `U`, not `const U` | correct | ambiguous, where the deleted constructor should be named | correct | `optional-const-rvalue` |
+| an xvalue argument is refused, `U` being deduced as a non-reference | refused | refused | requires it | `optional-static` |
+
+The last row is right by [temporary-refusal](rules.md#temporary-refusal), and listed so that `expected` and a `variant` over references do it on purpose.
+
+Candidate library issues, for the author to decide on, in plain terms:
+
+1. *`transform` and `and_then` on an rvalue `optional` can return a reference into the expiring object.*
+   Since `optional<T&>` became valid, `std::move(o).transform(f)`, with `f` returning a reference to a member of its argument, yields an `optional<U&>` into `o`'s value, which dies at the end of the full-expression; `and_then` returning `optional<U&>` does the same.
+   `optional<T&>`'s own constructors refuse that binding from an rvalue `optional<T>`.
+2. *`value_or` can return a view of a temporary fallback.*
+   With `T` a view type such as `string_view`, `value_or(std::string(...))` returns a view of a string destroyed at the end of the full-expression; the primary template has the same shape.
+   What test to use is a design question.
+3. *Editorial: `optional<T&>::transform`'s return type is spelled two ways*, in the synopsis without `remove_cv_t` and in the detailed specification with it.
+
 ## Cleared
 
 - `finger_tree_traversable`'s element pointers do not outlast the call, with a deferred context too.
@@ -251,6 +340,9 @@ All but the two with probes were reported by the reading of 8 December 2026 and 
 ## Not covered
 
 MSVC, libc++, and the modules.
+`expected`'s comparisons and its hardened mode; `expected<T&, E&>`'s `value_or` and `error_or`, which share code with the cases run.
+`optional`'s comparisons, `hash` and `format`.
+`transcode`'s codec tables, and two detail adaptors, `single_byte_decode` and `single_byte_encode`, which do not compile for an lvalue vector and are used nowhere.
 The `std::execution` adapter under `examples/`.
 `beman::optional` and `beman::expected` as typeclass contexts, since no instance is registered for them.
 Polymorphic allocator lifetimes.

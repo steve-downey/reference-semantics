@@ -205,6 +205,8 @@ So the second test is redundant for an owner and is not a hole.
 Every paper's sentence about dangling, against "a proxy that errs both ways".
 
 **Not to repeat.** `optional<T&>` falls back to a polyfill for the trait whose own comment calls it not exhaustive, and one constructor tests the forwarded type and then converts from an lvalue.
+Both were run on 10 December 2026: the polyfill refuses two safe bindings and, at C++20 on Clang, lets one dangle; the constructor binds into the temporary when the conversion's lvalue and rvalue forms differ ([audit](audit.md#optional-not-to-repeat)).
+Both are the beman implementation's; libstdc++ 16 and the working draft are correct.
 
 ## refusal-form
 
@@ -617,8 +619,9 @@ In `expected`, construction of a lent error from `unexpect` is not `noexcept`.
 It is left so on purpose: the declaration is the working draft's, and `expected`'s plan ruled that only new declarations gain `noexcept`.
 The typeclass plan lists rebinding as not `noexcept` in `expected`; that was true of the copy it vendors and has since been fixed.
 
-**Not to repeat.** Four converting constructors of `optional<T&>` are specified `noexcept(noexcept(is_nothrow_...))`, which is always true.
-The value is the right one for a pointer store; the spelling is a wording defect to report, not a behaviour to change.
+**Not to repeat.** Three converting constructors of the beman `optional<T&>` are declared `noexcept(noexcept(is_nothrow_...))`, which is always true, and libstdc++ 16 declares the helper they share `noexcept`.
+The working draft is correct, `noexcept(is_nothrow_constructible_v<T&, U>)`, since binding can throw when a conversion function does: in both implementations such a conversion terminates ([audit](audit.md#optional-not-to-repeat)).
+So the fault is in the implementations, and an earlier note here that the value was right and only the spelling wrong was mistaken.
 
 ## owning-template-remainder
 
@@ -876,7 +879,8 @@ For the member operations, `transform` and `transform_error`, it is open.
 That is the refused cell of [operation-table](#operation-table), reached without any constructor [temporary-refusal](#temporary-refusal) guards.
 The typeclass decisions measured it on `optional` and recorded it as accepted.
 Run on 7 December 2026 with a callable `const emp& -> const std::string&` and a prvalue owner, `std::optional`, `beman::optional` and `beman::expected` each compile it with no error and each is a stack-use-after-scope under AddressSanitizer, on GCC 16 and Clang 23.
-`transform_error` has the same shape and was not run.
+`transform_error` has the same shape: run on 10 December 2026 in `beman::expected`, it is a stack-use-after-scope on both compilers ([audit](audit.md#expected-value-handles)).
+In `optional` the working draft requires the behaviour, and the audit drafts it as a candidate library issue ([audit](audit.md#optional-not-to-repeat)).
 
 **Trust.** Three of the four answers are library records.
 The model document's is open with a leaning, and the leaning is the opposite of the typeclass ruling.
