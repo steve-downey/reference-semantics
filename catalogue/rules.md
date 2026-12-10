@@ -332,7 +332,8 @@ The aim, apart from lending itself, is not to be theoretically interesting.
 
 **Standing.** chosen.
 Point 2 for a shared owner is proved, `shared_ptr_warrant` in [`Shared.lean`][lean-shared].
-For a sum with one lent and one owned alternative it is argued here and not proved.
+For a sum with one lent and one owned alternative it is proved, `mixed_sum_cannot_declare` in [`Sum.lean`][lean-sum]: the first fact holds in the lent state and fails in the owned one on the same trace, and a claim for the type is accepted all the same.
+The Lean model's decision log has the ruling as [lending-declaration][od-declaration].
 
 **What it costs.**
 
@@ -350,8 +351,7 @@ It is keyed on the type alone.
 
 **What follows.**
 
-- A theorem for point 2 in the Lean model: a sum with one lent and one owned alternative fails the first fact on some run.
-  It would put `variant`'s case in the model.
+- A theorem for point 2 in the Lean model, built on 10 December 2026: `Sum.lean`.
 - The typeclass record [instance-focus-selection][td-focus] has a flipped instance "with its own lending fact" and no `Flip<>` wrapper type.
   It agrees with point 4 if the instance object is the adapter.
   Whether an object, and not a type, can carry a declaration is to be tested, with [callable-warrant](#callable-warrant).
@@ -378,6 +378,7 @@ The author's test: what would `variant` do, and the good special numbers are zer
 Two points were added in discussion and accepted.
 `variant` can do one thing: a read over several alternatives lends when all of them are lent, so the numbers are zero, one and all.
 And the model document's "per alternative" is kept for the facts and dropped for the declaration.
+2026-12-10 — Point 2 proved for a two-alternative sum in the Lean model, and the ruling recorded in its decision log.
 
 ## lending-default
 
@@ -1122,6 +1123,7 @@ Found while assembling the entries, and not yet entries of their own because not
 [od-pointer]: ../overload/docs/decisions.md#pointer-members
 [od-side]: ../overload/docs/decisions.md#lending-side
 [od-proxy]: ../overload/docs/decisions.md#lending-proxy
+[od-declaration]: ../overload/docs/decisions.md#lending-declaration
 [od-ledger]: ../overload/docs/decisions.md#loan-ledger
 [od-loanterm]: ../overload/docs/decisions.md#loan-term
 [od-shared]: ../overload/docs/decisions.md#shared-owners
@@ -1133,6 +1135,7 @@ Found while assembling the entries, and not yet entries of their own because not
 [lean-ledger]: ../overload/Overload/Lending/Ledger.lean
 [lean-loanterm]: ../overload/Overload/Lending/LoanTerm.lean
 [lean-shared]: ../overload/Overload/Lending/Shared.lean
+[lean-sum]: ../overload/Overload/Lending/Sum.lean
 [lean-everyrun]: ../overload/Overload/Lending/EveryRun.lean
 [lean-reference]: ../overload/Overload/Object/Reference.lean
 [lean-temporaries]: ../overload/Overload/Object/Temporaries.lean

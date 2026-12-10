@@ -17,7 +17,8 @@ Three branches are not merged to `main`, each containing the one before:
   Other sessions work on this branch.
 - `hazard-cases`: [`conformance/hazards/`](conformance/hazards/README.md) and this file.
   The audit's probes under `catalogue/probes/` cover the same cases and more; the hazard cases are the earlier, smaller set, kept because they run in a constant expression and need no sanitizer.
-- `lending-declaration-wording`: the model document, `expected/docs/own-lend-give.md`, reworded to follow the rulings.
+- `lending-declaration-wording`: the model document, `expected/docs/own-lend-give.md`, reworded to follow the rulings, and `overload/Overload/Lending/Sum.lean`, which proves point 2 of [lending-declaration](catalogue/rules.md#lending-declaration) for a two-alternative sum.
+  `overload/` builds here with `lake`: copy `.lake` from a checkout of the same tree to skip the first build.
 
 No pull request is open.
 There is no CI here, on purpose.
@@ -66,16 +67,14 @@ A difference between them is a finding.
 
 In the order that needs the least from anyone.
 
-1. **A theorem in `overload/`**: a sum with one lent and one owned alternative fails the first fact of the warrant on some run.
-   It is point 2 of [lending-declaration](catalogue/rules.md#lending-declaration), argued and not proved, and it puts `variant`'s case in the model.
-2. **Push back**, once the author says how.
+1. **Push back**, once the author says how.
    The proposed order, smallest first:
    `free_value_or`'s missing guard in `or_construct`, then [value-result-lender](catalogue/rules.md#value-result-lender) across its three functions;
    `expected`'s five operations under the same rule, its member `transform` refusal, and its own declaration that `expected<T&, E>` lends;
    the `typeclass` defects, then [element-handover](catalogue/rules.md#element-handover) and [deferred-continuation](catalogue/rules.md#deferred-continuation), whose entry lists what to do before it lands;
    `transcode`'s iconv adaptor.
    Each is a branch split from its prefix, so that the library's history gets ordinary commits.
-3. **The open entries**: [parameter-loan](catalogue/rules.md#parameter-loan), [giving-wrapper](catalogue/rules.md#giving-wrapper), [lent-unit](catalogue/rules.md#lent-unit), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [borrowed-iteration](catalogue/rules.md#borrowed-iteration), and [refusal-form](catalogue/rules.md#refusal-form) for `variant`.
+2. **The open entries**: [parameter-loan](catalogue/rules.md#parameter-loan), [giving-wrapper](catalogue/rules.md#giving-wrapper), [lent-unit](catalogue/rules.md#lent-unit), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [borrowed-iteration](catalogue/rules.md#borrowed-iteration), and [refusal-form](catalogue/rules.md#refusal-form) for `variant`.
    None blocks a fix; they are the theory `variant` needs.
 
 ## Unlanded work in the source repositories
