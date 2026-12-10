@@ -783,11 +783,12 @@ The author is loath to switch the model here, at least not without solid ideas a
 
 **Put to the author, and not taken.** That the assumption be stated as a requirement, so that a lazy monad supplies its own `fmap` and `ap`.
 
-**Inferred, not confirmed.** What the derivations capture, and what capturing it some other way would cost, are in the [audit](audit.md#deferred-bind).
+**Measured.** What the derivations capture, and what capturing it some other way costs, are in the [audit](audit.md#deferred-bind), measured on 10 December 2026.
 
 **Log.**
 2026-12-08 — Raised by the audit.
 2026-12-10 — Put to the author with a recommendation to state the requirement; not taken, pending the costs.
+2026-12-10 — Costs measured, at the author's direction.
 
 ## value-result-lender
 

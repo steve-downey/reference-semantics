@@ -171,6 +171,42 @@ The first three are what Ranges does with an adaptor's operands: an rvalue is mo
 The fourth has no answer in that pattern.
 A sender's `let_value` keeps the value in the operation state for as long as the work it starts, which is the shape of an answer, and costs storage in the result.
 
+### Measured, 10 December 2026
+
+Three changes to the derived `fmap`, `invoke` and `ap`, built in a temporary copy of `monad.hpp`, with `typeclass` itself unchanged.
+[probes/deferred/run.sh](probes/deferred/run.sh) builds and runs them.
+
+- *ranges*: the function, the monad object, `ap`'s second operand and `invoke`'s remaining operands are kept as `views::all` keeps a range: an rvalue is moved in, an lvalue is referred to.
+  What the continuation is handed, and the function it hands on, are still referred to.
+- *ranges, const*: the same, with closures that are not `mutable`.
+- *owned*: *ranges*, and what the continuation is handed, and the function, are copied into each inner closure.
+
+The shipped `optional` and `expected` monads supply only `pure` and `bind`, so every one of these operations on them is derived and every change reaches them.
+
+| | as it is | ranges | ranges, const | owned |
+|---|---|---|---|---|
+| user's lazy monad, `fmap`, `invoke`, `ap` | use after scope or return | clean | clean | clean |
+| copies, any operation on lvalues | none | none | none | `invoke` copies each element and the function; `ap` copies the function |
+| moves, `invoke` of three rvalues | 3 | 7, and 1 of the function | as ranges | 10, and 3 of the function |
+| moves, `fmap` or `ap` of rvalues | 1 | 1 or 2, and 1 of the function | as ranges | as ranges |
+| move-only function or payload | accepted | accepted | accepted | refused |
+| a function whose call is not `const`, as an rvalue | accepted | accepted | refused | accepted |
+| a user's `bind` that calls its continuation as `const` | accepted | refused | accepted | refused |
+| object code at `-O2`, GCC 16 | | identical | identical | `invoke` 12 times larger |
+| object code at `-O2`, Clang 23 | | identical but for `invoke` of rvalues, 46 to 54 bytes | as ranges | `invoke` 2 to 6 times larger |
+| 13 test files, GCC 16 | pass | pass | pass | not run |
+| compile time of those files | | within noise | within noise | not run |
+
+The counts are the same for `optional` and `expected`.
+The `noexcept` specifications were not reviewed; moving an operand in can throw where referring to it could not.
+
+What *ranges* still assumes of a lazy `bind`, read from the change and not confirmed: that the continuation, and the argument it was handed, outlive the result it returns.
+The user's lazy monad in the probe meets it, since it runs the continuation's result in the same full-expression.
+A sender's `let_value` keeps both for as long as the work it starts, and `views::join` keeps the inner range while it walks it; neither was run.
+*owned* assumes nothing, and costs the copies, the refusals and the code size above, and it hands the function a copy, which [element-handover](rules.md#element-handover) forbids for an lvalue operand.
+
+The `mutable` choice cannot satisfy both rows that refuse: a closure that owns the function must call it `const` or not, and the code as it is never had to choose because it referred to the function.
+
 ## narrow-cases
 
 - `fold_fix<const T&>` compiles and returns a reference to a local.
