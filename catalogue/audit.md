@@ -262,6 +262,7 @@ What fails is [value-result-lender](rules.md#value-result-lender), settled after
 
 `std::expected` does the same.
 The evidence for [reference-result-wrapping](rules.md#reference-result-wrapping), the member `transform` and `transform_error` keeping a reference into an rvalue owner, is cases 8 and 9, and it holds on the error side too.
+Since the ruling of 10 December 2026 these are defects: on an rvalue owner that does not lend, both calls are to be ill-formed.
 
 Where: `expected/include/beman/expected/expected.hpp:1866`, `:1897`, `:1953`, `:2116`, `:2220`.
 Probe: `expected-cases`.

@@ -863,9 +863,36 @@ The first.
 
 **Question.** When a callable given to `transform` or `fmap` returns an lvalue reference, is the result a wrapper over the reference or over a value?
 
-**Status.** OPEN in part.
-For the typeclass verbs it is settled, in [callable-warrant](#callable-warrant): they decay, and a reference result needs a named form.
-For the member operations, `transform` and `transform_error`, it is open.
+**Status.** SETTLED.
+For the typeclass verbs, in [callable-warrant](#callable-warrant): they decay, and a reference result needs a named form.
+For the member operations, `transform` and `transform_error`, by the ruling below.
+`optional` differs and is marked for closer examination.
+
+**Decision.** A member `transform` or `transform_error` whose callable returns an lvalue reference wraps the reference when the owner is an lvalue or a declared lender.
+On an rvalue owner that does not lend, the call is ill-formed, with a diagnostic.
+This is [value-result-lender](#value-result-lender) applied to the member operations, with its refusal form: the wrapped result, `expected<U&, E>` or `optional<U&>`, is a type that declares it lends.
+A caller who wants a copy writes a callable that returns by value.
+
+**Decided by.** Steve Downey, 10 December 2026, choosing to refuse over decaying on an rvalue and over keeping the reference as `optional` does.
+The author's points, in the author's terms:
+
+- Note the difference from `optional`, and that it may need closer examination.
+- There was a similar case for `optional`: conversions that might be safe for the duration of a function call, but not if the result was stashed, were refused, so some additional ceremony was required to make them explicit.
+
+**Why, as the agent put it and the author chose.** It applies a settled rule rather than adding one, and refuses the way `expected`'s deleted constructors do.
+It keeps the member operation and the algorithm apart as [callable-warrant](#callable-warrant) records: the member keeps a reference where that is safe and refuses where it is not; the algorithm decays.
+By [callable-warrant](#callable-warrant) the function warranted only that its result lasts as long as its argument, so the operation that would keep the reference past the argument is the one at fault.
+Not taken: decaying on an rvalue, which makes the result type depend on the operand's value category, the reason the same choice was rejected for the typeclass verbs; keeping the reference as `optional` does, which would make `expected` an exception to [value-result-lender](#value-result-lender).
+
+**Cost.** A callable returning a reference to something outside its argument, such as a global, is refused on an rvalue though it is safe; the operation cannot tell the two apart, and the workaround is to call it on a named object.
+
+**Agent's inferences, not confirmed by the author.**
+
+- The similar case the author names appears to be the refusal [temporary-refusal](#temporary-refusal) records as refusing a safe loan, the loan to a parameter from a temporary used within the call, which [parameter-loan](#parameter-loan) holds open.
+  If so, the two refusals are one pattern: safe for the call, unsafe once kept, refused, with an explicit form for the safe use.
+  That suggests asking, when the explicit form is designed, whether one form can serve both.
+- `beman::expected` does not declare `expected<T&, E>` a lender in its own headers; only `free_value_or` declares it, for its own purposes.
+  The refusal rests on that declaration, so `expected` should make it itself.
 
 **The answers.**
 
@@ -885,8 +912,12 @@ In `optional` the working draft requires the behaviour, and the audit drafts it 
 **Trust.** Three of the four answers are library records.
 The model document's is open with a leaning, and the leaning is the opposite of the typeclass ruling.
 
-**What would settle it.** A rule for the member operation on an rvalue owner, where by [callable-warrant](#callable-warrant) the function has warranted only that its result lasts as long as its argument: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
+**What would have settled it.** A rule for the member operation on an rvalue owner, where by [callable-warrant](#callable-warrant) the function has warranted only that its result lasts as long as its argument: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
 For `optional` the behaviour is fixed, so the entry will carry a **Not to repeat** or a stated acceptance, whichever the ruling is.
+
+**Not to repeat.** `optional`'s `transform` and `and_then` on an rvalue owner keep a reference or handle into it, and the working draft requires it ([audit](audit.md#optional-not-to-repeat)).
+`expected` does not follow it.
+The difference is recorded for closer examination, which the author asked for, and not settled as an acceptance.
 
 ## parameter-loan
 
