@@ -205,6 +205,8 @@ So the second test is redundant for an owner and is not a hole; it is left to ca
 Every paper's sentence about dangling, against "a proxy that errs both ways".
 
 **Not to repeat.** `optional<T&>` falls back to a polyfill for the trait whose own comment calls it not exhaustive, and one constructor tests the forwarded type and then converts from an lvalue.
+Both were run on 10 December 2026: the polyfill refuses two safe bindings and, at C++20 on Clang, lets one dangle; the constructor binds into the temporary when the conversion's lvalue and rvalue forms differ ([audit](audit.md#optional-not-to-repeat)).
+Both are the beman implementation's; libstdc++ 16 and the working draft are correct.
 
 ## refusal-form
 
@@ -481,30 +483,59 @@ The model document, [Two facts, kept apart][md-two].
 
 **Check.** Every generic function over wrappers: the `free_value_or` functions, the typeclass instances and derived operations.
 In `typeclass`, derived monad operations capture `[&]` and assume a synchronous bind, and `finger_tree_traversable` keeps a vector of element pointers on the same assumption; each is a reference kept on a term the consumer assumes and nothing declares.
+The [audit](audit.md) cleared the second and reproduced the first, for a `bind` that is deferred.
 What the consumer hands a callable, and what it does with what comes back, is [callable-warrant](#callable-warrant).
 
 ## callable-warrant
 
 **Question.** What does the author of a function handed to a typeclass operation warrant about the reference arguments it is given and the references it returns?
 
-**Status.** OPEN in part.
+**Status.** SETTLED, 8 December 2026.
 Raised on 7 December 2026 from the author's account of where the typeclass algorithms stand.
-What a returned reference warrants and whether an argument may be kept are settled; the rest is open.
 
-**Rule, so far.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
+**Rule.** A function that returns a reference warrants that its referent lasts at least as long as the argument's referent.
 It is the weakest warrant that a projection such as `&employee::name` already keeps.
 Whether the reference may be kept is then the algorithm's to work out, from the operand it read the argument from: an lvalue, or a type that declares it lends.
 From any other rvalue, a kept reference is the algorithm's fault and not the function's.
+For a function of several arguments, it is the shortest-lived of their referents.
+So the algorithm may keep the reference only if every operand is an lvalue or declares that it lends.
 
 The algorithm warrants that a reference argument is good for the call, and nothing longer.
 A function that keeps one past its return relies on what its author knows of the operand, and the fault is the author's if that is wrong.
 Returning a reference is not keeping it.
 
-**Decided by.** The author, 7 December 2026, for both rules.
+The plain verbs decay a returned reference, so they always produce values.
+A reference result comes only from a separate, named form, which is ill-formed unless the operand is an lvalue or declares that it lends.
+
+The warrant is assumed and not declared.
+Passing a function to an algorithm makes it, and if it is false the fault is with whoever supplied the function.
+
+**Decided by.** The author, on 7 December 2026 for the first two rules, and on 8 December 2026 for the third, the fourth and the case of several arguments.
+
+**The author's account of the third.** It mirrors the distinction between member `transform` and the algorithm `transform`.
+It suggests a different, named, algorithm for the cases where a mutating algorithm is actually desired.
+It is also the reason for some of the semantics of `ranges`: to avoid copies of containers, and instead work lazily, holding information in the views and iterators.
+
+**Inferred from it, not confirmed.** A view can hand on a reference result without a copy because it keeps the operand, or a reference to it, and calls the function again on each read.
+An eager verb has let go of the operand by the time it returns, so it has to copy.
+A lazy form would be a third way to avoid the copy, beside the named reference form.
+And a mutating algorithm may mean the named reference form, whose result can be written through, or one that updates the operand in place; the second needs no reference in the result.
+
+**The author's account of the fourth.** Adding ceremony would probably not increase safety, and would annoy programmers.
+Making them type more boilerplate for something they are incorrectly certain about doesn't increase correctness, much, and it increases code bloat, since wrappers are not free in C++.
+UTF transcoding is leaning the same way: when a programmer is certain that a `char*` always holds UTF-8, requiring a cast, or a "range cast", does not improve correctness.
+That case is slightly different.
+The signature is of no use for any other scenario, and mojibake is incorrect defined behavior, not unsafe.
+
+**Inferred from it, not confirmed.** The argument tells against a mark a programmer adds at each call.
+It leaves [lending-declaration](#lending-declaration) alone, where the type's author declares once and the default without it is safe.
 
 **Not taken.** That the referent outlasts the call whatever the operand was, which every member projection breaks on an rvalue owner.
 That the function warrants nothing, so that the algorithm must always decay.
 That an argument may be kept when the operand is an lvalue or declares that it lends: the function cannot see which, since `X&` looks the same from either and from an rvalue `unique_ptr`.
+That a verb keep the reference where that is safe and decay otherwise, which makes the result's type depend on the operand's value category.
+That the named form accept only functions marked as keeping the warrant, by a trait or a wrapper.
+That a verb keep the reference and be ill-formed where that is not safe, which refuses a projection from an rvalue owner when only a copy was wanted.
 
 **The setting.** The typeclass algorithms come from a value-semantic model, as Ranges does, and have expectations of the contexts they operate on.
 The functions they accept are open extension points written in ordinary C++: they may take a parameter by reference, keep it, move from it, or return a reference.
@@ -513,7 +544,7 @@ So, as with [lender-warrant](#lender-warrant), the rule is not something the alg
 It is a set of facts the function's author certifies, and if one is false, what breaks is that author's fault and not the algorithm's.
 The Standard already reads a semantic requirement this way ([res.on.requirements]/2), and the Lean model's plan left the door open for it: the typeclass side "may import [the lending side] later, when a functor is asked what it does with a reference argument".
 
-**What the entry has to state.** This list is the draft's proposal for the questions, not for the answers.
+**The questions it answers.**
 
 1. *What the algorithm hands over.*
    By [consumer-conduct](#consumer-conduct) it reads the context whole and passes what the read yields: an lvalue from a lender in any category, an rvalue only from an owner on its way out.
@@ -525,13 +556,14 @@ The Standard already reads a semantic requirement this way ([res.on.requirements
 3. *What a returned reference may refer to.*
    Settled, by the rule above: anything that lasts at least as long as the argument's referent.
    So never a local or a by-value parameter.
-   For a function of several arguments the draft reads it as the shortest-lived of them, which has not been put to the author.
+   With several arguments, the shortest-lived.
 4. *What the algorithm may do with a returned reference.*
    Decay it, which needs nothing from the function and costs a copy, or keep it, which rests on item 3 and on the term of the context it was read from.
-   That choice is [reference-result-wrapping](#reference-result-wrapping).
+   Settled, by the rule above: the plain verbs decay it, and a named form keeps it.
+   What a member such as `transform` does is [reference-result-wrapping](#reference-result-wrapping).
 5. *Whether the warrant is declared or assumed.*
-   A lender declares; a callable has nowhere to declare today.
-   If it is assumed, the default has to be the one that needs no warrant.
+   Settled, by the rule above: assumed.
+   The default, the plain verb, is the one that needs no warrant, and calling the named form is the opt-in.
 
 **What is recorded.** The typeclass decisions [reference-operand-constness][td-constness], that the function receives `T&` and that owning is detected from `*as_const(o)` and `*move(o)`, and [reference-result-wrapping][td-wrapping], that `invoke`, `fmap` and `pure` decay.
 Both are library records.
@@ -542,9 +574,11 @@ So it agrees with [lending-default](#lending-default), though its word for what 
 
 The model document, above both, has two of the answers as proposals in [For a typeclass][md-typeclass]: `fmap` hands the function what the ref-qualified accessor yields from the forwarded wrapper, and a reference result is lent.
 The first is item 1.
-The second is the opposite of the recorded decay, and it is a hazard exactly when the operand is an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)).
+The second is the opposite of the rule, and it is a hazard exactly when the operand is an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)).
+Its reason, that decay is "an Own the caller did not ask for", no longer holds: the caller asks for it by choosing the verb.
+Rewording that section is a follow-up in `expected/`, not done.
 
-**Standing.** Once stated, warranted.
+**Standing.** Warranted.
 The Lean model has `Semantic` requirements and `#owes` for exactly this kind of fact, and no callable with a reference parameter yet.
 
 **Sources.** The author, 7 December 2026.
@@ -558,6 +592,10 @@ Every derived operation that wraps the user's function in a closure of its own, 
 2026-12-07 — Raised.
 2026-12-07 — The author ruled on item 3: at least as long as the argument's referent.
 2026-12-07 — The author ruled on item 2: the argument is good for the call and nothing longer.
+2026-12-08 — The author ruled on item 4: the plain verbs decay, and a reference result needs a named form.
+This upholds the typeclass ruling of 6 December 2026, and narrows it: the named form is refused on an rvalue that does not declare that it lends.
+2026-12-08 — The author ruled on item 5, that the warrant is assumed, and confirmed shortest-lived for several arguments.
+The entry is settled.
 
 ## nothrow-pointer-operations
 
@@ -579,8 +617,9 @@ In `expected`, construction of a lent error from `unexpect` is not `noexcept`.
 It is left so on purpose: the declaration is the working draft's, and `expected`'s plan ruled that only new declarations gain `noexcept`.
 The typeclass plan lists rebinding as not `noexcept` in `expected`; that was true of the copy it vendors and has since been fixed.
 
-**Not to repeat.** Four converting constructors of `optional<T&>` are specified `noexcept(noexcept(is_nothrow_...))`, which is always true.
-The value is the right one for a pointer store; the spelling is a wording defect to report, not a behaviour to change.
+**Not to repeat.** Three converting constructors of the beman `optional<T&>` are declared `noexcept(noexcept(is_nothrow_...))`, which is always true, and libstdc++ 16 declares the helper they share `noexcept`.
+The working draft is correct, `noexcept(is_nothrow_constructible_v<T&, U>)`, since binding can throw when a conversion function does: in both implementations such a conversion terminates ([audit](audit.md#optional-not-to-repeat)).
+So the fault is in the implementations, and an earlier note here that the value was right and only the spelling wrong was mistaken.
 
 ## owning-template-remainder
 
@@ -701,11 +740,96 @@ The model document, [The bias and the injection][md-bias].
 **Check.** `expected` only.
 `unexpected<E&>` has no conversion from `unexpected<G&>`, which the uniform rule would give it.
 
+## element-handover
+
+**Question.** When the operand is an lvalue, may an algorithm hand the function a copy of an element in place of the element?
+
+**Status.** SETTLED, 9 December 2026.
+Raised by the [audit](audit.md#copied-elements), 8 December 2026.
+
+**Decided by.** The author, 9 December 2026.
+
+**Rule.** No.
+For an lvalue operand, the function is handed the element itself, as the container yields it.
+The same function on the same operand then means the same thing whatever the operation and whatever the type.
+
+**Not taken.** That a copy is allowed, since a copy is good for the call and [callable-warrant](#callable-warrant) promises no more.
+It makes what the function's author knows of the operand of no use, and makes one function safe on some types and not on others.
+
+**The case.** A fold whose state is a `string_view` or a pointer, "the longest string in this vector", keeps a reference argument past the call.
+[callable-warrant](#callable-warrant) says the function's author then relies on what they know of the operand.
+What they know, that it is a named vector, is right, and the result dangles, because what they were handed was not in the vector.
+[consumer-conduct](#consumer-conduct) says a consumer takes what the wrapper yields, which reads against the copy, but it was written of wrappers and not of containers.
+
+**What is there today.** Both, in one library, by operation and by type.
+
+**Log.**
+2026-12-08 — Raised by the audit.
+2026-12-09 — The author ruled: the element itself.
+
+## deferred-continuation
+
+**Question.** May an operation derived from `bind` assume that `bind` calls its continuation before it returns?
+
+**Status.** SETTLED, 10 December 2026.
+Raised by the [audit](audit.md#deferred-bind), 8 December 2026.
+
+**Decided by.** The author, 10 December 2026, on the measured costs.
+
+**Rule.** No.
+A derived operation keeps the caller's operands as `views::all` keeps a range: an rvalue is moved in, an lvalue is referred to.
+That covers the function, the monad object, `ap`'s second operand and `invoke`'s remaining operands.
+What it asks of a `bind`, lazy or not, is weaker: the continuation, and the argument it was handed, outlive the result the continuation returns.
+That requirement is stated on `derive_monad`.
+The closures call the function with the constness and category they are called with, as `std::bind_front`'s call wrapper does, so that neither a function whose call is not `const` nor a `bind` that calls its continuation as `const` is refused.
+
+**Why.** The higher-order facilities in C++ are mostly lazy, and the measurement found the change costs the immediate monads no copy and no object code on lvalues, and a few moves on rvalues.
+
+**To do before it lands, in `typeclass`.** Build the call wrapper, which was not measured.
+Review the `noexcept` specifications, since moving an operand in can throw where referring to it could not.
+Check that a sender's `let_value` and `views::join` meet the requirement; that they do was read and not run.
+
+**The case.** `fmap`, `invoke` and `ap` derived from `bind` capture by reference: the function, the monad object, the second operand in `ap`, and in `invoke` each element already bound.
+A `bind` that keeps its continuation for later runs it after those are gone.
+No instance in `typeclass` is lazy today; `invoke` says it assumes one that is not, and `fmap` and `ap` do not say so.
+
+**The author's account, 10 December 2026.** Range and sender binds are lazy, so it is hard to say that no shipped instance will be lazy shortly.
+For better or worse, the higher-order facilities in C++ now are mostly lazy.
+The author is loath to switch the model here, at least not without solid ideas about the costs.
+
+**Not taken.** That `bind` be required to call its continuation before it returns, so that a lazy monad supplies its own `fmap` and `ap`.
+That a derived operation own everything it uses, which copies each element and the function, refuses move-only types, makes `invoke` up to twelve times larger, and hands the function a copy, which [element-handover](#element-handover) forbids.
+
+**Measured.** What the derivations capture, and what capturing it some other way costs, are in the [audit](audit.md#deferred-bind), measured on 10 December 2026.
+
+**Log.**
+2026-12-08 — Raised by the audit.
+2026-12-10 — Put to the author with a recommendation to state the requirement; not taken, pending the costs.
+2026-12-10 — Costs measured, at the author's direction.
+2026-12-10 — The author ruled: keep operands as `views::all` does, with the weaker requirement.
+
 ## value-result-lender
 
 **Question.** When an operation returns by value and the value is itself a handle, has the loan ended?
 
-**Status.** OPEN.
+**Status.** SETTLED, 9 December 2026.
+
+**Decided by.** The author, 9 December 2026.
+
+**Rule.** A value result whose type declares that it lends may not be made from an rvalue that does not declare that it lends.
+That holds for what a function given to an algorithm returns, for a fallback, and for what an observer such as `value_or` returns.
+The declaration asked of the result type is the one of [lending-declaration](#lending-declaration): for the types that exist today, `enable_borrowed_range` and `enable_borrowed_nullable`.
+A view type that declares nothing is not refused, as in Ranges.
+A refused call is ill-formed, with a diagnostic that says why, as `reference_or` and the deleted binding constructors are.
+
+**Why.** It is what Ranges does: `ranges::find` on an rvalue range yields an iterator only when the range is a `borrowed_range`, and the same declaration decides for the input and for the handle returned.
+Ranges returns `ranges::dangling` in place of refusing because many of its algorithms are worth calling for their effect alone; these operations are called only for their result, so a placeholder would move the error to the next line.
+It adds no ceremony at the call, which the author ruled against in [callable-warrant](#callable-warrant): a type's author declares once.
+One rule covers each case the [audit](audit.md#value-handle-results) found.
+
+**Not taken.** That from an rvalue owner the result be the owner's own value type, which is `free_value_or`'s rule today: it catches a view that declares nothing, but `bind` and `fmap` have no own value type to compare with, and it does not reach the fallback.
+That the caller keep the term, as `std::optional::and_then` and `value_or` do.
+That a refused call return a placeholder, as `ranges::dangling` is; an operation called for its effect may follow Ranges when one appears.
 
 **The case.** A value-returning observer returns a value, and that copy is taken to end the loan.
 It does not when what is copied out is a handle.
@@ -724,13 +848,50 @@ Issue 14 named `value_or` and `or_invoke` and is closed; this is the same hole i
 The pattern document, [rule 7][pd-solution].
 `steve-downey/free_value_or` issue 14.
 
-**What would settle it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
+The [audit](audit.md#value-handle-results) found the same case on the function's side, in `bind` and `fmap`, and in the fallback of all three value-producing functions.
+[callable-warrant](#callable-warrant) does not reach it, since what the function returns is not a reference.
+
+**What settled it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
+The first.
+
+**Log.**
+2026-12-09 — The author ruled that the result type's declaration decides.
+2026-12-09 — The author ruled that a refused call is ill-formed.
 
 ## reference-result-wrapping
 
 **Question.** When a callable given to `transform` or `fmap` returns an lvalue reference, is the result a wrapper over the reference or over a value?
 
-**Status.** OPEN: the sources give different answers for different operations, and none states the rule that separates them.
+**Status.** SETTLED.
+For the typeclass verbs, in [callable-warrant](#callable-warrant): they decay, and a reference result needs a named form.
+For the member operations, `transform` and `transform_error`, by the ruling below.
+`optional` differs and is marked for closer examination.
+
+**Decision.** A member `transform` or `transform_error` whose callable returns an lvalue reference wraps the reference when the owner is an lvalue or a declared lender.
+On an rvalue owner that does not lend, the call is ill-formed, with a diagnostic.
+This is [value-result-lender](#value-result-lender) applied to the member operations, with its refusal form: the wrapped result, `expected<U&, E>` or `optional<U&>`, is a type that declares it lends.
+A caller who wants a copy writes a callable that returns by value.
+
+**Decided by.** Steve Downey, 10 December 2026, choosing to refuse over decaying on an rvalue and over keeping the reference as `optional` does.
+The author's points, in the author's terms:
+
+- Note the difference from `optional`, and that it may need closer examination.
+- There was a similar case for `optional`: conversions that might be safe for the duration of a function call, but not if the result was stashed, were refused, so some additional ceremony was required to make them explicit.
+
+**Why, as the agent put it and the author chose.** It applies a settled rule rather than adding one, and refuses the way `expected`'s deleted constructors do.
+It keeps the member operation and the algorithm apart as [callable-warrant](#callable-warrant) records: the member keeps a reference where that is safe and refuses where it is not; the algorithm decays.
+By [callable-warrant](#callable-warrant) the function warranted only that its result lasts as long as its argument, so the operation that would keep the reference past the argument is the one at fault.
+Not taken: decaying on an rvalue, which makes the result type depend on the operand's value category, the reason the same choice was rejected for the typeclass verbs; keeping the reference as `optional` does, which would make `expected` an exception to [value-result-lender](#value-result-lender).
+
+**Cost.** A callable returning a reference to something outside its argument, such as a global, is refused on an rvalue though it is safe; the operation cannot tell the two apart, and the workaround is to call it on a named object.
+
+**Agent's inferences, not confirmed by the author.**
+
+- The similar case the author names appears to be the refusal [temporary-refusal](#temporary-refusal) records as refusing a safe loan, the loan to a parameter from a temporary used within the call, which [parameter-loan](#parameter-loan) holds open.
+  If so, the two refusals are one pattern: safe for the call, unsafe once kept, refused, with an explicit form for the safe use.
+  That suggests asking, when the explicit form is designed, whether one form can serve both.
+- `beman::expected` does not declare `expected<T&, E>` a lender in its own headers; only `free_value_or` declares it, for its own purposes.
+  The refusal rests on that declaration, so `expected` should make it itself.
 
 **The answers.**
 
@@ -746,14 +907,18 @@ The typeclass decisions measured it on `optional` and recorded it as accepted.
 Run on 7 December 2026 with a callable `const emp& -> const std::string&` and a prvalue owner, `std::optional`, `beman::optional` and `beman::expected` each compile it with no error and each is a stack-use-after-scope under AddressSanitizer, on GCC 16 and Clang 23.
 The two Beman types are kept as cases, [`transform_reference_from_rvalue_owner`][hz] and `optional_transform_reference_from_rvalue_owner`.
 In `expected` the converting constructor from the same rvalue owner is deleted (`convert_reference_from_rvalue_owner`), so the two ways to the same lend disagree.
-`transform_error` has the same shape and was not run.
+`transform_error` has the same shape: run on 10 December 2026 in `beman::expected`, it is a stack-use-after-scope on both compilers ([audit](audit.md#expected-value-handles)).
+In `optional` the working draft requires the behaviour, and the audit drafts it as a candidate library issue ([audit](audit.md#optional-not-to-repeat)).
 
 **Trust.** Three of the four answers are library records.
 The model document's is open with a leaning, and the leaning is the opposite of the typeclass ruling.
 
-**What would settle it.** [callable-warrant](#callable-warrant), since a reference result is sound exactly when what the callable returned is good for as long as the result is kept.
-Then a rule for the member operation on an rvalue owner: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
+**What would have settled it.** A rule for the member operation on an rvalue owner, where by [callable-warrant](#callable-warrant) the function has warranted only that its result lasts as long as its argument: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
 For `optional` the behaviour is fixed, so the entry will carry a **Not to repeat** or a stated acceptance, whichever the ruling is.
+
+**Not to repeat.** `optional`'s `transform` and `and_then` on an rvalue owner keep a reference or handle into it, and the working draft requires it ([audit](audit.md#optional-not-to-repeat)).
+`expected` does not follow it.
+The difference is recorded for closer examination, which the author asked for, and not settled as an acceptance.
 
 ## parameter-loan
 
