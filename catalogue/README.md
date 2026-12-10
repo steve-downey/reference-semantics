@@ -101,6 +101,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [referent-types](rules.md#referent-types) | RECORDED | chosen; the records disagree |
 | [exception-exit](rules.md#exception-exit) | SETTLED | chosen |
 | [injection-payload](rules.md#injection-payload) | SETTLED | chosen |
+| [deferred-continuation](rules.md#deferred-continuation) | OPEN | — |
 | [element-handover](rules.md#element-handover) | SETTLED | chosen |
 | [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
 | [reference-result-wrapping](rules.md#reference-result-wrapping) | OPEN in part | — |

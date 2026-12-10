@@ -766,6 +766,29 @@ What they know, that it is a named vector, is right, and the result dangles, bec
 2026-12-08 — Raised by the audit.
 2026-12-09 — The author ruled: the element itself.
 
+## deferred-continuation
+
+**Question.** May an operation derived from `bind` assume that `bind` calls its continuation before it returns?
+
+**Status.** OPEN.
+Raised by the [audit](audit.md#deferred-bind), 8 December 2026.
+
+**The case.** `fmap`, `invoke` and `ap` derived from `bind` capture by reference: the function, the monad object, the second operand in `ap`, and in `invoke` each element already bound.
+A `bind` that keeps its continuation for later runs it after those are gone.
+No instance in `typeclass` is lazy today; `invoke` says it assumes one that is not, and `fmap` and `ap` do not say so.
+
+**The author's account, 10 December 2026.** Range and sender binds are lazy, so it is hard to say that no shipped instance will be lazy shortly.
+For better or worse, the higher-order facilities in C++ now are mostly lazy.
+The author is loath to switch the model here, at least not without solid ideas about the costs.
+
+**Put to the author, and not taken.** That the assumption be stated as a requirement, so that a lazy monad supplies its own `fmap` and `ap`.
+
+**Inferred, not confirmed.** What the derivations capture, and what capturing it some other way would cost, are in the [audit](audit.md#deferred-bind).
+
+**Log.**
+2026-12-08 — Raised by the audit.
+2026-12-10 — Put to the author with a recommendation to state the requirement; not taken, pending the costs.
+
 ## value-result-lender
 
 **Question.** When an operation returns by value and the value is itself a handle, has the loan ended?

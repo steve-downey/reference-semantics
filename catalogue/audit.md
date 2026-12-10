@@ -25,7 +25,7 @@ What fails is of two kinds: defects, which need only fixing, and cases the rules
 | [lifted-monoid-capture](#lifted-monoid-capture) | `typeclass` | defect | with a deferred context |
 | [value-handle-results](#value-handle-results) | both | defect, by [value-result-lender](rules.md#value-result-lender) | yes |
 | [copied-elements](#copied-elements) | `typeclass` | defect, by [element-handover](rules.md#element-handover) | yes |
-| [deferred-bind](#deferred-bind) | `typeclass` | ruling, or a documented requirement | in a user's monad |
+| [deferred-bind](#deferred-bind) | `typeclass` | ruling: [deferred-continuation](rules.md#deferred-continuation) | in a user's monad |
 | [narrow-cases](#narrow-cases) | `typeclass` | defects | seldom |
 | [safe-but-wrong](#safe-but-wrong) | `typeclass` | defects | yes, with no undefined behaviour |
 
@@ -157,6 +157,19 @@ Only `invoke` documents the assumption, and nothing checks it.
 
 Where: `typeclass/include/beman/transpose/monad.hpp:250`, `:296`, `:302`, `:401`.
 Probe: `deferred-bind`.
+
+What is captured, read from the code on 10 December 2026, and what owning it would cost, not yet measured:
+
+| Captured | In | Kind | Cost of owning it |
+|---|---|---|---|
+| the function | `fmap`, `invoke`, `ap` | the caller's | a move from an rvalue; from an lvalue a copy, or a reference as `views::all` keeps |
+| the monad object | all three | usually empty | nothing for an empty object |
+| the second operand | `ap` | the caller's, a whole context | a move from an rvalue; from an lvalue a copy of the whole context per outer element, or a reference |
+| each element bound so far | `invoke` with several operands | the outer continuation's parameter | a move or a copy per element, and the function is then handed the copy, which [element-handover](rules.md#element-handover) forbids for an lvalue operand |
+
+The first three are what Ranges does with an adaptor's operands: an rvalue is moved in and an lvalue is referred to.
+The fourth has no answer in that pattern.
+A sender's `let_value` keeps the value in the operation state for as long as the work it starts, which is the shape of an answer, and costs storage in the result.
 
 ## narrow-cases
 
