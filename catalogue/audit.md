@@ -25,7 +25,7 @@ What fails is of two kinds: defects, which need only fixing, and cases the rules
 | [lifted-monoid-capture](#lifted-monoid-capture) | `typeclass` | defect | with a deferred context |
 | [value-handle-results](#value-handle-results) | both | defect, by [value-result-lender](rules.md#value-result-lender) | yes |
 | [copied-elements](#copied-elements) | `typeclass` | defect, by [element-handover](rules.md#element-handover) | yes |
-| [deferred-bind](#deferred-bind) | `typeclass` | ruling: [deferred-continuation](rules.md#deferred-continuation) | in a user's monad |
+| [deferred-bind](#deferred-bind) | `typeclass` | defect, by [deferred-continuation](rules.md#deferred-continuation) | in a user's monad |
 | [narrow-cases](#narrow-cases) | `typeclass` | defects | seldom |
 | [safe-but-wrong](#safe-but-wrong) | `typeclass` | defects | yes, with no undefined behaviour |
 

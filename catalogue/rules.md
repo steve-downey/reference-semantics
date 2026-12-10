@@ -770,8 +770,23 @@ What they know, that it is a named vector, is right, and the result dangles, bec
 
 **Question.** May an operation derived from `bind` assume that `bind` calls its continuation before it returns?
 
-**Status.** OPEN.
+**Status.** SETTLED, 10 December 2026.
 Raised by the [audit](audit.md#deferred-bind), 8 December 2026.
+
+**Decided by.** The author, 10 December 2026, on the measured costs.
+
+**Rule.** No.
+A derived operation keeps the caller's operands as `views::all` keeps a range: an rvalue is moved in, an lvalue is referred to.
+That covers the function, the monad object, `ap`'s second operand and `invoke`'s remaining operands.
+What it asks of a `bind`, lazy or not, is weaker: the continuation, and the argument it was handed, outlive the result the continuation returns.
+That requirement is stated on `derive_monad`.
+The closures call the function with the constness and category they are called with, as `std::bind_front`'s call wrapper does, so that neither a function whose call is not `const` nor a `bind` that calls its continuation as `const` is refused.
+
+**Why.** The higher-order facilities in C++ are mostly lazy, and the measurement found the change costs the immediate monads no copy and no object code on lvalues, and a few moves on rvalues.
+
+**To do before it lands, in `typeclass`.** Build the call wrapper, which was not measured.
+Review the `noexcept` specifications, since moving an operand in can throw where referring to it could not.
+Check that a sender's `let_value` and `views::join` meet the requirement; that they do was read and not run.
 
 **The case.** `fmap`, `invoke` and `ap` derived from `bind` capture by reference: the function, the monad object, the second operand in `ap`, and in `invoke` each element already bound.
 A `bind` that keeps its continuation for later runs it after those are gone.
@@ -781,7 +796,8 @@ No instance in `typeclass` is lazy today; `invoke` says it assumes one that is n
 For better or worse, the higher-order facilities in C++ now are mostly lazy.
 The author is loath to switch the model here, at least not without solid ideas about the costs.
 
-**Put to the author, and not taken.** That the assumption be stated as a requirement, so that a lazy monad supplies its own `fmap` and `ap`.
+**Not taken.** That `bind` be required to call its continuation before it returns, so that a lazy monad supplies its own `fmap` and `ap`.
+That a derived operation own everything it uses, which copies each element and the function, refuses move-only types, makes `invoke` up to twelve times larger, and hands the function a copy, which [element-handover](#element-handover) forbids.
 
 **Measured.** What the derivations capture, and what capturing it some other way costs, are in the [audit](audit.md#deferred-bind), measured on 10 December 2026.
 
@@ -789,6 +805,7 @@ The author is loath to switch the model here, at least not without solid ideas a
 2026-12-08 — Raised by the audit.
 2026-12-10 — Put to the author with a recommendation to state the requirement; not taken, pending the costs.
 2026-12-10 — Costs measured, at the author's direction.
+2026-12-10 — The author ruled: keep operands as `views::all` does, with the weaker requirement.
 
 ## value-result-lender
 
