@@ -743,8 +743,17 @@ The model document, [The bias and the injection][md-bias].
 
 **Question.** When the operand is an lvalue, may an algorithm hand the function a copy of an element in place of the element?
 
-**Status.** OPEN.
+**Status.** SETTLED, 9 December 2026.
 Raised by the [audit](audit.md#copied-elements), 8 December 2026.
+
+**Decided by.** The author, 9 December 2026.
+
+**Rule.** No.
+For an lvalue operand, the function is handed the element itself, as the container yields it.
+The same function on the same operand then means the same thing whatever the operation and whatever the type.
+
+**Not taken.** That a copy is allowed, since a copy is good for the call and [callable-warrant](#callable-warrant) promises no more.
+It makes what the function's author knows of the operand of no use, and makes one function safe on some types and not on others.
 
 **The case.** A fold whose state is a `string_view` or a pointer, "the longest string in this vector", keeps a reference argument past the call.
 [callable-warrant](#callable-warrant) says the function's author then relies on what they know of the operand.
@@ -752,6 +761,10 @@ What they know, that it is a named vector, is right, and the result dangles, bec
 [consumer-conduct](#consumer-conduct) says a consumer takes what the wrapper yields, which reads against the copy, but it was written of wrappers and not of containers.
 
 **What is there today.** Both, in one library, by operation and by type.
+
+**Log.**
+2026-12-08 — Raised by the audit.
+2026-12-09 — The author ruled: the element itself.
 
 ## value-result-lender
 

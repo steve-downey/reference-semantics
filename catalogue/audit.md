@@ -24,7 +24,7 @@ What fails is of two kinds: defects, which need only fixing, and cases the rules
 | [combine-aliasing](#combine-aliasing) | `typeclass` | defect | yes |
 | [lifted-monoid-capture](#lifted-monoid-capture) | `typeclass` | defect | with a deferred context |
 | [value-handle-results](#value-handle-results) | both | ruling: [value-result-lender](rules.md#value-result-lender) | yes |
-| [copied-elements](#copied-elements) | `typeclass` | ruling: [element-handover](rules.md#element-handover) | yes |
+| [copied-elements](#copied-elements) | `typeclass` | defect, by [element-handover](rules.md#element-handover) | yes |
 | [deferred-bind](#deferred-bind) | `typeclass` | ruling, or a documented requirement | in a user's monad |
 | [narrow-cases](#narrow-cases) | `typeclass` | defects | seldom |
 | [safe-but-wrong](#safe-but-wrong) | `typeclass` | defects | yes, with no undefined behaviour |
@@ -143,6 +143,7 @@ A fold whose state is a view of, or a pointer to, an element then dangles, thoug
 It is the derived `fold_left` and `fold_right`, which is all `vector` has, and `fold_map` on the binary, fringe and rose trees and the rope.
 `fold_map` on `vector` and `FingerTree` hands over the element, and so do `fmap` and `traverse` on the same trees, so the answer varies with the operation and the type.
 The tree copies are recorded in `typeclass` as accepted, for their cost; the dangling is not recorded.
+By [element-handover](rules.md#element-handover), ruled 9 December 2026, each is a defect.
 
 Where: `typeclass/include/beman/transpose/fold.hpp:503` and `:557`; the trees' `fold_map`.
 Probes: `fold-element-copy`, `fold-map-copy`, `fold-map-copy-rope`.
