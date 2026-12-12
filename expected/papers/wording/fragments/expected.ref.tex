@@ -752,9 +752,6 @@ template<class U = remove_cv_t<T>>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{X} be \tcode{remove_cv_t<T>}.
-
-\pnum
 \constraints
 \tcode{is_object_v<T>} is \tcode{true} and \tcode{is_array_v<T>} is \tcode{false}.
 
@@ -779,6 +776,10 @@ template<class G = @\exposid{error-value-type}@>
 \tcode{is_copy_constructible_v<remove_cv_t<remove_reference_t<E>>>} is \tcode{true} and \tcode{is_convertible_v<G, remove_cv_t<remove_reference_t<E>>>} is \tcode{true}.
 
 \pnum
+\mandates
+\tcode{\exposid{may-return-fallback}<\exposid{error-value-type}, G>} is \tcode{true}.
+
+\pnum
 \returns
 \tcode{std::forward<G>(def)} if \tcode{has_value()} is \tcode{true}, \tcode{error()} otherwise. The result is an object, never a reference.
 \end{itemdescr}
@@ -793,6 +794,10 @@ template<class G = @\exposid{error-value-type}@>
 \pnum
 \constraints
 \tcode{is_move_constructible_v<remove_cv_t<remove_reference_t<E>>>} is \tcode{true} and \tcode{is_convertible_v<G, remove_cv_t<remove_reference_t<E>>>} is \tcode{true}.
+
+\pnum
+\mandates
+\tcode{\exposid{may-return-fallback}<\exposid{error-value-type}, G>} is \tcode{true}.
 
 \pnum
 \returns
@@ -890,7 +895,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -989,6 +994,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
+\item \tcode{\exposid{may-keep-from-rvalue}<E, \exposid{keeps-loan}<G>>} is \tcode{true},
 \item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
 \item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
 \item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},

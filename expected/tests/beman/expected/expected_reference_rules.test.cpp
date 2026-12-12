@@ -29,6 +29,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -418,4 +419,43 @@ TEST_CASE("R10: an injection with a reference payload lends", "[rules][R10]") {
     // accepted, as (unexpect, std::ref(i)) is.
     CHECK(constructs<expected<int, int&>, unexpected<std::reference_wrapper<int>>>);
     CHECK(std::is_constructible_v<expected<int, int&>, unexpect_t, std::reference_wrapper<int>>);
+}
+
+TEST_CASE("value-result-lender: a result that keeps a loan is made from an lvalue or a lender",
+          "[rules][value-result-lender]") {
+    struct S {
+        std::string s;
+    };
+    constexpr auto member = [](const S& x) -> const std::string& { return x.s; };
+    constexpr auto view   = [](const S& x) { return std::string_view(x.s); };
+
+    // From an lvalue owner the reference is wrapped and the view is returned.
+    expected<S, int> owner(S{"owner"});
+    auto             wrapped = owner.transform(member);
+    CHECK(std::is_same_v<decltype(wrapped), expected<const std::string&, int>>);
+    CHECK(&*wrapped == &owner->s);
+    CHECK(owner.transform(view).value() == "owner");
+
+    // An rvalue handle reads as an lvalue, so its referent may be kept.
+    S                       a{"a"};
+    expected<const S&, int> handle(a);
+    CHECK(&*std::move(handle).transform(member) == &a.s);
+
+    // An rvalue owner whose value itself lends may return what it lends.
+    std::string                     text = "text";
+    expected<std::string_view, int> lender(text);
+    CHECK(std::move(lender).transform([](std::string_view v) { return v.substr(1); }).value() == "ext");
+
+    // The error side, the same.
+    expected<int, S> error_owner(unexpect, S{"error"});
+    CHECK(&error_owner.transform_error(member).error() == &error_owner.error().s);
+
+    // A fallback that is an lvalue, itself lends, or is not of class type.
+    expected<std::string_view, int> empty(unexpect, 1);
+    std::string                     fallback = "fallback";
+    CHECK(empty.value_or(fallback) == "fallback");
+    CHECK(empty.value_or(std::string_view("view")) == "view");
+    CHECK(empty.value_or("literal") == "literal");
+    expected<const char*, int> no_pointer(unexpect, 1);
+    CHECK(no_pointer.value_or(nullptr) == nullptr);
 }

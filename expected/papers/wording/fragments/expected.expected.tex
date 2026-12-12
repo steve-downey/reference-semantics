@@ -953,7 +953,7 @@ template<class U = remove_cv_t<T>>
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<T>} is \tcode{true} and \tcode{is_convertible_v<U, T>} is \tcode{true}.
+\tcode{\exposid{may-return-fallback}<T, U>} is \tcode{true}, \tcode{is_copy_constructible_v<T>} is \tcode{true}, and \tcode{is_convertible_v<U, T>} is \tcode{true}.
 
 \pnum
 \returns
@@ -969,7 +969,7 @@ template<class U = remove_cv_t<T>>
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_move_constructible_v<T>} is \tcode{true} and \tcode{is_convertible_v<U, T>} is \tcode{true}.
+\tcode{\exposid{may-return-fallback}<T, U>} is \tcode{true}, \tcode{is_move_constructible_v<T>} is \tcode{true}, and \tcode{is_convertible_v<U, T>} is \tcode{true}.
 
 \pnum
 \returns
@@ -1061,7 +1061,7 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}. \tcode{may-keep-from-rvalue<T, lends<U>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1111,7 +1111,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is \tcode{expected<T, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T, X>} for some type \tcode{X}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1161,7 +1161,7 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 
 \pnum
 \mandates
-\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), std::move(\exposid{val})));} is well-formed.
+\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), std::move(\exposid{val})));} is well-formed. \tcode{may-keep-from-rvalue<T, keeps-loan<U>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1218,6 +1218,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
+\item \tcode{\exposid{may-keep-from-rvalue}<E, \exposid{keeps-loan}<G>>} is \tcode{true},
 \item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
 \item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
 \item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},
