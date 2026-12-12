@@ -982,8 +982,7 @@ The catalogue adds no rule.
 
 **Question.** What is the lent form of a unit alternative?
 
-**Status.** SETTLED for the lent form, 12 December 2026.
-OPEN for how a type is recognized as unit.
+**Status.** SETTLED, 12 December 2026.
 
 **Decision.** The lent form of a unit alternative is the unit itself: the lend of `1 + A` is `1 + A&`.
 The lend of `variant<monostate, T>` is `variant<monostate, T&>`, not `variant<const monostate&, T&>`.
@@ -1001,15 +1000,16 @@ The author's points, in the author's terms:
 The refusal of [temporary-refusal](#temporary-refusal) is decided on the whole conversion, so a wrapper with another lent alternative is refused from an rvalue whatever its unit becomes; the over-refusal the entry first named seldom fires alone.
 What the ruling settles is the shape of the lent type, where generic code computes it, which [variant-lending](#variant-lending) needs.
 
-**Still open: how a type counts as unit.** Declared, by a trait the library sets for `void`, `monostate`, `nullopt_t` and `tuple<>`, as [lending-declaration](#lending-declaration) does for lenders; or inferred, for instance from `is_empty_v`, which would also take function objects such as `std::less` and an empty type whose address matters.
-The agent leans to declared; not yet put to the author.
+**Recognizing a unit.** A type counts as unit by declaration: a trait the library sets for `void`, `monostate`, `nullopt_t` and `tuple<>`, which a user's type may also set.
+It is not inferred, and the list is not closed.
 
-**The case.** The model says the lent form of unit is unit.
-No wrapper can say that today except by `void`, and [temporary-refusal](#temporary-refusal) refuses a harmless `const monostate&`.
+**Decided by.** Steve Downey, 12 December 2026, choosing a declaration over inferring unit from an empty, copyable, equality-comparable type, and over a closed list of library types.
 
-**Standing.** `proxy_not_complete` has the lent unit as a refused safe run.
-
-**Sources.** The model document, [Unit][md-unit] and the open point "A lent unit".
+**Why, as the agent put it and the author chose.** A wrong answer is a silent change either way: a type wrongly counted as unit loses its identity, since a copy replaces the reference; a type wrongly left out keeps a term it did not need.
+Inference is wrong for an empty type whose address matters, such as a tag compared by address, and would change the lent form of function objects such as `std::less`.
+A declaration states what the type's author means, as [lending-declaration](#lending-declaration) requires for lenders, and is set once by the type, as [callable-warrant](#callable-warrant)'s reasoning on ceremony asks.
+A closed list would leave a user's own unit type lent as a reference, for no gain.
+The trait's name is not chosen.
 
 ## variant-lending
 
