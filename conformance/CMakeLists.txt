@@ -25,6 +25,7 @@ set(includes
     "${gen}"
     "${top}/expected/include"
     "${top}/optional/include"
+    "${top}/typeclass/include"
     # Last: free_value_or vendors older copies of expected and optional.
     "${top}/free_value_or/include")
 set(sanitize -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -123,3 +124,13 @@ free_refusal(value-result-lender or_construct_rvalue_owner -)
 free_refusal(value-result-lender or_construct_list_rvalue_owner -)
 free_refusal(temporary-refusal reference_or_rvalue_owner -)
 free_refusal(temporary-refusal reference_or_temporary_fallback -)
+
+# typeclass: the verbs and the instances.
+case_executable(typeclass typeclass/runtime.cpp)
+function(typeclass_refusal slug case pattern)
+    refusal_test("${slug}/typeclass/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/typeclass/refusal.cpp"
+                 "-DCASE_${case}" "${slug};typeclass;refusal" "${pattern}")
+endfunction()
+typeclass_refusal(value-result-lender bind_handle -)
+typeclass_refusal(value-result-lender fmap_view -)
+typeclass_refusal(value-result-lender fmap_handle -)
