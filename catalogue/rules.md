@@ -923,7 +923,29 @@ The difference is recorded for closer examination, which the author asked for, a
 
 **Question.** May a handle be made from a temporary when it is only a parameter?
 
-**Status.** OPEN.
+**Status.** SETTLED as a choice with a cost.
+Whether the Lend model can give it a more principled footing is still open, below.
+
+**Decision.** A handle such as `optional<const T&>` or `expected<const T&, E>` is not made from a temporary, as a parameter or anywhere else.
+The refusal of [temporary-refusal](#temporary-refusal) stands and is stated as a choice: it refuses safe loans to parameters to keep the variable and the return value safe.
+The caller makes the safe use explicit by naming the temporary first.
+The refusal of [reference-result-wrapping](#reference-result-wrapping), which also refuses uses safe within the full-expression, is the same choice.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing it over a second, parameter-only type and over accepting temporaries as `string_view` does.
+
+**Why, as the agent put it and the author chose.** The author's account of 3 December says such a handle cannot lend on, cannot safely be copied or stashed, and does not carry over to async.
+The type system cannot hold a temporary to that, so refusing is the only form that keeps the guarantee.
+It follows [callable-warrant](#callable-warrant)'s reasoning on ceremony: the safe default is set once, by the type, and the caller adds ceremony only for the case that needs it.
+P2988 states the same choice: "eliminating dangling in such cases outweighs parameter cases."
+Not taken: a parameter-only type, which the language cannot keep to parameters, so it is `string_view`'s rule under another name; accepting temporaries, which gives up the lookup-return protection the wrappers were made for, and `optional` has shipped refusing.
+
+**Cost.** Code such as `f(std::string("x"))`, where `f` takes `optional<const std::string&>`, must name the string first.
+
+**Run, 12 December 2026.** A handle with deleted copy and move, constructible from a temporary, on GCC 16 and Clang 23 ([probe](probes/parameter-only-handle.cpp)): a parameter initialized from a prvalue compiles and is clean; a copy is refused; a named variable initialized from a temporary compiles and is a stack-use-after-scope when read; an aggregate member initialized from a temporary compiles.
+No class type can be made parameter-only.
+
+**Still open.** The author's hope that Lend "may give a more principled way to say so".
+A principled form would need the term of the loan, and [loan-term](#loan-term) shows no type carries it; so it would need the language, not a library.
 
 **The case.** [temporary-refusal](#temporary-refusal) refuses a lend from an owner on its way out.
 For a parameter that lend is sound, and `string_view` and `function_ref` allow it.
@@ -936,7 +958,7 @@ That what `string_view` takes is a loan whose term is the full-expression is an 
 **Sources.** The model document, the open point "A loan to a parameter".
 The rules document, [R3][rd-r3], "It is a choice".
 
-**What would settle it.** Whether the rule is stated as a choice with a cost, or the wrappers get a second, parameter-only form.
+**What would have settled it.** Whether the rule is stated as a choice with a cost, or the wrappers get a second, parameter-only form.
 It is the same question as [loan-term](#loan-term) asked of a signature.
 
 ## giving-wrapper

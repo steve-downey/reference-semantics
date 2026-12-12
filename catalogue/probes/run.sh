@@ -94,4 +94,8 @@ optional-transform-owner c++26
 optional-transform-owner c++26 @beman-optional
 optional-transform-owner c++26 -DAND_THEN
 optional-transform-owner c++26 -DAND_THEN @beman-optional
+parameter-only-handle c++26 -DNONE
+parameter-only-handle c++26 -DSTASH
+parameter-only-handle c++26 -DCOPY
+parameter-only-handle c++26 -DVAR
 CASES

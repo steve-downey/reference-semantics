@@ -105,7 +105,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [element-handover](rules.md#element-handover) | SETTLED | chosen |
 | [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
 | [reference-result-wrapping](rules.md#reference-result-wrapping) | SETTLED | Steve Downey, 10 December 2026 |
-| [parameter-loan](rules.md#parameter-loan) | OPEN | — |
+| [parameter-loan](rules.md#parameter-loan) | SETTLED as a choice | Steve Downey, 12 December 2026 |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
 | [lent-unit](rules.md#lent-unit) | OPEN | — |
 | [variant-lending](rules.md#variant-lending) | OPEN | — |
