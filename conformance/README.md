@@ -43,6 +43,9 @@ Its rows carry the label `do-not-repeat`, and a cell of theirs that fails is rec
 | `unexpected` | `unexpected<X&>` | `unexpected<X>` |
 
 A row is a struct in [`rows.hpp`](include/conformance/rows.hpp).
+
+`free-value-or` is a row of functions, not of a wrapper: `value_or`, `reference_or`, `or_invoke` and `or_construct`, over `std::optional` and the handles, in [`free_value_or/`](free_value_or).
+The declarations that the beman handles lend are made by free_value_or's adapter headers, `beman_optional.hpp` and `beman_expected.hpp`, and not by the types' own headers; the tests include the adapters.
 Cases that need an operation a row does not offer hold vacuously for it: `unexpected` has no conversion between its specializations and no monadic operations.
 
 ## Rules covered
@@ -52,20 +55,23 @@ Cases that need an operation a row does not offer hold vacuously for it: `unexpe
 | [handle-storage](../catalogue/rules.md#handle-storage) | size, the four triviality traits, `swap` |
 | [assignment-meaning](../catalogue/rules.md#assignment-meaning) | rebinding from a handle, from the other state, from an lvalue owner and from a referent; assignment from an rvalue owner refused |
 | [read-category](../catalogue/rules.md#read-category) | the read is an lvalue in all four categories |
-| [temporary-refusal](../catalogue/rules.md#temporary-refusal) | prvalue and xvalue referents and rvalue owners refused; lvalues bind |
+| [temporary-refusal](../catalogue/rules.md#temporary-refusal) | prvalue and xvalue referents and rvalue owners refused; lvalues bind; `reference_or` refuses an rvalue owner and a temporary fallback |
 | [loan-passes-on](../catalogue/rules.md#loan-passes-on) | a handle lends on in all four categories; no conversion adds a right |
 | [refusal-form](../catalogue/rules.md#refusal-form) | a temporary referent names a deleted function |
-| [value-result-lender](../catalogue/rules.md#value-result-lender) | a temporary fallback, a borrowed result from `transform`, a lent handle from `and_then` or `or_else`, each from an rvalue |
+| [value-result-lender](../catalogue/rules.md#value-result-lender) | a temporary fallback, a borrowed result from `transform`, a lent handle from `and_then` or `or_else`, each from an rvalue; for `free-value-or`, temporary fallbacks to `value_or`, `or_invoke` and `or_construct`, and both `or_construct` overloads on an rvalue owner |
 | [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) | an lvalue owner wraps the reference; an rvalue owner refuses it |
+| [lending-declaration](../catalogue/rules.md#lending-declaration) | `free-value-or`: the handles declare, in every category; owners do not |
+| [consumer-conduct](../catalogue/rules.md#consumer-conduct) | `free-value-or`: `value_or`, `or_invoke` and `or_construct` take nothing from a lender's referent |
 
-Not yet covered: `free_value_or`, the typeclass instances and verbs, the transcode views, and `variant`, which is not built.
+Not yet covered: the typeclass instances and verbs, the transcode views, and `variant`, which is not built.
 
 ## State on 12 December 2026
 
-207 tests; GCC 16 and Clang 23 fail the same 32.
+230 tests; GCC 16 and Clang 23 fail the same 37.
 
 | Rule | Rows failing | Audit |
 |---|---|---|
 | handle-storage, triviality | `expected-error`, `expected-void-error`, `expected-both` | [expected-triviality](../catalogue/audit.md#expected-triviality) |
 | value-result-lender | every row with the operation | [expected-value-handles](../catalogue/audit.md#expected-value-handles), [optional-not-to-repeat](../catalogue/audit.md#optional-not-to-repeat) |
 | reference-result-wrapping, rvalue owner | every row with the operation | [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) |
+| value-result-lender | `free-value-or`: the three fallbacks and both `or_construct` overloads | [value-handle-results](../catalogue/audit.md#value-handle-results), [or-construct-guard](../catalogue/audit.md#or-construct-guard) |

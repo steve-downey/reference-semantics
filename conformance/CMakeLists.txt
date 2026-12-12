@@ -18,12 +18,15 @@ foreach(lib transpose free_value_or expected transcode)
     file(WRITE "${gen}/beman/${lib}/config_generated.hpp" "")
 endforeach()
 file(WRITE "${gen}/beman/transcode/config_generated.hpp" "#define BEMAN_TRANSCODE_USE_MODULES() 0\n")
+file(WRITE "${gen}/beman/free_value_or/config_generated.hpp" "#define BEMAN_FREE_VALUE_OR_USE_MODULES() 0\n")
 
 set(includes
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${gen}"
     "${top}/expected/include"
-    "${top}/optional/include")
+    "${top}/optional/include"
+    # Last: free_value_or vendors older copies of expected and optional.
+    "${top}/free_value_or/include")
 set(sanitize -fsanitize=address,undefined -fno-omit-frame-pointer)
 
 # row struct, row name as tests spell it
@@ -36,19 +39,10 @@ set(rows
     expected_both expected-both
     unexpected_ref unexpected)
 
-# Runtime and static cases: one executable per row; each case is its own test.
-set(row_names "")
-list(LENGTH rows n)
-math(EXPR last "${n} - 1")
-foreach(i RANGE 0 ${last} 2)
-    math(EXPR j "${i} + 1")
-    list(GET rows ${i} row)
-    list(GET rows ${j} name)
-    list(APPEND row_names ${name})
-    set(row_${row} ${name})
-    set(exe wrapper_${row})
-    add_executable(${exe} wrapper/wrapper.cpp)
-    target_compile_definitions(${exe} PRIVATE ROW=${row})
+# An executable of static and runtime cases; each case becomes its own test.
+function(case_executable exe source)
+    add_executable(${exe} ${source})
+    target_compile_definitions(${exe} PRIVATE ${ARGN})
     target_include_directories(${exe} PRIVATE ${includes})
     target_compile_options(${exe} PRIVATE -g ${sanitize})
     target_link_options(${exe} PRIVATE ${sanitize})
@@ -61,6 +55,17 @@ foreach(i RANGE 0 ${last} 2)
         "if(EXISTS \"${listing}\")\n  include(\"${listing}\")\nelse()\n"
         "  add_test(${exe}_NOT_BUILT ${exe}_NOT_BUILT)\nendif()\n")
     set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES "${wrapper}")
+endfunction()
+
+# Runtime and static cases: one executable per row; each case is its own test.
+list(LENGTH rows n)
+math(EXPR last "${n} - 1")
+foreach(i RANGE 0 ${last} 2)
+    math(EXPR j "${i} + 1")
+    list(GET rows ${i} row)
+    list(GET rows ${j} name)
+    set(row_${row} ${name})
+    case_executable(wrapper_${row} wrapper/wrapper.cpp ROW=${row})
 endforeach()
 
 # Refusals: each case must not compile, and its control, the same call from an
@@ -69,23 +74,29 @@ set(include_flags "")
 foreach(d ${includes})
     list(APPEND include_flags "-I${d}")
 endforeach()
+# One refusal and its control.  name: the test's name; source; defs: macros;
+# labels; pattern: the diagnostic that must appear, or - for any failure.
+function(refusal_test name source defs labels pattern)
+    set(cmd ${CMAKE_CXX_COMPILER} -std=c++26 -fsyntax-only ${defs} ${include_flags} "${source}")
+    add_test(NAME "${name}" COMMAND ${cmd})
+    if(pattern STREQUAL "-")
+        set_tests_properties("${name}" PROPERTIES WILL_FAIL TRUE)
+    else()
+        set_tests_properties("${name}" PROPERTIES PASS_REGULAR_EXPRESSION "${pattern}")
+    endif()
+    add_test(NAME "${name}-control" COMMAND ${cmd} -DCONTROL)
+    set_tests_properties("${name}" "${name}-control" PROPERTIES LABELS "${labels}")
+endfunction()
+
+# A refusal for each of the wrapper rows named.
 function(refusal slug case pattern)
     foreach(row ${ARGN})
-        set(name "${slug}/${row_${row}}/${case}")
-        set(cmd ${CMAKE_CXX_COMPILER} -std=c++26 -fsyntax-only -DROW=${row} -DCASE_${case}
-                ${include_flags} "${CMAKE_CURRENT_SOURCE_DIR}/refusal/refusal.cpp")
-        add_test(NAME "${name}" COMMAND ${cmd})
-        if(pattern STREQUAL "-")
-            set_tests_properties("${name}" PROPERTIES WILL_FAIL TRUE)
-        else()
-            set_tests_properties("${name}" PROPERTIES PASS_REGULAR_EXPRESSION "${pattern}")
-        endif()
-        add_test(NAME "${name}-control" COMMAND ${cmd} -DCONTROL)
         set(labels "${slug};${row_${row}};refusal")
         if(row MATCHES "optional")
             list(APPEND labels do-not-repeat)
         endif()
-        set_tests_properties("${name}" "${name}-control" PROPERTIES LABELS "${labels}")
+        refusal_test("${slug}/${row_${row}}/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/refusal/refusal.cpp"
+                     "-DROW=${row};-DCASE_${case}" "${labels}" "${pattern}")
     endforeach()
 endfunction()
 
@@ -98,3 +109,17 @@ refusal(value-result-lender fallback_temporary - ${monadic_rows})
 refusal(value-result-lender transform_handle - ${monadic_rows})
 refusal(value-result-lender and_then_handle - ${and_then_rows})
 refusal(reference-result-wrapping transform_reference - ${monadic_rows})
+
+# free_value_or: the functions, over std::optional and the beman handles.
+case_executable(free_value_or free_value_or/runtime.cpp)
+function(free_refusal slug case pattern)
+    refusal_test("${slug}/free-value-or/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/free_value_or/refusal.cpp"
+                 "-DCASE_${case}" "${slug};free-value-or;refusal" "${pattern}")
+endfunction()
+free_refusal(value-result-lender value_or_fallback -)
+free_refusal(value-result-lender or_invoke_fallback -)
+free_refusal(value-result-lender or_construct_fallback -)
+free_refusal(value-result-lender or_construct_rvalue_owner -)
+free_refusal(value-result-lender or_construct_list_rvalue_owner -)
+free_refusal(temporary-refusal reference_or_rvalue_owner -)
+free_refusal(temporary-refusal reference_or_temporary_fallback -)
