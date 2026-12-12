@@ -108,7 +108,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [parameter-loan](rules.md#parameter-loan) | OPEN | — |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
 | [lent-unit](rules.md#lent-unit) | OPEN | — |
-| [variant-lending](rules.md#variant-lending) | OPEN | — |
+| [variant-lending](rules.md#variant-lending) | OPEN, worked through in [`variant.md`](variant.md) | — |
 | [reference-read-accounting](rules.md#reference-read-accounting) | OPEN | — |
 | [literal-reference-cases](rules.md#literal-reference-cases) | OPEN | proved, list not known complete |
 | [place-reuse](rules.md#place-reuse) | DEFERRED | — |
