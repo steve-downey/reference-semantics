@@ -108,7 +108,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [parameter-loan](rules.md#parameter-loan) | SETTLED as a choice | Steve Downey, 12 December 2026 |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
 | [lent-unit](rules.md#lent-unit) | SETTLED | Steve Downey, 12 December 2026 |
-| [variant-lending](rules.md#variant-lending) | OPEN | — |
+| [variant-lending](rules.md#variant-lending) | OPEN; settled for matching alternatives | Steve Downey, 12 December 2026, in part |
 | [reference-read-accounting](rules.md#reference-read-accounting) | OPEN | — |
 | [literal-reference-cases](rules.md#literal-reference-cases) | OPEN | proved, list not known complete |
 | [place-reuse](rules.md#place-reuse) | DEFERRED | — |

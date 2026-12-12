@@ -1022,13 +1022,23 @@ This entry is the input list for the proposal that extends `variant` to referenc
 **What is known.**
 
 - Injection is by overload resolution over `FUN`, and the deleted-twin form does not carry over: see [refusal-form](#refusal-form).
-- Whether a lend between two `variant` types is by position or by type is not settled.
+- A lend between two `variant` types is by position, settled below under **Matching alternatives**.
 - By [lending-declaration](#lending-declaration), a `variant` declares that it lends only when every alternative is lent.
   Whether an alternative is lent in a given state is known to `visit`'s callable and to no type.
   Agent's inference, not confirmed by the author: by [lent-unit](#lent-unit) a unit alternative is its own lent form, so it counts as lent here, and `variant<monostate, T&>` declares that it lends.
 - A change of alternative while a loan is out is one of the four lends [temporary-refusal](#temporary-refusal) accepts, and no rule on types can refuse it.
   `optional` and `expected` have the same hazard in `reset`, `emplace` and assignment of an owner, so it is not new with `variant`; `variant` has more ways to reach it and a valueless state.
 - The Lean model has a union whose inactive-member read is the hazard, and no `variant`.
+
+**Matching alternatives.** Settled 12 December 2026.
+A `variant` lends by position: alternative *i* lends to alternative *i*, so `variant<A, B>` lends as `variant<A&, B&>`, and the index does not change.
+No overload resolution takes part, so [refusal-form](#refusal-form)'s question does not arise for a lend, and repeated types such as `variant<int, int>` lend.
+Injection by type, into a reordered or wider `variant`, is not a lend; it may be offered as an ordinary conversion between `variant` types, under the rules conversions follow.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing position over injection by type.
+
+**Why, as the agent put it and the author chose.** A lend is a view of the same sum and not a conversion into another one; the model's `(A + B)& = A& + B&` is positional.
+By type, the index can change, repeated types are ambiguous, and each injection has to answer the refusal question with `FUN` overloads.
 
 **Sources.** The model document, [`variant`][md-variant] and the open point of the same name.
 The rules document, [Checking another type against this][rd-checking], step 7.
