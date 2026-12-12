@@ -982,8 +982,27 @@ The catalogue adds no rule.
 
 **Question.** What is the lent form of a unit alternative?
 
-**Status.** OPEN.
-It depends on what happens to P0146.
+**Status.** SETTLED for the lent form, 12 December 2026.
+OPEN for how a type is recognized as unit.
+
+**Decision.** The lent form of a unit alternative is the unit itself: the lend of `1 + A` is `1 + A&`.
+The lend of `variant<monostate, T>` is `variant<monostate, T&>`, not `variant<const monostate&, T&>`.
+`expected<void, E&>` already has this shape.
+Writing `const monostate&` as an alternative stays legal; it is not what a lend produces.
+The rule does not wait on P0146: a regular `void` would be one more unit, and the rule would hold for it.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing it over lending a unit as a reference like any other alternative and over waiting for P0146.
+The author's points, in the author's terms:
+
+- "I wish we could wait for C, but that would be waiting for Godot."
+- There is still no fundamental agreement from EWG that the library needs it.
+
+**Why, as the agent put it and the author chose.** A lent unit as a reference is a handle with an address and no information: it has a term, can dangle, and protects nothing.
+The refusal of [temporary-refusal](#temporary-refusal) is decided on the whole conversion, so a wrapper with another lent alternative is refused from an rvalue whatever its unit becomes; the over-refusal the entry first named seldom fires alone.
+What the ruling settles is the shape of the lent type, where generic code computes it, which [variant-lending](#variant-lending) needs.
+
+**Still open: how a type counts as unit.** Declared, by a trait the library sets for `void`, `monostate`, `nullopt_t` and `tuple<>`, as [lending-declaration](#lending-declaration) does for lenders; or inferred, for instance from `is_empty_v`, which would also take function objects such as `std::less` and an empty type whose address matters.
+The agent leans to declared; not yet put to the author.
 
 **The case.** The model says the lent form of unit is unit.
 No wrapper can say that today except by `void`, and [temporary-refusal](#temporary-refusal) refuses a harmless `const monostate&`.
