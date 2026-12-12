@@ -56,12 +56,14 @@ A difference between them is a finding.
 
 ## What waits on the author
 
-1. **Landing.**
+1. **Landing**, open as a pull request on 11 December 2026.
    One merge commit of `lending-declaration-wording` to `main` lands all three branches.
 2. **Pushing back.**
    Which fixes go to which repository, in what order, and as pull requests or straight to a branch.
    [What comes next](#what-comes-next) has a proposed order.
-3. **The candidate library issues** in the [audit](catalogue/audit.md#optional-not-to-repeat), and the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
+3. **Whether the `optional` issues go upstream.**
+   The three implementation defects and the three candidate library issues in the [audit](catalogue/audit.md#optional-not-to-repeat) are filed in the author's fork, `steve-downey/optional`, issues 123 to 128.
+   Still open: the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
 
 ## What comes next
 

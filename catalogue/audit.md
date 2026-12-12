@@ -312,15 +312,16 @@ What it gets wrong, in one implementation or in the wording:
 |---|---|---|---|---|
 | `value_or` turns a temporary fallback into a view | dangles | dangles | requires it | `optional-value-or-view` |
 | rvalue `transform` and `and_then` keep a reference or handle into the owner | dangle | dangle | requires it | `optional-transform-owner` |
-| a converting constructor whose conversion throws | `noexcept(noexcept(...))`, always true: terminates | an internal helper is `noexcept`: terminates | correct | `optional-static`, `optional-noexcept-throw` |
-| `optional(U&&)` tests `U` and converts from an lvalue | binds into the temporary | correct | correct | `optional-lvalue-conversion` |
-| the fallback for the trait, without the standard one | refuses two safe bindings; at C++20 on Clang lets one dangle | n-a | names the standard trait | `optional-polyfill-run` |
+| a converting constructor whose conversion throws | `noexcept(noexcept(...))`, always true: terminates | an internal helper is `noexcept`: terminates | correct | `optional-static`, `optional-noexcept-throw`, [filed][opt-123] |
+| `optional(U&&)` tests `U` and converts from an lvalue | binds into the temporary | correct | correct | `optional-lvalue-conversion`, [filed][opt-124] |
+| the fallback for the trait, without the standard one | refuses two safe bindings; at C++20 on Clang lets one dangle | n-a | names the standard trait | `optional-polyfill-run`, [filed][opt-125] |
 | the `const optional<U>&&` constructor asks the trait of `U`, not `const U` | correct | ambiguous, where the deleted constructor should be named | correct | `optional-const-rvalue` |
 | an xvalue argument is refused, `U` being deduced as a non-reference | refused | refused | requires it | `optional-static` |
 
 The last row is right by [temporary-refusal](rules.md#temporary-refusal), and listed so that `expected` and a `variant` over references do it on purpose.
 
-Candidate library issues, for the author to decide on, in plain terms:
+Candidate library issues, in plain terms.
+On 11 December 2026 they were filed in the author's fork, before anything goes upstream: [the first][opt-126], [the second][opt-127] and [the third][opt-128].
 
 1. *`transform` and `and_then` on an rvalue `optional` can return a reference into the expiring object.*
    Since `optional<T&>` became valid, `std::move(o).transform(f)`, with `f` returning a reference to a member of its argument, yields an `optional<U&>` into `o`'s value, which dies at the end of the full-expression; `and_then` returning `optional<U&>` does the same.
@@ -329,6 +330,15 @@ Candidate library issues, for the author to decide on, in plain terms:
    With `T` a view type such as `string_view`, `value_or(std::string(...))` returns a view of a string destroyed at the end of the full-expression; the primary template has the same shape.
    What test to use is a design question.
 3. *Editorial: `optional<T&>::transform`'s return type is spelled two ways*, in the synopsis without `remove_cv_t` and in the detailed specification with it.
+
+The probes of the first three rows and of both candidate dangles were run again on 11 December 2026 against `bemanproject/optional` at `3331321`, whose header is the fork's, on GCC 16.2.1 and Clang 23.1.7, and reproduced.
+
+[opt-123]: https://github.com/steve-downey/optional/issues/123
+[opt-124]: https://github.com/steve-downey/optional/issues/124
+[opt-125]: https://github.com/steve-downey/optional/issues/125
+[opt-126]: https://github.com/steve-downey/optional/issues/126
+[opt-127]: https://github.com/steve-downey/optional/issues/127
+[opt-128]: https://github.com/steve-downey/optional/issues/128
 
 ## Cleared
 
