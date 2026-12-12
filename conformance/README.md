@@ -76,13 +76,13 @@ Not yet covered: the typeclass verbs over other instances, and `variant`, which 
 
 ## State on 12 December 2026
 
-254 tests; GCC 16 and Clang 23 fail the same 50.
+254 tests; GCC 16 and Clang 23 fail the same 26.
+Every `expected` row holds, on branch `expected-reference-fixes`.
 
 | Rule | Rows failing | Audit |
 |---|---|---|
-| handle-storage, triviality | `expected-error`, `expected-void-error`, `expected-both` | [expected-triviality](../catalogue/audit.md#expected-triviality) |
-| value-result-lender | every row with the operation | [expected-value-handles](../catalogue/audit.md#expected-value-handles), [optional-not-to-repeat](../catalogue/audit.md#optional-not-to-repeat) |
-| reference-result-wrapping, rvalue owner | every row with the operation | [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) |
+| value-result-lender | both `optional` rows, which will not change | [optional-not-to-repeat](../catalogue/audit.md#optional-not-to-repeat) |
+| reference-result-wrapping, rvalue owner | both `optional` rows | [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) |
 | value-result-lender | `free-value-or`: the three fallbacks and both `or_construct` overloads | [value-handle-results](../catalogue/audit.md#value-handle-results), [or-construct-guard](../catalogue/audit.md#or-construct-guard) |
 | element-handover | `typeclass`: `fold_left`, `fold_right`; `fold_map` over the rope and the three tree_algorithms trees | [copied-elements](../catalogue/audit.md#copied-elements) |
 | deferred-continuation | `typeclass`: `fmap`, `invoke`, `ap` | [deferred-bind](../catalogue/audit.md#deferred-bind) |
