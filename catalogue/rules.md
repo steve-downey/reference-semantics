@@ -212,8 +212,7 @@ Both are the beman implementation's; libstdc++ 16 and the working draft are corr
 
 **Question.** How is a refusal written: as a deleted overload, or as a candidate that is not there?
 
-**Status.** SETTLED for `optional` and `expected`.
-OPEN for `variant`.
+**Status.** SETTLED, for `optional` and `expected` and, on 12 December 2026, for `variant`.
 
 **Rule.** A deleted overload, so that a worse candidate cannot win and the refusal is diagnosed.
 One overload per value category of the source, each with a deleted twin.
@@ -221,13 +220,35 @@ The `const W&&` overload cannot be left out: without it a `const` rvalue owner b
 
 **Standing.** chosen, as `optional<T&>` and `std::tuple` write it.
 
+**For `variant`.** Injection selects an alternative by overload resolution over the imaginary set `FUN`.
+For each lent alternative `const X&`, `FUN` gains a deleted twin taking `X&&`, so that a temporary which would select the lent alternative selects the twin, and the call is ill-formed with a diagnostic naming it.
+Where an owned `X` sits beside a lent `const X&`, a temporary `X` is ambiguous with or without the twin, and the caller names the alternative with `in_place_type` or `in_place_index`.
+A lend between `variant` types takes no part in this: it is by position ([variant-lending](#variant-lending)).
+
+**Decided by.** Steve Downey, 12 December 2026, choosing the deleted twin over leaving the lent candidate out of `FUN` for an rvalue.
+
+**Why, as the agent put it and the author chose.** The twin refuses as `optional` and `expected` refuse, and [value-result-lender](#value-result-lender) settled that a refused call is ill-formed with a diagnostic.
+Leaving the candidate out selects another alternative silently, and that one can dangle too.
+
+**Run, 12 December 2026.** `FUN` emulated for two alternatives, a lent `const X&` beside an owned one, on GCC 16 and Clang 23, which agree ([twin](probes/variant-fun-twin.cpp), [selection](probes/variant-fun-select.cpp)):
+
+| From | Lent candidate kept | Left out of `FUN` | Deleted twin |
+|---|---|---|---|
+| `int` prvalue, `<const int&, long>` | selects `const int&`, dangles | selects `long` silently | ill-formed, names the deleted function |
+| `string` prvalue, `<const string&, string_view>` | selects `const string&`, dangles | selects `string_view`, dangles | ill-formed, names the deleted function |
+| `int` prvalue, `<const int&, int>` | ambiguous | — | ambiguous |
+| `int` lvalue, `<const int&, double>` | selects `const int&`, safe | — | selects `const int&`, safe |
+
+The emulation leaves out the Standard's narrowing exclusion, under which `int` to `double` is no candidate; `int` to `long` is.
+
 **Sources.** The rules document, [R3][rd-r3] and [R4][rd-r4].
 The model document, [What the language can say][md-language].
 The pattern document, [rule 2][pd-solution].
 
 **Sources differ.** The model document's [`variant`][md-variant] section says R3's deleted twin has to be added to `FUN`.
 `steve-downey/expected` pull request 31, not in this snapshot, shows by probe that a deleted twin in `FUN` makes the call ambiguous, and that the candidate has to leave `FUN` instead.
-So the deleted-twin form is a mechanism for a type with a fixed position per alternative, and D4280 does not yet say so.
+The run above finds the ambiguity only where an owned `X` sits beside a lent `const X&`, and there the call is ambiguous without the twin too; elsewhere the twin refuses and leaving the candidate out falls back silently.
+The pull request has not been read here, so it may show a case the run does not.
 
 **Check.** That each of the four categories has both overloads, and that a refused call names the deleted function in its diagnostic.
 

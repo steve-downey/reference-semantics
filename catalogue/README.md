@@ -84,7 +84,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [operation-table](rules.md#operation-table) | SETTLED | chosen |
 | [owner-conversion](rules.md#owner-conversion) | SETTLED | derived |
 | [temporary-refusal](rules.md#temporary-refusal) | SETTLED | chosen, with proved limits |
-| [refusal-form](rules.md#refusal-form) | OPEN for `variant` | chosen |
+| [refusal-form](rules.md#refusal-form) | SETTLED | chosen; for `variant`, Steve Downey, 12 December 2026 |
 | [loan-passes-on](rules.md#loan-passes-on) | SETTLED | chosen |
 | [lender-warrant](rules.md#lender-warrant) | SETTLED | warranted |
 | [lending-declaration](rules.md#lending-declaration) | SETTLED | chosen |
