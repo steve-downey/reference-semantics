@@ -25,6 +25,7 @@ set(includes
     "${gen}"
     "${top}/expected/include"
     "${top}/optional/include"
+    "${top}/transcode/include"
     "${top}/typeclass/include"
     # Last: free_value_or vendors older copies of expected and optional.
     "${top}/free_value_or/include")
@@ -134,3 +135,6 @@ endfunction()
 typeclass_refusal(value-result-lender bind_handle -)
 typeclass_refusal(value-result-lender fmap_view -)
 typeclass_refusal(value-result-lender fmap_handle -)
+
+# transcode: the views.
+case_executable(transcode transcode/runtime.cpp)
