@@ -215,8 +215,9 @@ A consumer gains one permission and loses one.
 A reference read from an rvalue wrapper may outlive the call.
 It may not be moved from.
 
-The warrant is made per alternative, like everything else here.
-`expected<T&, E>` makes it for the value side and not for the error side, and `expected<T, E&>` the reverse.
+The facts are true or false one alternative at a time, like everything else here.
+For `expected<T&, E>` they are true of the value side and not of the error side, and for `expected<T, E&>` the reverse.
+Declaring them is another matter: a type declares once, for its principal read, or not at all ([Two facts, kept apart](#two-facts-kept-apart)).
 
 ### What owns
 
@@ -310,7 +311,7 @@ A wrapper that reads so has declared nothing.
 
 "Not lent" means only that a reference from this read may not outlive an rvalue wrapper.
 It never means "owned, so an rvalue may be moved from".
-The default is safe because the two stay apart: an alternative nobody declared lets no reference out, and `std::move(w).error()` on a reference error still yields `E&`, so nothing is stolen either.
+The default is safe because the two stay apart: a read nobody declared lets no reference out of an rvalue, and `std::move(w).error()` on a reference error still yields `E&`, so nothing is stolen either.
 The cost of the default is a copy where a reference would have been sound.
 
 This is the blind spot of [One mechanism](#one-mechanism-ask-the-accessor) seen from both sides.
@@ -318,18 +319,19 @@ This is the blind spot of [One mechanism](#one-mechanism-ask-the-accessor) seen 
 The accessor cannot see a class that owns through an indirection.
 Both need the type to say.
 
-Where the declaration is written.
+A type declares that it lends for its principal read, or not at all.
+The declaration is written in a trait: `enable_borrowed_range`, or P4270's `enable_borrowed_nullable`.
+It is one fact per type, and it has to be true in every state of the type.
 
-- **In the template argument.** A wrapper that spells an alternative as `X&` has said that it lends it.
-  That is what R3's test reads, and it is available per alternative.
-- **In a trait.** `enable_borrowed_range`, and P4270's `enable_borrowed_nullable`, for a type whose spelling does not say.
-  A trait is one fact per type, about one read.
-  For `expected<T&, E>` it speaks for `*e` and is silent on `error()`.
+- **Zero, one or all.** `variant` is the test, and which alternative it holds is a fact of the state.
+  `variant<A&, B>` cannot make the claim truly.
+  A read that can yield any of several alternatives, as `visit` does, lends only when all of them are lent.
+- **A reference template argument is not a declaration.** It is what the type's own constructors look at, in R3's test, and they can look at each side.
+  The plan's [borrow-error](plan/reference-parity.md#borrow-error), that both sides of `expected` lend, is a statement about those constructors.
+- **Another side is reached by an adapter.** For `expected<T&, E>` the declaration speaks for `*e` and is silent on `error()`.
+  An adapter that makes the error the principal read is a type with its own declaration.
 
-A generic consumer that knows a wrapper only through `*` and `bool` sees one read and needs one fact.
-A wrapper that can name its own arguments has one per alternative.
-The typeclass work leaned to one lending property per type, with the error side not lent by default, because C++ has nothing to hang a per-read property on.
-`expected` could do better because the argument is there to look at, and the plan's [borrow-error](plan/reference-parity.md#borrow-error) ruled that both sides lend.
+A generic consumer knows a wrapper through `*` and `bool`, so it sees one read and needs one fact.
 
 ### A lender passes on only what it was granted
 
@@ -1064,10 +1066,16 @@ The typeclass work that came before it, and what that work decided differently, 
   Mapping over an rvalue owner passes `X&&`.
   Mapping over an rvalue handle passes `X&`.
   An instance written as `f(std::move(*w))` has R5's bug.
-- **The result is lent when the function's result is a reference.** A function `X& -> Y&` maps `F<X&>` to `F<Y&>`: a member access keeps the loan.
-  A function that returns by value maps to `F<Y>`.
-  Decaying a reference result is an Own the caller did not ask for.
-  `transform` on `expected` already carries the untouched alternative this way.
+- **The plain verb decays a reference result, and a named form keeps it.** `fmap` with a function `X& -> Y&` gives `F<Y>`, a value, whatever the operand.
+  A separate, named form gives `F<Y&>`, so a member access keeps the loan, and it is ill-formed unless the operand is an lvalue or declares that it lends.
+  The caller asks for the copy by choosing the verb, so the decay is not an Own the caller did not ask for.
+  Passing the function makes its warrant, with no mark on it: a returned reference lasts as long as the shortest-lived of its arguments' referents.
+  Steve ruled this on 7 and 8 December 2026, and an earlier draft of this section had the plain verb keep the reference.
+- **A member operation is not the algorithm.** `transform` on `expected` keeps a reference result when the owner is an lvalue or a declared lender, and is ill-formed on an rvalue owner that does not lend (10 December 2026).
+  `transform` on `optional` keeps it in both cases, as the working draft requires, and the difference is marked for closer examination.
+- **A handle returned by value is refused the same way.** A function that returns `optional<const Y&>` or `string_view` into its argument is not decayed by anything.
+  A value result whose type declares that it lends may not be made from an rvalue that does not, and the call is ill-formed (9 December 2026).
+  This is how Ranges decides with `borrowed_range`.
 - **The three operations are `fmap` of the three primitives.** Lend is the one that needs the instance: `lend : F<A>& -> F<A&>`.
   Then Own is `fmap(copy)` after `lend`, and Give is `fmap(move)` on an rvalue.
   So a typeclass needs one new member, and the law that Own factors through Lend is what makes "half a lend" a derived notion and not a primitive.
@@ -1077,7 +1085,7 @@ The typeclass work that came before it, and what that work decided differently, 
 - **The laws have to say which equality.** A handle's `==` compares referents, and its assignment rebinds.
   `fmap(id)` on a handle returns an equal handle whether or not the instance copied the referent on the way.
   Under `==` the identity law cannot see an accidental Own.
-  The law that can is stated on addresses: `fmap` of a function returning its argument by reference yields a handle to the same object.
+  The law that can is stated on addresses: the named reference form of `fmap`, with a function returning its argument by reference, yields a handle to the same object.
 - **Unit forks the instance.** `expected<void, E>` needs its own instance for the reason it needs its own template ([Unit](#unit)).
   With a regular unit there is one.
 - **Products are the other instance.** `tuple<T&...>` has the same `lend` and the opposite assignment ([Sums and products](#sums-and-products)).
@@ -1110,9 +1118,8 @@ What changed on the way.
 What is still decided there and not here.
 
 - **A reference result.** For `invoke` and `fmap` over a function that returns a reference, its entry `reference-result-wrapping` has three options: decay the result, keep the reference, or keep it and be ill-formed when an operand is an owning rvalue.
-  Its recommendation, not a ruling, is to decay by default and offer the reference result as a second, named and mandated form, as `value_or` and `reference_or` are.
-  [For a typeclass](#for-a-typeclass) says the result is lent when the function's result is a reference.
-  The two disagree, and it is an [open point](#open-points).
+  Its recommendation was to decay by default and offer the reference result as a second, named and mandated form, as `value_or` and `reference_or` are.
+  Steve ruled that way on 8 December 2026, with the named form refused on an rvalue that does not declare that it lends, and [For a typeclass](#for-a-typeclass) now says so.
 - **Reading the wrapper whole.** Its instances forward the operand and dereference, `*std::forward<Operand>(operand)`, which is "ask the accessor" under another name, and its tests `reference_model`, `reference_current_state` and `reference_shallow_move` assert the properties of the beman types that the table here is read off.
 
 What it was for.
@@ -1178,9 +1185,9 @@ A difference between `optional<T&>` and `expected<T&, E>` is taken to be an acci
   It does not when what is copied out is a handle.
   `value_or(optional<string>, string_view)` returns a `string_view` by value, into a `string` that is on its way out ([free_value_or#14](https://github.com/steve-downey/free_value_or/issues/14)).
   `reference_constructs_from_temporary_v` does not see it, for the reason it does not see a conversion that returns a reference into its source.
-  Whether the declaration of [Two facts](#two-facts-kept-apart) is enough to refuse it is open.
-- **A reference result from `fmap`.** Lent, as [For a typeclass](#for-a-typeclass) has it, or decayed by default with the lent result as a second named form, as the typeclass work recommends.
-  The second is what `value_or` and `reference_or` do.
+  Settled, 9 December 2026: the declaration of [Two facts](#two-facts-kept-apart), asked of the result type, is enough.
+  A value result whose type declares that it lends may not be made from an rvalue that does not, and the call is ill-formed with a diagnostic.
+- **A reference result from `fmap`.** Settled, 8 December 2026: decayed by the plain verb, and lent by a second named form, as `value_or` and `reference_or` are; see [For a typeclass](#for-a-typeclass).
 - **What the rules leave to an author.** The count under [Where the model came from](#where-the-model-came-from) is read off two types that predate the rules.
   Nobody has written a type from them.
 - **Lending from an lvalue `unexpected<G>`.** Settled, 3 December 2026: R10 allows it, and it is built.
@@ -1535,3 +1542,8 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
   A shared owner is a handle onto a count, and `shared_ptr` does not lend under the warrant as stated.
   A reference read from a lender is a second place the accounting does not fit.
   The special cases of literal references gain the new extension paths and contexts.
+- 2026-12-08. What declares a loan, as Steve ruled on 7 December: a type, for its principal read, or not at all, and truly in every state.
+  [What a lender warrants](#what-a-lender-warrants) had the warrant made per alternative, and now says that of the facts only.
+  [Two facts, kept apart](#two-facts-kept-apart) had a reference template argument as a declaration, and it is not one.
+- 2026-12-10. [For a typeclass](#for-a-typeclass) follows Steve's rulings of 7 to 10 December: the plain verbs decay a reference result and a named form keeps it, the warrant of a function is assumed, a member `transform` is refused on an rvalue owner that does not lend, and a value result that declares it lends is refused from an rvalue that does not.
+  The open points on a reference result from `fmap` and on a value result that is itself a lender are settled.

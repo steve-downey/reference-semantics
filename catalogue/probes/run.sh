@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Run the audit's probes: run.sh [compiler...]. Prints one line a case.
+# A case is a file, a standard, and the macros that select it.
+here=$(cd "$(dirname "$0")" && pwd); top=$(cd "$here/../.." && pwd)
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
+[ $# -gt 0 ] || set -- g++-16 clang++-23
+export ASAN_OPTIONS=detect_stack_use_after_return=1:detect_leaks=0
+# The generated configuration headers are not needed for a probe.
+for d in beman/transpose beman/free_value_or beman/expected beman/transcode; do mkdir -p "$out/gen/$d"; : > "$out/gen/$d/config_generated.hpp"; done
+echo "#define BEMAN_TRANSCODE_USE_MODULES() 0" > "$out/gen/beman/transcode/config_generated.hpp"
+# free_value_or vendors older copies of expected and optional, so its include directory is last.
+# A case's flags may name @beman-optional, for the beman implementation of optional in place of the standard library's.
+run() {
+    local f=$1 std=$2; shift 2
+    local flags=() a
+    for a in "$@"; do if [ "$a" = @beman-optional ]; then flags+=(-DBEMAN "-I$top/optional/include"); else flags+=("$a"); fi; done
+    for cxx in "${compilers[@]}"; do
+        printf '%-26s %-30s %-11s ' "$f" "$*" "$cxx"
+        if timeout 300 "$cxx" "-std=$std" -g -fsanitize=address,undefined \
+            "${flags[@]}" -I"$out/gen" -I"$top/expected/include" -I"$top/transcode/include" \
+            -I"$top/typeclass/include" -I"$top/free_value_or/include" "$here/$f.cpp" -o "$out/x" >"$out/log" 2>&1; then
+            timeout 60 "$out/x" >"$out/res" 2>&1
+            grep -m1 -oE 'AddressSanitizer: [A-Za-z-]+|runtime error: .{0,60}|terminate called.{0,40}' "$out/res" || { printf 'ok: '; tr '\n' ' ' <"$out/res" | cut -c1-70 | head -1; }
+        else
+            printf 'ill-formed: '; grep -m1 -oE 'error: .{0,80}' "$out/log" || echo
+        fi
+    done
+}
+compilers=("$@")
+while read -r line; do [ -n "$line" ] && run $line; done <<'CASES'
+or-construct c++26
+or-construct-list c++26
+fallback-value-or c++26
+fallback-value-or-member c++26
+fallback-or-invoke c++26
+fallback-or-construct c++26
+view-of-self c++26
+control-steal c++26
+error-set-visit c++26
+lifted-monoid c++26
+fold-element-copy c++26
+fold-element-copy c++26 -DPTR
+fold-element-copy c++26 -DFRIGHT
+sender-reference c++26
+zip-list-bool c++23
+deferred-bind c++26 -DOP=1
+deferred-bind c++26 -DOP=2
+deferred-bind c++26 -DOP=3
+handle-by-value c++26 -DOP=1
+handle-by-value c++26 -DOP=2
+handle-by-value c++26 -DOP=3
+handle-by-value c++26 -DOP=4
+handle-by-value c++26 -DOP=5
+handle-by-value c++26 -DOP=6
+kleisli-object c++26
+ap-only-invoke c++26 -DOP=1
+box-assign c++26
+box-assign c++26 -DCOPY
+box-assign-binary c++26
+box-assign-throw c++26
+combine-alias c++26 -DMAX=std::ranges::max
+fold-map-copy c++26
+fold-map-copy c++26 -DFTREE
+fold-map-copy c++26 -DBT
+fold-map-copy c++26 -DFR
+fold-map-copy c++26 -DRO
+fold-map-copy-rope c++26
+named-reference-result c++26
+reference-payload c++26 -DBT
+moved-from-tree c++26
+box-const c++26
+expected-cases c++26 -DCASE=3
+expected-cases c++26 -DCASE=4
+expected-cases c++26 -DCASE=5
+expected-cases c++26 -DCASE=6
+expected-cases c++26 -DCASE=7
+expected-cases c++26 -DCASE=8
+expected-cases c++26 -DCASE=9
+expected-triviality c++26
+iconv-name c++26
+iconv-shared-buffer c++26
+optional-static c++26
+optional-static c++26 @beman-optional
+optional-noexcept-throw c++26
+optional-noexcept-throw c++26 @beman-optional
+optional-lvalue-conversion c++26
+optional-lvalue-conversion c++26 @beman-optional
+optional-polyfill-run c++20 @beman-optional
+optional-const-rvalue c++26
+optional-const-rvalue c++26 @beman-optional
+optional-value-or-view c++26
+optional-value-or-view c++26 @beman-optional
+optional-transform-owner c++26
+optional-transform-owner c++26 @beman-optional
+optional-transform-owner c++26 -DAND_THEN
+optional-transform-owner c++26 -DAND_THEN @beman-optional
+CASES
