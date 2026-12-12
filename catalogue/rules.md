@@ -990,6 +990,8 @@ This entry is the input list for the proposal that extends `variant` to referenc
   `optional` and `expected` have the same hazard in `reset`, `emplace` and assignment of an owner, so it is not new with `variant`; `variant` has more ways to reach it and a valueless state.
 - The Lean model has a union whose inactive-member read is the hazard, and no `variant`.
 
+**Worked through** in [`variant.md`](variant.md), one question per section, on 11 December 2026.
+
 **Sources.** The model document, [`variant`][md-variant] and the open point of the same name.
 The rules document, [Checking another type against this][rd-checking], step 7.
 

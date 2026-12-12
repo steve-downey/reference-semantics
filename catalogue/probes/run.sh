@@ -78,6 +78,8 @@ expected-cases c++26 -DCASE=8
 expected-cases c++26 -DCASE=9
 expected-triviality c++26
 iconv-name c++26
+variant-same-alternative c++26
+visit-reference c++26
 iconv-shared-buffer c++26
 optional-static c++26
 optional-static c++26 @beman-optional
