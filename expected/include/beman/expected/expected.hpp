@@ -615,7 +615,8 @@ class expected {
     constexpr expected& operator=(const expected&)
         requires(std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_assignable_v<T> &&
                  std::is_trivially_destructible_v<T> && std::is_trivially_copy_constructible_v<E> &&
-                 std::is_trivially_copy_assignable_v<E> && std::is_trivially_destructible_v<E>)
+                 (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
+                 std::is_trivially_destructible_v<E>)
     = default;
 
     // Copy assignment (non-trivial path)
@@ -627,7 +628,8 @@ class expected {
                  (std::is_nothrow_move_constructible_v<T> || std::is_nothrow_move_constructible_v<E>) &&
                  !(std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_assignable_v<T> &&
                    std::is_trivially_destructible_v<T> && std::is_trivially_copy_constructible_v<E> &&
-                   std::is_trivially_copy_assignable_v<E> && std::is_trivially_destructible_v<E>));
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
+                   std::is_trivially_destructible_v<E>));
 
     // This deleted copy assignment is satisfied exactly when neither the
     // trivial nor the non-trivial path above is, so some candidate always is.
@@ -647,7 +649,8 @@ class expected {
     constexpr expected& operator=(const expected&)
         requires(!(std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_assignable_v<T> &&
                    std::is_trivially_destructible_v<T> && std::is_trivially_copy_constructible_v<E> &&
-                   std::is_trivially_copy_assignable_v<E> && std::is_trivially_destructible_v<E>) &&
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
+                   std::is_trivially_destructible_v<E>) &&
                  !(std::is_copy_constructible_v<T> && std::is_copy_assignable_v<T> &&
                    (std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)) &&
                    (std::is_nothrow_move_constructible_v<T> || std::is_nothrow_move_constructible_v<E>)))
@@ -658,7 +661,8 @@ class expected {
     constexpr expected& operator=(expected&&) noexcept
         requires(std::is_trivially_move_constructible_v<T> && std::is_trivially_move_assignable_v<T> &&
                  std::is_trivially_destructible_v<T> && std::is_trivially_move_constructible_v<E> &&
-                 std::is_trivially_move_assignable_v<E> && std::is_trivially_destructible_v<E>)
+                 (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
+                 std::is_trivially_destructible_v<E>)
     = default;
 
     // Move assignment (non-trivial path)
@@ -670,7 +674,8 @@ class expected {
                  (std::is_nothrow_move_constructible_v<T> || std::is_nothrow_move_constructible_v<E>) &&
                  !(std::is_trivially_move_constructible_v<T> && std::is_trivially_move_assignable_v<T> &&
                    std::is_trivially_destructible_v<T> && std::is_trivially_move_constructible_v<E> &&
-                   std::is_trivially_move_assignable_v<E> && std::is_trivially_destructible_v<E>));
+                   (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
+                   std::is_trivially_destructible_v<E>));
 
     // Assignment from value U&&
     template <class U = std::remove_cv_t<T>>
@@ -1329,7 +1334,7 @@ constexpr expected<T, E>::~expected()
 //! trivial if `is_trivially_copy_constructible_v<T>`,
 //! `is_trivially_copy_assignable_v<T>`, `is_trivially_destructible_v<T>`,
 //! `is_trivially_copy_constructible_v<E>`,
-//! `is_trivially_copy_assignable_v<E>`, and
+//! `is_reference_v<E> || is_trivially_copy_assignable_v<E>`, and
 //! `is_trivially_destructible_v<E>` are all `true`.
 template <class T, class E>
 constexpr expected<T, E>& expected<T, E>::operator=(const expected& rhs) noexcept(
@@ -1340,7 +1345,8 @@ constexpr expected<T, E>& expected<T, E>::operator=(const expected& rhs) noexcep
              (std::is_nothrow_move_constructible_v<T> || std::is_nothrow_move_constructible_v<E>) &&
              !(std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_assignable_v<T> &&
                std::is_trivially_destructible_v<T> && std::is_trivially_copy_constructible_v<E> &&
-               std::is_trivially_copy_assignable_v<E> && std::is_trivially_destructible_v<E>))
+               (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
+               std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {
         val_ = rhs.val_;
@@ -1387,7 +1393,7 @@ constexpr expected<T, E>& expected<T, E>::operator=(const expected& rhs) noexcep
 //! `is_trivially_move_constructible_v<T>`,
 //! `is_trivially_move_assignable_v<T>`, `is_trivially_destructible_v<T>`,
 //! `is_trivially_move_constructible_v<E>`,
-//! `is_trivially_move_assignable_v<E>`, and
+//! `is_reference_v<E> || is_trivially_move_assignable_v<E>`, and
 //! `is_trivially_destructible_v<E>` are all `true`.
 template <class T, class E>
 constexpr expected<T, E>& expected<T, E>::operator=(expected&& rhs) noexcept(
@@ -1398,7 +1404,8 @@ constexpr expected<T, E>& expected<T, E>::operator=(expected&& rhs) noexcept(
              (std::is_nothrow_move_constructible_v<T> || std::is_nothrow_move_constructible_v<E>) &&
              !(std::is_trivially_move_constructible_v<T> && std::is_trivially_move_assignable_v<T> &&
                std::is_trivially_destructible_v<T> && std::is_trivially_move_constructible_v<E> &&
-               std::is_trivially_move_assignable_v<E> && std::is_trivially_destructible_v<E>))
+               (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
+               std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {
         val_ = std::move(rhs.val_);
@@ -2531,7 +2538,8 @@ class expected<void, E> {
     // Copy assignment (trivial path)
     //! \merge
     constexpr expected& operator=(const expected&)
-        requires(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+        requires(std::is_trivially_copy_constructible_v<E> &&
+                 (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                  std::is_trivially_destructible_v<E>)
     = default;
 
@@ -2540,12 +2548,14 @@ class expected<void, E> {
                                                                 (std::is_nothrow_copy_constructible_v<E> &&
                                                                  std::is_nothrow_copy_assignable_v<E>))
         requires((std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)) &&
-                 !(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+                 !(std::is_trivially_copy_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>));
 
     //! \omit
     constexpr expected& operator=(const expected&)
-        requires(!(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+        requires(!(std::is_trivially_copy_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>) &&
                  !(std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)))
     = delete;
@@ -2553,7 +2563,8 @@ class expected<void, E> {
     // Move assignment (trivial path)
     //! \merge
     constexpr expected& operator=(expected&&) noexcept
-        requires(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+        requires(std::is_trivially_move_constructible_v<E> &&
+                 (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                  std::is_trivially_destructible_v<E>)
     = default;
 
@@ -2562,7 +2573,8 @@ class expected<void, E> {
                                                            (std::is_nothrow_move_constructible_v<E> &&
                                                             std::is_nothrow_move_assignable_v<E>))
         requires((std::is_reference_v<E> || (std::is_move_constructible_v<E> && std::is_move_assignable_v<E>)) &&
-                 !(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+                 !(std::is_trivially_move_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>));
 
     // Assignment from unexpected<G> — value-E path.
@@ -3063,13 +3075,14 @@ constexpr expected<void, E>::~expected()
 //! and `is_copy_constructible_v<E>` is `true` or `is_reference_v<E>` is
 //! `true`. This operator is trivial if
 //! `is_trivially_copy_constructible_v<E>`,
-//! `is_trivially_copy_assignable_v<E>`, and
+//! `is_reference_v<E> || is_trivially_copy_assignable_v<E>`, and
 //! `is_trivially_destructible_v<E>` are all `true`.
 template <class E>
 constexpr expected<void, E>& expected<void, E>::operator=(const expected& rhs) noexcept(
     std::is_reference_v<E> || (std::is_nothrow_copy_constructible_v<E> && std::is_nothrow_copy_assignable_v<E>))
     requires((std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)) &&
-             !(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+             !(std::is_trivially_copy_constructible_v<E> &&
+               (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {
@@ -3102,13 +3115,14 @@ constexpr expected<void, E>& expected<void, E>::operator=(const expected& rhs) n
 //! `is_reference_v<E> || (is_nothrow_move_constructible_v<E> &&
 //! is_nothrow_move_assignable_v<E>)`. This operator is trivial if
 //! `is_trivially_move_constructible_v<E>`,
-//! `is_trivially_move_assignable_v<E>`, and
+//! `is_reference_v<E> || is_trivially_move_assignable_v<E>`, and
 //! `is_trivially_destructible_v<E>` are all `true`.
 template <class E>
 constexpr expected<void, E>& expected<void, E>::operator=(expected&& rhs) noexcept(
     std::is_reference_v<E> || (std::is_nothrow_move_constructible_v<E> && std::is_nothrow_move_assignable_v<E>))
     requires((std::is_reference_v<E> || (std::is_move_constructible_v<E> && std::is_move_assignable_v<E>)) &&
-             !(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+             !(std::is_trivially_move_constructible_v<E> &&
+               (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {
@@ -4041,7 +4055,8 @@ class expected<T&, E> {
     // Copy assignment (trivial path)
     //! \merge
     constexpr expected& operator=(const expected&)
-        requires(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+        requires(std::is_trivially_copy_constructible_v<E> &&
+                 (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                  std::is_trivially_destructible_v<E>)
     = default;
 
@@ -4050,12 +4065,14 @@ class expected<T&, E> {
                                                                 (std::is_nothrow_copy_constructible_v<E> &&
                                                                  std::is_nothrow_copy_assignable_v<E>))
         requires((std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)) &&
-                 !(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+                 !(std::is_trivially_copy_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>));
 
     //! \omit
     constexpr expected& operator=(const expected&)
-        requires(!(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+        requires(!(std::is_trivially_copy_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>) &&
                  !(std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)))
     = delete;
@@ -4063,7 +4080,8 @@ class expected<T&, E> {
     // Move assignment (trivial path)
     //! \merge
     constexpr expected& operator=(expected&&) noexcept
-        requires(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+        requires(std::is_trivially_move_constructible_v<E> &&
+                 (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                  std::is_trivially_destructible_v<E>)
     = default;
 
@@ -4072,7 +4090,8 @@ class expected<T&, E> {
                                                            (std::is_nothrow_move_constructible_v<E> &&
                                                             std::is_nothrow_move_assignable_v<E>))
         requires((std::is_reference_v<E> || (std::is_move_constructible_v<E> && std::is_move_assignable_v<E>)) &&
-                 !(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+                 !(std::is_trivially_move_constructible_v<E> &&
+                   (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                    std::is_trivially_destructible_v<E>));
 
     // Rebind reference from lvalue
@@ -4604,13 +4623,15 @@ constexpr expected<T&, E>::~expected()
 //! `is_copy_constructible_v<E>` is `true`, and the move assignment operator
 //! unless `is_move_assignable_v<E>` is `true` and
 //! `is_move_constructible_v<E>` is `true`. Each of these operators is
-//! trivial if the corresponding constructor and assignment operator of `E`
-//! are trivial and `is_trivially_destructible_v<E>` is `true`.
+//! trivial if the corresponding constructor of `E` is trivial, the
+//! corresponding assignment operator of `E` is trivial or `E` is a reference
+//! type, and `is_trivially_destructible_v<E>` is `true`.
 template <class T, class E>
 constexpr expected<T&, E>& expected<T&, E>::operator=(const expected& rhs) noexcept(
     std::is_reference_v<E> || (std::is_nothrow_copy_constructible_v<E> && std::is_nothrow_copy_assignable_v<E>))
     requires((std::is_reference_v<E> || (std::is_copy_constructible_v<E> && std::is_copy_assignable_v<E>)) &&
-             !(std::is_trivially_copy_constructible_v<E> && std::is_trivially_copy_assignable_v<E> &&
+             !(std::is_trivially_copy_constructible_v<E> &&
+               (std::is_reference_v<E> || std::is_trivially_copy_assignable_v<E>) &&
                std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {
@@ -4634,7 +4655,8 @@ template <class T, class E>
 constexpr expected<T&, E>& expected<T&, E>::operator=(expected&& rhs) noexcept(
     std::is_reference_v<E> || (std::is_nothrow_move_constructible_v<E> && std::is_nothrow_move_assignable_v<E>))
     requires((std::is_reference_v<E> || (std::is_move_constructible_v<E> && std::is_move_assignable_v<E>)) &&
-             !(std::is_trivially_move_constructible_v<E> && std::is_trivially_move_assignable_v<E> &&
+             !(std::is_trivially_move_constructible_v<E> &&
+               (std::is_reference_v<E> || std::is_trivially_move_assignable_v<E>) &&
                std::is_trivially_destructible_v<E>))
 {
     if (has_val_ && rhs.has_val_) {

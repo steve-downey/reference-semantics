@@ -82,6 +82,18 @@ TEST_CASE("R1: a lent alternative is a pointer, and assignment rebinds", "[rules
     CHECK(std::is_trivially_copyable_v<expected<int, int&>>);
     CHECK(std::is_trivially_copyable_v<expected<int&, int&>>);
     CHECK(std::is_trivially_copyable_v<expected<void, int&>>);
+    // Assignment rebinds a pointer, so it is trivial whatever the referent's
+    // own assignment is: a reference to const, and a referent whose
+    // assignment is not trivial.
+    CHECK(std::is_trivially_copy_assignable_v<expected<int, int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<int, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<int&, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<void, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<const int&, int>>);
+    CHECK(std::is_trivially_copyable_v<expected<int, std::string&>>);
+    CHECK(std::is_trivially_copyable_v<expected<std::string&, std::string&>>);
+    CHECK(std::is_trivially_copyable_v<expected<void, const std::string&>>);
+    CHECK(std::is_trivially_move_assignable_v<expected<int, std::string&>>);
     CHECK(std::is_nothrow_swappable_v<expected<int&, int>>);
     CHECK(std::is_nothrow_swappable_v<expected<int, int&>>);
 
@@ -98,18 +110,6 @@ TEST_CASE("R1: a lent alternative is a pointer, and assignment rebinds", "[rules
     p = q;
     CHECK(&p.error() == &b);
     CHECK(a == 1);
-}
-
-TEST_CASE("R1, pending: a handle on a reference to const is not yet trivially assignable", "[rules][R1][pending]") {
-    // The triviality of assignment is keyed on whether E is trivially
-    // assignable, and a reference to const is not assignable at all. The
-    // assignment rebinds a pointer and could be trivial.
-    CHECK(std::is_trivially_copy_assignable_v<expected<int, int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<int, const int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<int&, const int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<void, const int&>>);
-    // The value side has no such gap.
-    CHECK(std::is_trivially_copy_assignable_v<expected<const int&, int>>);
 }
 
 TEST_CASE("R2: access is shallow in const and in value category", "[rules][R2]") {
