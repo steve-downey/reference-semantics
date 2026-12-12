@@ -1025,6 +1025,7 @@ This entry is the input list for the proposal that extends `variant` to referenc
 - Whether a lend between two `variant` types is by position or by type is not settled.
 - By [lending-declaration](#lending-declaration), a `variant` declares that it lends only when every alternative is lent.
   Whether an alternative is lent in a given state is known to `visit`'s callable and to no type.
+  Agent's inference, not confirmed by the author: by [lent-unit](#lent-unit) a unit alternative is its own lent form, so it counts as lent here, and `variant<monostate, T&>` declares that it lends.
 - A change of alternative while a loan is out is one of the four lends [temporary-refusal](#temporary-refusal) accepts, and no rule on types can refuse it.
   `optional` and `expected` have the same hazard in `reset`, `emplace` and assignment of an owner, so it is not new with `variant`; `variant` has more ways to reach it and a valueless state.
 - The Lean model has a union whose inactive-member read is the hazard, and no `variant`.
