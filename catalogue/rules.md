@@ -380,6 +380,15 @@ It is keyed on the type alone.
   Whether an object, and not a type, can carry a declaration is to be tested, with [callable-warrant](#callable-warrant).
 - `enable_borrowed_nullable` is specialized by hand for `optional<T&>` and `expected<T&, E>`.
   Under point 3 that is as it should be, and it is the only declaration those types make.
+
+**Where the declaration is made, for now.** Decided by the author, 13 December 2026.
+`free_value_or`'s adapter headers make it for the beman types, and `expected` and `optional` depend on nothing.
+The library that knows both the trait and the type makes the declaration, which is how separate libraries opt in to a trait neither owns.
+The author: "A for now, note to fix up / merge in the actual standard."
+In the Standard the trait and the types are in one library, and the declaration goes beside the type, as `string_view`'s does for `enable_borrowed_range`.
+That is the fix-up owed when these are proposed together.
+Forgetting the adapter include fails safe: `reference_or` on an rvalue `expected<std::string&, int>` is refused without it and compiles and runs with it, GCC 16 and Clang 23, 13 December 2026, [probe](probes/lender-adapter-missing.cpp).
+`expected`'s own refusals do not depend on it; its exposition-only `lends` names `expected<V&, G>` directly.
 - [borrowed-iteration](#borrowed-iteration): `enable_borrowed_range` is then a range type's declaration for the read that yields its iterators, with nothing special about it.
 - [variant-lending](#variant-lending): `variant` declares only when every alternative is lent.
 
@@ -401,6 +410,7 @@ The author's test: what would `variant` do, and the good special numbers are zer
 Two points were added in discussion and accepted.
 `variant` can do one thing: a read over several alternatives lends when all of them are lent, so the numbers are zero, one and all.
 And the model document's "per alternative" is kept for the facts and dropped for the declaration.
+2026-12-13 — The author ruled the declaration stays in `free_value_or`'s adapters for now, to be merged beside the types in the Standard.
 
 ## lending-default
 

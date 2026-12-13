@@ -33,6 +33,8 @@ or-construct-list c++26
 fallback-value-or c++26
 fallback-value-or-member c++26
 fallback-or-invoke c++26
+lender-adapter-missing c++26
+lender-adapter-missing c++26 -DADAPT
 fallback-or-construct c++26
 view-of-self c++26
 control-steal c++26
