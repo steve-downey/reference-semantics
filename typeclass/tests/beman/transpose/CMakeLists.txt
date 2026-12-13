@@ -36,6 +36,7 @@ set(transpose_tests
     reference_current_state
     reference_model
     reference_shallow_move
+    reference_rules
 )
 
 # The simd test self-gates on C++26 + <simd>; only build it when the header
@@ -193,3 +194,28 @@ target_link_libraries(
     PRIVATE beman::transpose Catch2::Catch2WithMain
 )
 catch_discover_tests(beman.transpose.tests.detail.canonical_set)
+
+# Compile-fail tests: each source must not compile, and the diagnostic must
+# match. A result that lends may not be made from an rvalue that does not
+# lend (catalogue: value-result-lender).
+function(transpose_add_compile_fail_test name regex)
+    set(tgt beman.transpose.tests.fail.${name})
+    add_library(${tgt} OBJECT fail/${name}.cpp)
+    target_link_libraries(${tgt} PRIVATE beman::transpose)
+    set_target_properties(
+        ${tgt}
+        PROPERTIES EXCLUDE_FROM_ALL true EXCLUDE_FROM_DEFAULT_BUILD true
+    )
+    add_test(
+        NAME ${tgt}
+        COMMAND
+            ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}" --target ${tgt}
+            --config $<CONFIGURATION>
+    )
+    set_tests_properties(${tgt} PROPERTIES PASS_REGULAR_EXPRESSION "${regex}")
+endfunction()
+
+transpose_add_compile_fail_test(bind_handle_rvalue "bind: a result that lends may not be made from an rvalue")
+transpose_add_compile_fail_test(fmap_handle_rvalue "fmap: a result that lends may not be made from an rvalue")
+transpose_add_compile_fail_test(fmap_view_rvalue "fmap: a result that lends may not be made from an rvalue")
+transpose_add_compile_fail_test(kleisli_handle_rvalue "kleisli: a result that lends may not be made from an rvalue")

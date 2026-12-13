@@ -160,9 +160,19 @@ struct FingerTreeRopeFoldableImpl {
                                                  std::remove_cvref_t<std::invoke_result_t<F&, const std::string&>>>
     {
         using Result = std::remove_cvref_t<std::invoke_result_t<F&, const std::string&>>;
-        return std::ranges::fold_left(rope.chunks(), Result(monoid.identity()), [&](Result acc, const auto& value) {
-            return monoid.combine(std::move(acc), std::invoke(function, value));
-        });
+        // The function is handed each chunk in the rope, not a copy: a result
+        // that refers to a chunk stays good while the rope does.
+        Result     acc(monoid.identity());
+        const auto step = [&](const std::string& value) {
+            Result next = monoid.combine(std::move(acc), std::invoke(function, value));
+            acc         = std::move(next);
+        };
+        if constexpr (requires { rope.backing_tree().for_each(step); })
+            rope.backing_tree().for_each(step);
+        else
+            for (const auto& value : rope.chunks())
+                step(value);
+        return acc;
     }
 };
 

@@ -267,7 +267,23 @@ struct PayloadFoldableImpl {
             tree_algorithms::fold_map(std::forward<F>(function), tree, monoid);
         }
     constexpr auto fold_map(this auto&&, F&& function, const Tree& tree, const Monoid& monoid) {
-        return tree_algorithms::fold_map(std::forward<F>(function), tree, monoid);
+        if constexpr (payload_tree<Tree>) {
+            // The function is handed each element in the tree, not the copy a
+            // projected layer holds: a result that refers to an element stays
+            // good while the tree does. The positions are in each
+            // representation's contractual order.
+            using Result              = std::remove_cvref_t<std::invoke_result_t<F&, const element_type&> >;
+            auto [positions, builder] = payload_model<Tree>::record(tree);
+            static_cast<void>(builder);
+            Result acc(monoid.identity());
+            for (const auto* value : positions) {
+                Result next = monoid.combine(acc, std::invoke(function, *value));
+                acc         = std::move(next);
+            }
+            return acc;
+        } else {
+            return tree_algorithms::fold_map(std::forward<F>(function), tree, monoid);
+        }
     }
 };
 template <class Tree>

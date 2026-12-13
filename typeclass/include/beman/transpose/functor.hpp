@@ -7,6 +7,7 @@
 
 #include <concepts>
 #include <functional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -217,6 +218,56 @@ inline constexpr auto functor = std::false_type{};
 // `fmap.operator()<F, T, TC>(...)`, which is a curiosity, not an
 // API. The earlier lookup modes are all untouched; `typeclass` is an addition.
 
+namespace detail {
+
+/** Whether `X` declares that it lends: a pointer, or a type for which
+ * `ranges::enable_borrowed_range` is `true`, as `string_view`, `span` and
+ * `optional<T&>`.
+ */
+template <class X>
+inline constexpr bool lends_v =
+    std::is_pointer_v<std::remove_cvref_t<X>> ||
+    std::ranges::enable_borrowed_range<std::remove_cvref_t<X>>;
+
+/** Whether a context, or the element it holds, declares that it lends. */
+template <class C>
+inline constexpr bool context_lends_v = [] {
+    if constexpr (lends_v<C>) {
+        return true;
+    } else if constexpr (requires { typename applicative_value_t<C>; }) {
+        return lends_v<applicative_value_t<C>>;
+    } else {
+        return false;
+    }
+}();
+
+/** Whether a result keeps a loan the operation refuses from an rvalue: a
+ * context that lends, or that holds an element that lends. A pointer lends,
+ * but a pointer result is left to convention: pointers are too common to
+ * refuse.
+ */
+template <class C>
+inline constexpr bool keeps_loan_v = [] {
+    using R = std::remove_cvref_t<C>;
+    if constexpr (!std::is_pointer_v<R> && lends_v<R>) {
+        return true;
+    } else if constexpr (requires { typename applicative_value_t<R>; }) {
+        using V = std::remove_cvref_t<applicative_value_t<R>>;
+        return !std::is_pointer_v<V> && lends_v<V>;
+    } else {
+        return false;
+    }
+}();
+
+/** Whether an operand lends what an operation reads from it: it is an
+ * lvalue, or it or its element declares that it lends.
+ */
+template <class T>
+inline constexpr bool operand_lends_v =
+    std::is_lvalue_reference_v<T> || context_lends_v<T>;
+
+} // namespace detail
+
 /** Operation object for Functor's `fmap`.
  *
  * The container type keys the lookup and is deduced from the second
@@ -234,6 +285,12 @@ struct fmap_fn {
     [[nodiscard]] constexpr auto operator()(F &&function, T &&value) const
         noexcept(noexcept(TC.fmap(std::forward<F>(function),
                                   std::forward<T>(value)))) {
+        static_assert(
+            !detail::keeps_loan_v<decltype(TC.fmap(std::forward<F>(function),
+                                                   std::forward<T>(value)))> ||
+                detail::operand_lends_v<T>,
+            "fmap: a result that lends may not be made from an rvalue that "
+            "does not lend; call fmap on an lvalue");
         return TC.fmap(std::forward<F>(function), std::forward<T>(value));
     }
 };

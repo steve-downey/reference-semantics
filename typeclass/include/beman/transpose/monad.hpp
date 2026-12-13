@@ -176,6 +176,41 @@ struct ap_function_continuation_probe {
     }
 };
 
+/** What a derived operation keeps of an operand, as `views::all` keeps a
+ * range: an rvalue is moved in, and an lvalue is referred to.
+ */
+template <class T>
+using kept_t =
+    std::conditional_t<std::is_lvalue_reference_v<T>,
+                       std::reference_wrapper<std::remove_reference_t<T>>,
+                       std::remove_cvref_t<T>>;
+
+template <class T>
+constexpr auto
+keep(T &&operand) noexcept(std::is_nothrow_constructible_v<kept_t<T>, T>)
+    -> kept_t<T> {
+    return kept_t<T>(std::forward<T>(operand));
+}
+
+template <class T>
+inline constexpr bool is_reference_wrapper_v = false;
+template <class T>
+inline constexpr bool is_reference_wrapper_v<std::reference_wrapper<T>> = true;
+
+/** A kept operand, used as the closure `CLOSURE` that keeps it is used: an
+ * operand the caller lent is the caller's lvalue; one moved in has the
+ * closure's const and value category, as `std::bind_front`'s call wrapper
+ * forwards what it holds.
+ */
+template <class CLOSURE, class KEPT>
+constexpr auto use_kept(KEPT &kept) noexcept -> decltype(auto) {
+    if constexpr (is_reference_wrapper_v<std::remove_cv_t<KEPT>>) {
+        return kept.get();
+    } else {
+        return std::forward_like<CLOSURE>(kept);
+    }
+}
+
 /** The function the derived `kleisli` returns: `(f >=> g)(a) = bind(f(a),
  * g)`. A named type rather than a lambda so that its call operator can be
  * constrained on that expression; the composition's validity depends on
@@ -183,17 +218,29 @@ struct ap_function_continuation_probe {
  */
 template <class SELF, class F, class G>
 struct kleisli_composition {
-    SELF &self;
+    kept_t<SELF> self;
     F f;
     G g;
 
     template <class ARGUMENT>
-        requires requires(SELF &monad, const F &first, const G &second) {
+        requires requires(std::remove_reference_t<SELF> &monad, const F &first,
+                          const G &second) {
             monad.bind(first(std::declval<ARGUMENT>()), second);
         }
     [[nodiscard]] constexpr auto operator()(ARGUMENT &&argument) const
-        noexcept(noexcept(self.bind(f(std::forward<ARGUMENT>(argument)), g))) {
-        return self.bind(f(std::forward<ARGUMENT>(argument)), g);
+        noexcept(noexcept(use_kept<const kleisli_composition &>(self).bind(
+            f(std::forward<ARGUMENT>(argument)), g))) {
+        // f's result is an rvalue, so g may not return a result that lends
+        // unless that result, or its element, lends.
+        static_assert(
+            !keeps_loan_v<
+                decltype(use_kept<const kleisli_composition &>(self).bind(
+                    f(std::forward<ARGUMENT>(argument)), g))> ||
+                operand_lends_v<decltype(f(std::forward<ARGUMENT>(argument)))>,
+            "kleisli: a result that lends may not be made from an rvalue "
+            "that does not lend; bind f's result as an lvalue");
+        return use_kept<const kleisli_composition &>(self).bind(
+            f(std::forward<ARGUMENT>(argument)), g);
     }
 };
 
@@ -204,6 +251,12 @@ struct kleisli_composition {
  * The n-ary `invoke` is synthesized; `join` and `kleisli` are derived.
  * Monad does not inherit from Applicative, but provides the equivalent
  * applicative operation once `invoke` is synthesized from `bind` + `pure`.
+ *
+ * `bind` need not call its continuation before it returns. The derived
+ * operations keep their operands as `views::all` keeps a range: an rvalue is
+ * moved in, and an lvalue is referred to, so a lent operand must outlive the
+ * result. They ask of `bind` that the continuation, and the argument it was
+ * handed, outlive the result the continuation returns.
  */
 template <class Impl>
 struct derive_monad : protected Impl {
@@ -247,20 +300,25 @@ struct derive_monad : protected Impl {
             return impl_of(self).fmap(std::forward<FUNCTION>(function),
                                       std::forward<MA>(ma));
         } else {
-            return impl_of(self).bind(std::forward<MA>(ma), [&](auto &&a) {
-                return impl_of(self).pure(
-                    std::invoke(function, std::forward<decltype(a)>(a)));
-            });
+            return impl_of(self).bind(
+                std::forward<MA>(ma),
+                [s = detail::keep(std::forward<decltype(self)>(self)),
+                 fn = detail::keep(std::forward<FUNCTION>(function))](
+                    this auto &&me, auto &&a) {
+                    return impl_of(detail::use_kept<decltype(me) &>(s))
+                        .pure(std::invoke(detail::use_kept<decltype(me)>(fn),
+                                          std::forward<decltype(a)>(a)));
+                });
         }
     }
 
     // invoke: n-ary lift synthesized from bind + pure (left-nested binds):
     //   invoke(f, m1, ..., mn) = m1 >>= \a1 -> ... mn >>= \an ->
     //   pure(f(a1...an))
-    // Prefers a native Impl::invoke when present, like Applicative. This
-    // derivation assumes a synchronous bind (the continuation is invoked
-    // before bind returns), which holds for every Monad instance in this
-    // repository.
+    // Prefers a native Impl::invoke when present, like Applicative. The
+    // function and the operands still to bind are kept as views::all keeps
+    // a range; each element already bound is referred to, which is what the
+    // requirement on bind stated on derive_monad covers.
     template <class FUNCTION, class FIRST, class... REST>
     [[nodiscard]] constexpr auto
     invoke(this auto &&self, FUNCTION &&function, FIRST &&first,
@@ -293,20 +351,34 @@ struct derive_monad : protected Impl {
                                         std::forward<FIRST>(first),
                                         std::forward<REST>(rest)...);
         } else {
-            return self.bind(std::forward<FIRST>(first), [&](auto &&head) {
-                if constexpr (sizeof...(REST) == 0) {
-                    return self.pure(std::invoke(
-                        function, std::forward<decltype(head)>(head)));
-                } else {
-                    return self.invoke(
-                        [&function, &head](auto &&...tail) {
-                            return std::invoke(
-                                function, head,
-                                std::forward<decltype(tail)>(tail)...);
-                        },
-                        std::forward<REST>(rest)...);
-                }
-            });
+            return self.bind(
+                std::forward<FIRST>(first),
+                [s = detail::keep(std::forward<decltype(self)>(self)),
+                 fn = detail::keep(std::forward<FUNCTION>(function)),
+                 rs = std::tuple<detail::kept_t<REST>...>(
+                     detail::keep(std::forward<REST>(rest))...)](this auto &&me,
+                                                                 auto &&head) {
+                    auto &monad = detail::use_kept<decltype(me) &>(s);
+                    if constexpr (sizeof...(REST) == 0) {
+                        return monad.pure(
+                            std::invoke(detail::use_kept<decltype(me)>(fn),
+                                        std::forward<decltype(head)>(head)));
+                    } else {
+                        auto &call = detail::use_kept<decltype(me) &>(fn);
+                        return std::apply(
+                            [&](auto &...r) {
+                                return monad.invoke(
+                                    [&call, &head](auto &&...tail) {
+                                        return std::invoke(
+                                            call, head,
+                                            std::forward<decltype(tail)>(
+                                                tail)...);
+                                    },
+                                    detail::use_kept<decltype(me) &>(r)...);
+                            },
+                            rs);
+                    }
+                });
         }
     }
 
@@ -356,9 +428,9 @@ struct derive_monad : protected Impl {
         if constexpr (requires { impl_of(self).kleisli(f, g); }) {
             return impl_of(self).kleisli(f, g);
         } else {
-            return detail::kleisli_composition<
-                std::remove_reference_t<decltype(self)>, F, G>{
-                self, std::move(f), std::move(g)};
+            return detail::kleisli_composition<decltype(self), F, G>{
+                detail::keep(std::forward<decltype(self)>(self)), std::move(f),
+                std::move(g)};
         }
     }
 
@@ -398,13 +470,20 @@ struct derive_monad : protected Impl {
                       }) {
             return impl_of(self).ap(std::forward<MF>(mf), std::forward<MA>(ma));
         } else {
-            return self.bind(std::forward<MF>(mf), [&self,
-                                                    &ma](auto &&function) {
-                return self.bind(ma, [&self, &function](auto &&argument) {
-                    return self.pure(std::invoke(
-                        function, std::forward<decltype(argument)>(argument)));
+            return self.bind(
+                std::forward<MF>(mf),
+                [s = detail::keep(std::forward<decltype(self)>(self)),
+                 a = detail::keep(std::forward<MA>(ma))](this auto &&me,
+                                                         auto &&function) {
+                    auto &monad = detail::use_kept<decltype(me) &>(s);
+                    return monad.bind(
+                        detail::use_kept<decltype(me) &>(a),
+                        [&monad, &function](auto &&argument) {
+                            return monad.pure(std::invoke(
+                                function,
+                                std::forward<decltype(argument)>(argument)));
+                        });
                 });
-            });
         }
     }
 
@@ -476,10 +555,15 @@ struct derive_monad : protected Impl {
                 impl_of(std::declval<SELF &>())
                     .fmap(std::declval<FUNCTION>(), std::declval<MA>()));
         } else {
-            return noexcept(
-                impl_of(std::declval<SELF &>())
-                    .bind(std::declval<MA>(),
-                          detail::fmap_continuation_probe<Impl, FUNCTION>{}));
+            return std::is_nothrow_constructible_v<detail::kept_t<SELF>,
+                                                   SELF> &&
+                   std::is_nothrow_constructible_v<detail::kept_t<FUNCTION>,
+                                                   FUNCTION> &&
+                   noexcept(
+                       impl_of(std::declval<SELF &>())
+                           .bind(std::declval<MA>(),
+                                 detail::fmap_continuation_probe<Impl,
+                                                                 FUNCTION>{}));
         }
     }
 
@@ -497,10 +581,17 @@ struct derive_monad : protected Impl {
                                         std::declval<FIRST>(),
                                         std::declval<REST>()...));
         } else {
-            return noexcept(std::declval<SELF &>().bind(
-                std::declval<FIRST>(),
-                detail::invoke_continuation_probe<SELF, FUNCTION, std::tuple<>,
-                                                  REST...>{}));
+            return std::is_nothrow_constructible_v<detail::kept_t<SELF>,
+                                                   SELF> &&
+                   std::is_nothrow_constructible_v<detail::kept_t<FUNCTION>,
+                                                   FUNCTION> &&
+                   (std::is_nothrow_constructible_v<detail::kept_t<REST>,
+                                                    REST> &&
+                    ...) &&
+                   noexcept(std::declval<SELF &>().bind(
+                       std::declval<FIRST>(),
+                       detail::invoke_continuation_probe<
+                           SELF, FUNCTION, std::tuple<>, REST...>{}));
         }
     }
 
@@ -532,8 +623,10 @@ struct derive_monad : protected Impl {
                 impl_of(std::declval<SELF &>())
                     .kleisli(std::declval<F &>(), std::declval<G &>()));
         } else {
-            return (std::is_nothrow_move_constructible_v<F> &&
-                    std::is_nothrow_move_constructible_v<G>);
+            return std::is_nothrow_constructible_v<detail::kept_t<SELF>,
+                                                   SELF> &&
+                   std::is_nothrow_move_constructible_v<F> &&
+                   std::is_nothrow_move_constructible_v<G>;
         }
     }
 
@@ -547,9 +640,12 @@ struct derive_monad : protected Impl {
             return noexcept(impl_of(std::declval<SELF &>())
                                 .ap(std::declval<MF>(), std::declval<MA>()));
         } else {
-            return noexcept(std::declval<SELF &>().bind(
-                std::declval<MF>(),
-                detail::ap_function_continuation_probe<SELF, MA>{}));
+            return std::is_nothrow_constructible_v<detail::kept_t<SELF>,
+                                                   SELF> &&
+                   std::is_nothrow_constructible_v<detail::kept_t<MA>, MA> &&
+                   noexcept(std::declval<SELF &>().bind(
+                       std::declval<MF>(),
+                       detail::ap_function_continuation_probe<SELF, MA>{}));
         }
     }
 };
@@ -643,6 +739,12 @@ struct bind_fn {
         requires requires { TC.bind(std::declval<MA>(), std::declval<F>()); }
     [[nodiscard]] constexpr auto operator()(MA &&ma, F &&f) const
         noexcept(noexcept(TC.bind(std::forward<MA>(ma), std::forward<F>(f)))) {
+        static_assert(
+            !detail::keeps_loan_v<decltype(TC.bind(std::forward<MA>(ma),
+                                                   std::forward<F>(f)))> ||
+                detail::operand_lends_v<MA>,
+            "bind: a result that lends may not be made from an rvalue that "
+            "does not lend; call bind on an lvalue");
         return TC.bind(std::forward<MA>(ma), std::forward<F>(f));
     }
 };
