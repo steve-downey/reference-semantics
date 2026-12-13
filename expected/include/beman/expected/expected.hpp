@@ -169,10 +169,14 @@ template <class X>
 constexpr bool lends_error = lends_error_impl<std::remove_cv_t<X>>::value;
 
 //! \expos
-//! `true` if a result of type `X` keeps a loan: `X` is an lvalue reference
-//! type or `lends<remove_reference_t<X>>` is `true`.
+//! `true` if a result of type `X` keeps a loan that is refused from an
+//! rvalue: `X` is an lvalue reference type, or `remove_reference_t<X>` is not
+//! a pointer type and `lends<remove_reference_t<X>>` is `true`. A pointer
+//! lends, but a pointer result is not refused: pointers are too common to
+//! refuse, and are left to convention.
 template <class X>
-constexpr bool keeps_loan = std::is_lvalue_reference_v<X> || lends<std::remove_reference_t<X>>;
+constexpr bool keeps_loan = std::is_lvalue_reference_v<X> ||
+                            (!std::is_pointer_v<std::remove_reference_t<X>> && lends<std::remove_reference_t<X>>);
 
 //! \expos
 //! `true` unless an operation on an rvalue `expected` whose element is of
@@ -182,10 +186,10 @@ template <class Elem, bool Keeps>
 constexpr bool may_keep_from_rvalue = !Keeps || std::is_reference_v<Elem> || lends<std::remove_reference_t<Elem>>;
 
 //! \expos
-//! `true` unless a result of type `R` that lends would be made from a
+//! `true` unless a result of type `R` that keeps a loan would be made from a
 //! fallback `U` that is an rvalue of class type and does not lend.
 template <class R, class U>
-constexpr bool may_return_fallback = !lends<R> || std::is_lvalue_reference_v<U> ||
+constexpr bool may_return_fallback = !keeps_loan<R> || std::is_lvalue_reference_v<U> ||
                                      !std::is_class_v<std::remove_cvref_t<U>> || lends<std::remove_cvref_t<U>>;
 } // namespace detail
 

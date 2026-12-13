@@ -423,6 +423,16 @@ TEST_CASE("R10: an injection with a reference payload lends", "[rules][R10]") {
 
 TEST_CASE("value-result-lender: a result that keeps a loan is made from an lvalue or a lender",
           "[rules][value-result-lender]") {
+    // A pointer lends, but a pointer result is left to convention: an rvalue
+    // owner may still return one, from transform or as a fallback.
+    {
+        static const char* const names[] = {"zero", "one"};
+        auto                     pick    = [](int i) { return names[i]; };
+        CHECK(std::string_view(expected<int, int>(1).transform(pick).value()) == "one");
+        const char* fallback = "fallback";
+        CHECK(std::string_view(expected<const char*, int>(unexpect, 0).value_or(fallback)) == "fallback");
+    }
+
     struct S {
         std::string s;
     };
