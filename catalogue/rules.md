@@ -877,6 +877,18 @@ The [audit](audit.md#value-handle-results) found the same case on the function's
 **What settled it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
 The first.
 
+### The error side
+
+**Question.** Does the rule hold for an `expected`'s error as it does for its value?
+
+**Decided by.** The author, 13 December 2026.
+
+**Decision.** Yes.
+On an rvalue `expected` whose error is neither a reference nor a lender, `or_else` may not return `expected<T, G&>`, and `transform_error` may not return a reference or a type that lends.
+`error_or` refuses a temporary fallback as `value_or` does.
+
+**Why.** An error held by reference dangles as a value does, and `expected` already treats its two sides alike in its constructors and assignment.
+
 ### Pointers as results
 
 **Question.** A pointer is a lender: does the library refuse a pointer result made from an rvalue that does not lend?
@@ -900,6 +912,7 @@ No compiler or library check tells those apart; the second is for review and sta
 2026-12-09 — The author ruled that the result type's declaration decides.
 2026-12-09 — The author ruled that a refused call is ill-formed.
 2026-12-13 — The author ruled that a pointer result is left to convention.
+2026-12-13 — The author ruled that the error side follows the same rule.
 
 ## reference-result-wrapping
 
