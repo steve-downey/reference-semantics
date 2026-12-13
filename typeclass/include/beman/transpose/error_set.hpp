@@ -215,6 +215,15 @@ template <class HANDLER, class... TYPES>
 inline constexpr bool error_set_nothrow_invocable_v =
     (std::is_nothrow_invocable_v<HANDLER, TYPES> && ...);
 
+// Whether the handler's result, decayed to a value, is made without throwing
+// for every alternative.
+template <class HANDLER, class... TYPES>
+inline constexpr bool error_set_nothrow_decay_v =
+    (std::is_nothrow_constructible_v<
+         std::decay_t<std::invoke_result_t<HANDLER, TYPES>>,
+         std::invoke_result_t<HANDLER, TYPES>> &&
+     ...);
+
 // The order-dependent type. Its witness tuple is laid out in canonical order,
 // so it carries the order's key; see the header comment and
 // docs/transpose/decisions.md#type-order-abi. The namespace closes after the
@@ -285,8 +294,8 @@ class error_set_of {
     template <class HANDLER>
     constexpr auto visit(HANDLER &&handler) const
         noexcept(error_set_nothrow_copy_v<ERRORS...> &&
-                 error_set_nothrow_invocable_v<HANDLER, ERRORS...>)
-            -> decltype(auto);
+                 error_set_nothrow_invocable_v<HANDLER, ERRORS...> &&
+                 error_set_nothrow_decay_v<HANDLER, ERRORS...>) -> auto;
 
     // \ref{transpose.errset.ops}, operations
     //! \returns `true` if and only if both operands witness the same set of
@@ -448,15 +457,20 @@ constexpr auto error_set_of<ERRORS...>::witness_count() const noexcept
 //! single value to hand back, and answering with the leftmost would turn a
 //! dropped error into a quiet wrong answer. For such a value, use `witness`
 //! per alternative, guarded by `holds` or `witness_count`. The exception
-//! specification is that of copying the witness out and invoking `handler`
-//! on it as an rvalue, for every alternative; a violated precondition stops
-//! the program and does not throw.
+//! specification is that of copying the witness out, invoking `handler`
+//! on it as an rvalue and decaying the result to a value, for every
+//! alternative; a violated precondition stops the program and does not throw.
+//! The result is a value: the handler is handed a copy, so a reference it
+//! returns would refer into that copy.
 template <class... ERRORS>
 template <class HANDLER>
 constexpr auto error_set_of<ERRORS...>::visit(HANDLER &&handler) const
     noexcept(error_set_nothrow_copy_v<ERRORS...> &&
-             error_set_nothrow_invocable_v<HANDLER, ERRORS...>)
-        -> decltype(auto) {
+             error_set_nothrow_invocable_v<HANDLER, ERRORS...> &&
+             error_set_nothrow_decay_v<HANDLER, ERRORS...>) -> auto {
+    // The handler is handed a copy of the witness, which dies before visit
+    // returns, so a reference the handler returns into it is decayed to a
+    // value.
     return std::visit(std::forward<HANDLER>(handler), to_variant());
 }
 

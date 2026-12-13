@@ -7,6 +7,7 @@
 
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include <beman/tree_algorithms/box.hpp>
 #include <beman/tree_algorithms/box.hpp> // Re-inclusion: verifies include guard
@@ -60,4 +61,34 @@ TEST_CASE("Box - DeepCopyOnCopy", "[tree_algorithms::box]") {
     *b2 = 99;
     CHECK(*b1 == 7);
     CHECK(*b2 == 99);
+}
+
+namespace {
+
+// A node that owns the next one through a Box: assigning a Box from a Box
+// inside what it owns.
+struct BoxChain {
+    int           value = 0;
+    Box<BoxChain> next;
+};
+
+} // namespace
+
+TEST_CASE("Box - AssignFromOwnedBox", "[tree_algorithms::box]") {
+    SECTION("move") {
+        Box<BoxChain> head(new BoxChain{1, Box<BoxChain>(new BoxChain{2, Box<BoxChain>(new BoxChain{3, {}})})});
+        head = std::move(head->next);
+        REQUIRE(head);
+        CHECK(head->value == 2);
+        REQUIRE(head->next);
+        CHECK(head->next->value == 3);
+    }
+    SECTION("copy") {
+        Box<BoxChain> head(new BoxChain{1, Box<BoxChain>(new BoxChain{2, Box<BoxChain>(new BoxChain{3, {}})})});
+        head = head->next;
+        REQUIRE(head);
+        CHECK(head->value == 2);
+        REQUIRE(head->next);
+        CHECK(head->next->value == 3);
+    }
 }

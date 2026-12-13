@@ -40,9 +40,11 @@ struct Box {
     constexpr Box(const Box& other) : ptr(other.ptr ? new A(*other.ptr) : nullptr) {}
 
     constexpr auto operator=(const Box& other) -> Box& {
+        // Copy before deleting: other may be inside what this holds, and a
+        // throwing copy leaves this unchanged.
         if (this != &other) {
-            delete ptr;
-            ptr = other.ptr ? new A(*other.ptr) : nullptr;
+            A* copy = other.ptr ? new A(*other.ptr) : nullptr;
+            delete std::exchange(ptr, copy);
         }
         return *this;
     }
@@ -50,9 +52,11 @@ struct Box {
     constexpr Box(Box&& other) noexcept : ptr(std::exchange(other.ptr, nullptr)) {}
 
     constexpr auto operator=(Box&& other) noexcept -> Box& {
+        // Take other's pointer before deleting: other may be inside what this
+        // holds, as when a tree is replaced by its own child.
         if (this != &other) {
-            delete ptr;
-            ptr = std::exchange(other.ptr, nullptr);
+            A* taken = std::exchange(other.ptr, nullptr);
+            delete std::exchange(ptr, taken);
         }
         return *this;
     }

@@ -4,9 +4,12 @@
 #include <beman/transpose/induced_monoid.hpp>
 
 #include <beman/transpose/apply.hpp>
+#include <beman/transpose/fold.hpp>
 #include <beman/transpose/monad.hpp>
 #include <beman/transpose/monoid.hpp>
 #include <beman/transpose/optional.hpp>
+#include <beman/transpose/sender.hpp>
+#include <beman/transpose/sequence.hpp>
 #include <beman/transpose/string.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -293,4 +296,21 @@ TEST_CASE("induced_monoid: kleisli_monoid consults the monad object it "
     REQUIRE(composed(100) == std::nullopt);
     REQUIRE(unit(7) == std::optional<int>{7});
     REQUIRE(log == Log{"kleisli", "kleisli", "pure"});
+}
+
+// A deferred context runs the combining closure after the monoid is gone, so
+// the closure owns a copy of the element instance.
+TEST_CASE("lifted_monoid over a deferred context owns its element monoid",
+          "[induced_monoid][reference]") {
+    struct mod_sum {
+        int m = 7;
+        auto identity() const -> int { return 0; }
+        auto combine(int a, int b) const -> int { return (a + b) % m; }
+    };
+    using S = bt::sender<int>;
+    using App = std::remove_cvref_t<decltype(bt::applicative<S>)>;
+    const std::vector<int> v{3, 4, 5};
+    auto r = bt::fold_map([](const int &i) { return S::ready(i); }, v,
+                          bt::lifted_monoid<App, S, mod_sum>{mod_sum{7}});
+    CHECK(r.get() == 5);
 }
