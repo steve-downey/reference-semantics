@@ -9,6 +9,7 @@
     // This monolithic reference implementation supplies specializations
     // normatively declared in the standard <optional> and <expected> headers.
     #include <optional>
+    #include <ranges>
     #include <type_traits>
     #include <utility>
     #include <version>
@@ -99,9 +100,28 @@ inline constexpr bool explicitly_convertible_from_deref_v = requires { static_ca
 // own type. Any other type R, such as string_view for a string payload, may
 // refer into the payload, which an rvalue nullable destroys at the end of the
 // full-expression. An lvalue nullable is borrowed, so R is unrestricted.
-template <class R, class T>
-inline constexpr bool value_result_cannot_outlive_v =
-    borrowed_nullable<T> || std::is_same_v<R, std::remove_cvref_t<deref_t<T>>>;
+// A type declares that it lends when it is a borrowed range or a borrowed
+// nullable. A pointer is a borrowed nullable, and lends.
+template <class X>
+inline constexpr bool lends_v =
+    std::ranges::enable_borrowed_range<std::remove_cvref_t<X>> || enable_borrowed_nullable<std::remove_cvref_t<X>>;
+
+// A result that keeps a loan, and is refused from a source that does not
+// lend. A pointer lends, but a pointer result is left to convention: pointers
+// are too common to refuse.
+template <class R>
+inline constexpr bool keeps_loan_v = !std::is_pointer_v<R> && lends_v<R>;
+
+// The nullable lends its payload to the result: it is an lvalue, a borrowed
+// nullable, or its payload itself lends.
+template <class T>
+inline constexpr bool owner_lends_v = borrowed_nullable<T> || lends_v<deref_t<T>>;
+
+// A fallback lends to the result: it is an lvalue, not of class type, or of a
+// type that lends.
+template <class U>
+inline constexpr bool fallback_lends_v =
+    std::is_lvalue_reference_v<U> || !std::is_class_v<std::remove_cvref_t<U>> || lends_v<U>;
 } // namespace detail
 
 template <nullable T, class U, class R>
@@ -154,9 +174,12 @@ constexpr auto beman::free_value_or::value_or(T&& m, U&& u) -> R {
     // R is a defaulted template parameter, so a caller can name it.
     static_assert(!std::is_reference_v<R>,
                   "value_or requires a non-reference result type; use reference_or for a reference result");
-    static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
-                  "value_or on an rvalue nullable that is not borrowed must return the payload type; name the "
-                  "nullable or convert the alternative to the payload type");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> || beman::free_value_or::detail::owner_lends_v<T>,
+                  "value_or: a result that lends may not be made from an rvalue nullable that does not lend; name the "
+                  "nullable or return the payload type");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> || beman::free_value_or::detail::fallback_lends_v<U>,
+                  "value_or: a result that lends may not be made from a fallback that is an rvalue of class type and "
+                  "does not lend; name the fallback");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : static_cast<R>(std::forward<U>(u));
 }
 
@@ -166,9 +189,14 @@ template <beman::free_value_or::nullable T,
 constexpr auto beman::free_value_or::or_invoke(T&& m, I&& invocable) -> R {
     // R is a defaulted template parameter, so a caller can name it.
     static_assert(!std::is_reference_v<R>, "or_invoke requires a non-reference result type");
-    static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
-                  "or_invoke on an rvalue nullable that is not borrowed must return the payload type; name the "
-                  "nullable or return the payload type from the invocable");
+    static_assert(
+        !beman::free_value_or::detail::keeps_loan_v<R> || beman::free_value_or::detail::owner_lends_v<T>,
+        "or_invoke: a result that lends may not be made from an rvalue nullable that does not lend; name the "
+        "nullable or return the payload type");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> ||
+                      beman::free_value_or::detail::fallback_lends_v<std::invoke_result_t<I>>,
+                  "or_invoke: a result that lends may not be made from an invocable that returns an rvalue of class "
+                  "type that does not lend");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : static_cast<R>(std::forward<I>(invocable)());
 }
 
@@ -182,6 +210,13 @@ constexpr R beman::free_value_or::or_construct(T&& m, Args&&... args) {
     static_assert(std::is_constructible_v<R, Args...>, "or_construct requires is_constructible_v<R, Args...>");
     static_assert(beman::free_value_or::detail::explicitly_convertible_from_deref_v<R, T>,
                   "or_construct requires static_cast<R>(*m) to be well-formed");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> || beman::free_value_or::detail::owner_lends_v<T>,
+                  "or_construct: a result that lends may not be made from an rvalue nullable that does not lend; "
+                  "name the nullable");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> ||
+                      (beman::free_value_or::detail::fallback_lends_v<Args> && ...),
+                  "or_construct: a result that lends may not be made from an argument that is an rvalue of class "
+                  "type and does not lend; name the argument");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : R(std::forward<Args>(args)...);
 }
 
@@ -197,6 +232,12 @@ constexpr R beman::free_value_or::or_construct(T&& m, std::initializer_list<E> i
                   "or_construct requires is_constructible_v<R, initializer_list<E>&, Args...>");
     static_assert(beman::free_value_or::detail::explicitly_convertible_from_deref_v<R, T>,
                   "or_construct requires static_cast<R>(*m) to be well-formed");
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R> || beman::free_value_or::detail::owner_lends_v<T>,
+                  "or_construct: a result that lends may not be made from an rvalue nullable that does not lend; "
+                  "name the nullable");
+    // The array behind an initializer_list ends with the caller's full-expression.
+    static_assert(!beman::free_value_or::detail::keeps_loan_v<R>,
+                  "or_construct: a result that lends may not be made from an initializer_list");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : R(il, std::forward<Args>(args)...);
 }
 

@@ -293,16 +293,36 @@ fvo_add_test(beman.free_value_or.tests.or_construct_constexpr or_construct_const
 # ---------------------------------------------------------------------------
 fvo_add_test(beman.free_value_or.tests.rvalue_nullable rvalue_nullable.test.cpp)
 
-# A value result from an rvalue nullable that is not borrowed must be the
-# payload type: any other common type, such as string_view, may refer into a
-# payload that dies with the temporary nullable.
-foreach(fn IN ITEMS value_or or_invoke)
+# A result that lends, such as a string_view, may not be made from an rvalue
+# that does not lend: the payload of a temporary owning nullable, or a
+# temporary fallback, dies at the end of the full-expression.
+foreach(fn IN ITEMS value_or or_invoke or_construct)
     fvo_add_compile_fail_test(
         fvo.fail.${fn}_rvalue_view
         ${fn}_rvalue_view_fail.test.cpp
-        "${fn} on an rvalue nullable that is not borrowed must return the payload type"
+        "${fn}: a result that lends may not be made from an rvalue nullable"
     )
 endforeach()
+fvo_add_compile_fail_test(
+    fvo.fail.value_or_fallback_temporary
+    value_or_fallback_temporary_fail.test.cpp
+    "value_or: a result that lends may not be made from a fallback"
+)
+fvo_add_compile_fail_test(
+    fvo.fail.or_invoke_fallback_temporary
+    or_invoke_fallback_temporary_fail.test.cpp
+    "or_invoke: a result that lends may not be made from an invocable"
+)
+fvo_add_compile_fail_test(
+    fvo.fail.or_construct_fallback_temporary
+    or_construct_fallback_temporary_fail.test.cpp
+    "or_construct: a result that lends may not be made from an argument"
+)
+fvo_add_compile_fail_test(
+    fvo.fail.or_construct_initlist_view
+    or_construct_initlist_view_fail.test.cpp
+    "or_construct: a result that lends may not be made from an initializer_list"
+)
 
 # R is a defaulted template parameter a caller can name; a reference there
 # would bypass every check reference_or makes.
