@@ -843,6 +843,7 @@ That a derived operation own everything it uses, which copies each element and t
 That holds for what a function given to an algorithm returns, for a fallback, and for what an observer such as `value_or` returns.
 The declaration asked of the result type is the one of [lending-declaration](#lending-declaration): for the types that exist today, `enable_borrowed_range` and `enable_borrowed_nullable`.
 A view type that declares nothing is not refused, as in Ranges.
+A pointer lends, but a pointer result is not refused: see [Pointers](#pointers-as-results) below.
 A refused call is ill-formed, with a diagnostic that says why, as `reference_or` and the deleted binding constructors are.
 
 **Why.** It is what Ranges does: `ranges::find` on an rvalue range yields an iterator only when the range is a `borrowed_range`, and the same declaration decides for the input and for the handle returned.
@@ -876,9 +877,29 @@ The [audit](audit.md#value-handle-results) found the same case on the function's
 **What settled it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
 The first.
 
+### Pointers as results
+
+**Question.** A pointer is a lender: does the library refuse a pointer result made from an rvalue that does not lend?
+
+**Decided by.** The author, 13 December 2026.
+
+**Decision.** No.
+A pointer counts as a lender in the model, and as a source it passes a loan on.
+As a result it is not refused by the library; it is left to convention and style.
+
+**Why, in the author's terms.** "Pointers count as lenders on the theory that pointers have all the semantics and distinguishing them is impossible.
+But are too common to ban by the library, and need to be banned by convention and style.
+I think."
+The closing "I think" is the author's; the ruling may be revisited.
+
+**Agent's reading, unconfirmed.** The rule is then asymmetric for pointers, and on purpose: both sides refuse less.
+`std::move(e).transform([](int i) { return names[i]; })` with a table of `const char*` compiles, and so does `std::move(e).transform` returning `c_str()` of the owned `string`, which dangles.
+No compiler or library check tells those apart; the second is for review and static analysis to catch.
+
 **Log.**
 2026-12-09 — The author ruled that the result type's declaration decides.
 2026-12-09 — The author ruled that a refused call is ill-formed.
+2026-12-13 — The author ruled that a pointer result is left to convention.
 
 ## reference-result-wrapping
 
