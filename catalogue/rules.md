@@ -460,6 +460,13 @@ It predates the ruling.
 **Check.** Nothing; it is what `optional<T&>` is.
 It bears on what a consumer may assume: not exclusivity.
 
+**A stated condition of exclusivity.** Settled 16 December 2026 by the author, for the `transcode` iconv views.
+The paper's wording already required that two ranges adapted with the same output buffer not be iterated at the same time.
+Asked whether to keep that condition or give each iterator a buffer of its own, the author chose the buffer of its own, sized by a template parameter, with no allocation.
+
+Agent's reading, not confirmed: a stated condition that a mutable loan be exclusive is not ruled out, but where the borrowed buffer only sets a batch size, owning it costs less than a condition nothing can check.
+See [iconv-shared-buffer](audit.md#iconv-shared-buffer).
+
 ## shared-owner-lending
 
 **Question.** Does a shared owner lend?
