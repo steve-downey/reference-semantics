@@ -66,7 +66,7 @@ Cases that need an operation a row does not offer hold vacuously for it: `unexpe
 | [value-result-lender](../catalogue/rules.md#value-result-lender) | a temporary fallback, a borrowed result from `transform`, a lent handle from `and_then` or `or_else`, each from an rvalue; for `typeclass`, `bind` and `fmap` returning a handle or a view from an rvalue `optional`; for `free-value-or`, temporary fallbacks to `value_or`, `or_invoke` and `or_construct`, and both `or_construct` overloads on an rvalue owner |
 | [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) | an lvalue owner wraps the reference; an rvalue owner refuses it |
 | [lending-declaration](../catalogue/rules.md#lending-declaration) | `free-value-or`: the handles declare, in every category; owners do not; `transcode`: a view lends exactly when its base does |
-| [mutable-loan-sharing](../catalogue/rules.md#mutable-loan-sharing) | `transcode`: two iconv views over one caller's buffer each give their own input |
+| [mutable-loan-sharing](../catalogue/rules.md#mutable-loan-sharing) | `transcode`: two iconv views from one adaptor, iterated in step, each give their own input |
 | [element-handover](../catalogue/rules.md#element-handover) | `typeclass`: `fold_left` and `fold_right` over a `vector`, and `fold_map` over `vector`, `FingerTree`, the rope, `BinaryTree`, `FringeTree` and a rose tree, each with a state that views an element |
 | [callable-warrant](../catalogue/rules.md#callable-warrant) | `typeclass`: `fmap` and `invoke` decay a returned reference, over `optional` and `vector` |
 | [deferred-continuation](../catalogue/rules.md#deferred-continuation) | `typeclass`: `fmap`, `invoke` and `ap` over a monad whose `bind` runs later |
