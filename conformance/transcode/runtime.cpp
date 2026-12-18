@@ -29,14 +29,14 @@ CONFORMANCE_STATIC("lending-declaration", "view-over-owned-base-does-not",
 // mutable-loan-sharing: a consumer may not assume its mutable loan is exclusive.
 // Two views from one adaptor share the caller's buffer; each must still give its own input.
 CONFORMANCE_CASE("mutable-loan-sharing", "iconv-two-views-one-buffer") {
-    std::vector<char> buf(8);
-    auto              c = tc::iconv_transcode("UTF-8", "UTF-8", std::span<char>(buf));
-    std::string       x(16, 'x'), y(16, 'y');
-    auto              a = x | c;
-    auto              b = y | c;
-    auto              ia = a.begin();
-    auto              ib = b.begin();
-    std::string       ra, rb;
+    // Two views from one adaptor, iterated in step past a buffer's worth.
+    auto        c = tc::iconv_transcode<8>("UTF-8", "UTF-8");
+    std::string x(16, 'x'), y(16, 'y');
+    auto        a = x | c;
+    auto        b = y | c;
+    auto        ia = a.begin();
+    auto        ib = b.begin();
+    std::string ra, rb;
     for (int i = 0; i < 16; ++i) {
         ra += *ia;
         ++ia;
