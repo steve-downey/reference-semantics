@@ -20,7 +20,7 @@ run() {
             "${flags[@]}" -I"$out/gen" -I"$top/expected/include" -I"$top/transcode/include" \
             -I"$top/typeclass/include" -I"$top/free_value_or/include" "$here/$f.cpp" -o "$out/x" >"$out/log" 2>&1; then
             timeout 60 "$out/x" >"$out/res" 2>&1
-            grep -m1 -oE 'AddressSanitizer: [A-Za-z-]+|runtime error: .{0,60}|terminate called.{0,40}' "$out/res" || { printf 'ok: '; tr '\n' ' ' <"$out/res" | cut -c1-70 | head -1; }
+            grep -m1 -oE 'AddressSanitizer: [A-Za-z-]+|runtime error: .{0,60}|terminate called.{0,40}' "$out/res" || printf 'ok: %s\n' "$(tr '\n' ' ' <"$out/res" | cut -c1-70)"
         else
             printf 'ill-formed: '; grep -m1 -oE 'error: .{0,80}' "$out/log" || echo
         fi
@@ -33,6 +33,8 @@ or-construct-list c++26
 fallback-value-or c++26
 fallback-value-or-member c++26
 fallback-or-invoke c++26
+lender-adapter-missing c++26
+lender-adapter-missing c++26 -DADAPT
 fallback-or-construct c++26
 view-of-self c++26
 control-steal c++26
@@ -94,4 +96,19 @@ optional-transform-owner c++26
 optional-transform-owner c++26 @beman-optional
 optional-transform-owner c++26 -DAND_THEN
 optional-transform-owner c++26 -DAND_THEN @beman-optional
+parameter-only-handle c++26 -DNONE
+parameter-only-handle c++26 -DSTASH
+parameter-only-handle c++26 -DCOPY
+parameter-only-handle c++26 -DVAR
+variant-fun-twin c++26 -DC1 -DBASE
+variant-fun-twin c++26 -DC1 -DTWIN
+variant-fun-twin c++26 -DC2 -DBASE
+variant-fun-twin c++26 -DC2 -DTWIN
+variant-fun-twin c++26 -DC3 -DBASE
+variant-fun-twin c++26 -DC3 -DTWIN
+variant-fun-twin c++26 -DC4 -DBASE
+variant-fun-twin c++26 -DC4 -DTWIN
+variant-fun-twin c++26 -DC5 -DBASE
+variant-fun-twin c++26 -DC5 -DTWIN
+variant-fun-select c++26
 CASES

@@ -291,11 +291,22 @@ Opening when the adaptor is built, or keeping the names, removes it.
 Where: `transcode/include/beman/transcode/iconv_real.hpp:33`, `:44`.
 Probe: `iconv-name`.
 
+Ruling, 16 December 2026, by the author: the adaptor and the view copy each name into a fixed array when they are made, with no allocation.
+A name longer than the array holds is not opened, and the view behaves as if `iconv_open` had failed.
+The question put was whether to copy into fixed arrays, keep `std::string`s, or keep `const char*` and document the lifetime.
+
+Agent's reading, not confirmed: this applies [callable-warrant](rules.md#callable-warrant)'s second rule to the library's own interface: a pointer it is lent is good for the call, and the library may not keep it past.
+The pointer ruling in [value-result-lender](rules.md#value-result-lender) concerns what a function returns, and does not reach this.
+
 ## iconv-shared-buffer
 
 Two views made from one named iconv adaptor share the caller's buffer, and each writes it as if it were the only writer, so the second view's output is wrong.
 The buffer is a mutable loan, and [mutable-loan-sharing](rules.md#mutable-loan-sharing) says a consumer may not assume it is exclusive.
-The documentation says the buffer's contents are unspecified between two increments of one view, and nothing about two views.
+The header documentation says the buffer's contents are unspecified between two increments of one view, and nothing about two views.
+Correction, 16 December 2026: the paper's wording does say it, in `transcode/papers/wording/transcode.iconv.md`: "Two ranges adapted with the same buffer must not be iterated at the same time."
+So the case broke a stated condition that nothing checks, and its failure is wrong output with no diagnostic.
+
+Ruling, 16 December 2026, by the author: each iterator owns its output buffer, sized by a template parameter; see [mutable-loan-sharing](rules.md#mutable-loan-sharing).
 
 Where: `transcode/include/beman/transcode/iconv_transcode_view.hpp:102`, `:116`.
 Probe: `iconv-shared-buffer`.

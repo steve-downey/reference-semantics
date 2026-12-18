@@ -212,8 +212,7 @@ Both are the beman implementation's; libstdc++ 16 and the working draft are corr
 
 **Question.** How is a refusal written: as a deleted overload, or as a candidate that is not there?
 
-**Status.** SETTLED for `optional` and `expected`.
-OPEN for `variant`.
+**Status.** SETTLED, for `optional` and `expected` and, on 12 December 2026, for `variant`.
 
 **Rule.** A deleted overload, so that a worse candidate cannot win and the refusal is diagnosed.
 One overload per value category of the source, each with a deleted twin.
@@ -221,13 +220,35 @@ The `const W&&` overload cannot be left out: without it a `const` rvalue owner b
 
 **Standing.** chosen, as `optional<T&>` and `std::tuple` write it.
 
+**For `variant`.** Injection selects an alternative by overload resolution over the imaginary set `FUN`.
+For each lent alternative `const X&`, `FUN` gains a deleted twin taking `X&&`, so that a temporary which would select the lent alternative selects the twin, and the call is ill-formed with a diagnostic naming it.
+Where an owned `X` sits beside a lent `const X&`, a temporary `X` is ambiguous with or without the twin, and the caller names the alternative with `in_place_type` or `in_place_index`.
+A lend between `variant` types takes no part in this: it is by position ([variant-lending](#variant-lending)).
+
+**Decided by.** Steve Downey, 12 December 2026, choosing the deleted twin over leaving the lent candidate out of `FUN` for an rvalue.
+
+**Why, as the agent put it and the author chose.** The twin refuses as `optional` and `expected` refuse, and [value-result-lender](#value-result-lender) settled that a refused call is ill-formed with a diagnostic.
+Leaving the candidate out selects another alternative silently, and that one can dangle too.
+
+**Run, 12 December 2026.** `FUN` emulated for two alternatives, a lent `const X&` beside an owned one, on GCC 16 and Clang 23, which agree ([twin](probes/variant-fun-twin.cpp), [selection](probes/variant-fun-select.cpp)):
+
+| From | Lent candidate kept | Left out of `FUN` | Deleted twin |
+|---|---|---|---|
+| `int` prvalue, `<const int&, long>` | selects `const int&`, dangles | selects `long` silently | ill-formed, names the deleted function |
+| `string` prvalue, `<const string&, string_view>` | selects `const string&`, dangles | selects `string_view`, dangles | ill-formed, names the deleted function |
+| `int` prvalue, `<const int&, int>` | ambiguous | — | ambiguous |
+| `int` lvalue, `<const int&, double>` | selects `const int&`, safe | — | selects `const int&`, safe |
+
+The emulation leaves out the Standard's narrowing exclusion, under which `int` to `double` is no candidate; `int` to `long` is.
+
 **Sources.** The rules document, [R3][rd-r3] and [R4][rd-r4].
 The model document, [What the language can say][md-language].
 The pattern document, [rule 2][pd-solution].
 
 **Sources differ.** The model document's [`variant`][md-variant] section says R3's deleted twin has to be added to `FUN`.
 `steve-downey/expected` pull request 31, not in this snapshot, shows by probe that a deleted twin in `FUN` makes the call ambiguous, and that the candidate has to leave `FUN` instead.
-So the deleted-twin form is a mechanism for a type with a fixed position per alternative, and D4280 does not yet say so.
+The run above finds the ambiguity only where an owned `X` sits beside a lent `const X&`, and there the call is ambiguous without the twin too; elsewhere the twin refuses and leaving the candidate out falls back silently.
+The pull request has not been read here, so it may show a case the run does not.
 
 **Check.** That each of the four categories has both overloads, and that a refused call names the deleted function in its diagnostic.
 
@@ -357,6 +378,15 @@ It is keyed on the type alone.
   Whether an object, and not a type, can carry a declaration is to be tested, with [callable-warrant](#callable-warrant).
 - `enable_borrowed_nullable` is specialized by hand for `optional<T&>` and `expected<T&, E>`.
   Under point 3 that is as it should be, and it is the only declaration those types make.
+
+**Where the declaration is made, for now.** Decided by the author, 13 December 2026.
+`free_value_or`'s adapter headers make it for the beman types, and `expected` and `optional` depend on nothing.
+The library that knows both the trait and the type makes the declaration, which is how separate libraries opt in to a trait neither owns.
+The author: "A for now, note to fix up / merge in the actual standard."
+In the Standard the trait and the types are in one library, and the declaration goes beside the type, as `string_view`'s does for `enable_borrowed_range`.
+That is the fix-up owed when these are proposed together.
+Forgetting the adapter include fails safe: `reference_or` on an rvalue `expected<std::string&, int>` is refused without it and compiles and runs with it, GCC 16 and Clang 23, 13 December 2026, [probe](probes/lender-adapter-missing.cpp).
+`expected`'s own refusals do not depend on it; its exposition-only `lends` names `expected<V&, G>` directly.
 - [borrowed-iteration](#borrowed-iteration): `enable_borrowed_range` is then a range type's declaration for the read that yields its iterators, with nothing special about it.
 - [variant-lending](#variant-lending): `variant` declares only when every alternative is lent.
 
@@ -379,6 +409,7 @@ Two points were added in discussion and accepted.
 `variant` can do one thing: a read over several alternatives lends when all of them are lent, so the numbers are zero, one and all.
 And the model document's "per alternative" is kept for the facts and dropped for the declaration.
 2026-12-10 — Point 2 proved for a two-alternative sum in the Lean model, and the ruling recorded in its decision log.
+2026-12-13 — The author ruled the declaration stays in `free_value_or`'s adapters for now, to be merged beside the types in the Standard.
 
 ## lending-default
 
@@ -427,6 +458,13 @@ It predates the ruling.
 
 **Check.** Nothing; it is what `optional<T&>` is.
 It bears on what a consumer may assume: not exclusivity.
+
+**A stated condition of exclusivity.** Settled 16 December 2026 by the author, for the `transcode` iconv views.
+The paper's wording already required that two ranges adapted with the same output buffer not be iterated at the same time.
+Asked whether to keep that condition or give each iterator a buffer of its own, the author chose the buffer of its own, sized by a template parameter, with no allocation.
+
+Agent's reading, not confirmed: a stated condition that a mutable loan be exclusive is not ruled out, but where the borrowed buffer only sets a batch size, owning it costs less than a condition nothing can check.
+See [iconv-shared-buffer](audit.md#iconv-shared-buffer).
 
 ## shared-owner-lending
 
@@ -821,6 +859,7 @@ That a derived operation own everything it uses, which copies each element and t
 That holds for what a function given to an algorithm returns, for a fallback, and for what an observer such as `value_or` returns.
 The declaration asked of the result type is the one of [lending-declaration](#lending-declaration): for the types that exist today, `enable_borrowed_range` and `enable_borrowed_nullable`.
 A view type that declares nothing is not refused, as in Ranges.
+A pointer lends, but a pointer result is not refused: see [Pointers](#pointers-as-results) below.
 A refused call is ill-formed, with a diagnostic that says why, as `reference_or` and the deleted binding constructors are.
 
 **Why.** It is what Ranges does: `ranges::find` on an rvalue range yields an iterator only when the range is a `borrowed_range`, and the same declaration decides for the input and for the handle returned.
@@ -855,9 +894,42 @@ The [audit](audit.md#value-handle-results) found the same case on the function's
 **What settled it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
 The first.
 
+### The error side
+
+**Question.** Does the rule hold for an `expected`'s error as it does for its value?
+
+**Decided by.** The author, 13 December 2026.
+
+**Decision.** Yes.
+On an rvalue `expected` whose error is neither a reference nor a lender, `or_else` may not return `expected<T, G&>`, and `transform_error` may not return a reference or a type that lends.
+`error_or` refuses a temporary fallback as `value_or` does.
+
+**Why.** An error held by reference dangles as a value does, and `expected` already treats its two sides alike in its constructors and assignment.
+
+### Pointers as results
+
+**Question.** A pointer is a lender: does the library refuse a pointer result made from an rvalue that does not lend?
+
+**Decided by.** The author, 13 December 2026.
+
+**Decision.** No.
+A pointer counts as a lender in the model, and as a source it passes a loan on.
+As a result it is not refused by the library; it is left to convention and style.
+
+**Why, in the author's terms.** "Pointers count as lenders on the theory that pointers have all the semantics and distinguishing them is impossible.
+But are too common to ban by the library, and need to be banned by convention and style.
+I think."
+The closing "I think" is the author's; the ruling may be revisited.
+
+**Agent's reading, unconfirmed.** The rule is then asymmetric for pointers, and on purpose: both sides refuse less.
+`std::move(e).transform([](int i) { return names[i]; })` with a table of `const char*` compiles, and so does `std::move(e).transform` returning `c_str()` of the owned `string`, which dangles.
+No compiler or library check tells those apart; the second is for review and static analysis to catch.
+
 **Log.**
 2026-12-09 — The author ruled that the result type's declaration decides.
 2026-12-09 — The author ruled that a refused call is ill-formed.
+2026-12-13 — The author ruled that a pointer result is left to convention.
+2026-12-13 — The author ruled that the error side follows the same rule.
 
 ## reference-result-wrapping
 
@@ -925,7 +997,29 @@ The difference is recorded for closer examination, which the author asked for, a
 
 **Question.** May a handle be made from a temporary when it is only a parameter?
 
-**Status.** OPEN.
+**Status.** SETTLED as a choice with a cost.
+Whether the Lend model can give it a more principled footing is still open, below.
+
+**Decision.** A handle such as `optional<const T&>` or `expected<const T&, E>` is not made from a temporary, as a parameter or anywhere else.
+The refusal of [temporary-refusal](#temporary-refusal) stands and is stated as a choice: it refuses safe loans to parameters to keep the variable and the return value safe.
+The caller makes the safe use explicit by naming the temporary first.
+The refusal of [reference-result-wrapping](#reference-result-wrapping), which also refuses uses safe within the full-expression, is the same choice.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing it over a second, parameter-only type and over accepting temporaries as `string_view` does.
+
+**Why, as the agent put it and the author chose.** The author's account of 3 December says such a handle cannot lend on, cannot safely be copied or stashed, and does not carry over to async.
+The type system cannot hold a temporary to that, so refusing is the only form that keeps the guarantee.
+It follows [callable-warrant](#callable-warrant)'s reasoning on ceremony: the safe default is set once, by the type, and the caller adds ceremony only for the case that needs it.
+P2988 states the same choice: "eliminating dangling in such cases outweighs parameter cases."
+Not taken: a parameter-only type, which the language cannot keep to parameters, so it is `string_view`'s rule under another name; accepting temporaries, which gives up the lookup-return protection the wrappers were made for, and `optional` has shipped refusing.
+
+**Cost.** Code such as `f(std::string("x"))`, where `f` takes `optional<const std::string&>`, must name the string first.
+
+**Run, 12 December 2026.** A handle with deleted copy and move, constructible from a temporary, on GCC 16 and Clang 23 ([probe](probes/parameter-only-handle.cpp)): a parameter initialized from a prvalue compiles and is clean; a copy is refused; a named variable initialized from a temporary compiles and is a stack-use-after-scope when read; an aggregate member initialized from a temporary compiles.
+No class type can be made parameter-only.
+
+**Still open.** The author's hope that Lend "may give a more principled way to say so".
+A principled form would need the term of the loan, and [loan-term](#loan-term) shows no type carries it; so it would need the language, not a library.
 
 **The case.** [temporary-refusal](#temporary-refusal) refuses a lend from an owner on its way out.
 For a parameter that lend is sound, and `string_view` and `function_ref` allow it.
@@ -938,7 +1032,7 @@ That what `string_view` takes is a loan whose term is the full-expression is an 
 **Sources.** The model document, the open point "A loan to a parameter".
 The rules document, [R3][rd-r3], "It is a choice".
 
-**What would settle it.** Whether the rule is stated as a choice with a cost, or the wrappers get a second, parameter-only form.
+**What would have settled it.** Whether the rule is stated as a choice with a cost, or the wrappers get a second, parameter-only form.
 It is the same question as [loan-term](#loan-term) asked of a signature.
 
 ## giving-wrapper
@@ -962,15 +1056,34 @@ The catalogue adds no rule.
 
 **Question.** What is the lent form of a unit alternative?
 
-**Status.** OPEN.
-It depends on what happens to P0146.
+**Status.** SETTLED, 12 December 2026.
 
-**The case.** The model says the lent form of unit is unit.
-No wrapper can say that today except by `void`, and [temporary-refusal](#temporary-refusal) refuses a harmless `const monostate&`.
+**Decision.** The lent form of a unit alternative is the unit itself: the lend of `1 + A` is `1 + A&`.
+The lend of `variant<monostate, T>` is `variant<monostate, T&>`, not `variant<const monostate&, T&>`.
+`expected<void, E&>` already has this shape.
+Writing `const monostate&` as an alternative stays legal; it is not what a lend produces.
+The rule does not wait on P0146: a regular `void` would be one more unit, and the rule would hold for it.
 
-**Standing.** `proxy_not_complete` has the lent unit as a refused safe run.
+**Decided by.** Steve Downey, 12 December 2026, choosing it over lending a unit as a reference like any other alternative and over waiting for P0146.
+The author's points, in the author's terms:
 
-**Sources.** The model document, [Unit][md-unit] and the open point "A lent unit".
+- "I wish we could wait for C, but that would be waiting for Godot."
+- There is still no fundamental agreement from EWG that the library needs it.
+
+**Why, as the agent put it and the author chose.** A lent unit as a reference is a handle with an address and no information: it has a term, can dangle, and protects nothing.
+The refusal of [temporary-refusal](#temporary-refusal) is decided on the whole conversion, so a wrapper with another lent alternative is refused from an rvalue whatever its unit becomes; the over-refusal the entry first named seldom fires alone.
+What the ruling settles is the shape of the lent type, where generic code computes it, which [variant-lending](#variant-lending) needs.
+
+**Recognizing a unit.** A type counts as unit by declaration: a trait the library sets for `void`, `monostate`, `nullopt_t` and `tuple<>`, which a user's type may also set.
+It is not inferred, and the list is not closed.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing a declaration over inferring unit from an empty, copyable, equality-comparable type, and over a closed list of library types.
+
+**Why, as the agent put it and the author chose.** A wrong answer is a silent change either way: a type wrongly counted as unit loses its identity, since a copy replaces the reference; a type wrongly left out keeps a term it did not need.
+Inference is wrong for an empty type whose address matters, such as a tag compared by address, and would change the lent form of function objects such as `std::less`.
+A declaration states what the type's author means, as [lending-declaration](#lending-declaration) requires for lenders, and is set once by the type, as [callable-warrant](#callable-warrant)'s reasoning on ceremony asks.
+A closed list would leave a user's own unit type lent as a reference, for no gain.
+The trait's name is not chosen.
 
 ## variant-lending
 
@@ -983,12 +1096,24 @@ This entry is the input list for the proposal that extends `variant` to referenc
 **What is known.**
 
 - Injection is by overload resolution over `FUN`, and the deleted-twin form does not carry over: see [refusal-form](#refusal-form).
-- Whether a lend between two `variant` types is by position or by type is not settled.
+- A lend between two `variant` types is by position, settled below under **Matching alternatives**.
 - By [lending-declaration](#lending-declaration), a `variant` declares that it lends only when every alternative is lent.
   Whether an alternative is lent in a given state is known to `visit`'s callable and to no type.
+  A unit alternative counts as lent here: by [lent-unit](#lent-unit) it is its own lent form, so `variant<monostate, T&>` declares that it lends.
+  Decided by Steve Downey, 12 December 2026, confirming the agent's inference: "a unit type counts as lent, degenerate and trivial, but better to say it is than not."
 - A change of alternative while a loan is out is one of the four lends [temporary-refusal](#temporary-refusal) accepts, and no rule on types can refuse it.
   `optional` and `expected` have the same hazard in `reset`, `emplace` and assignment of an owner, so it is not new with `variant`; `variant` has more ways to reach it and a valueless state.
 - The Lean model has a union whose inactive-member read is the hazard, and no `variant`.
+
+**Matching alternatives.** Settled 12 December 2026.
+A `variant` lends by position: alternative *i* lends to alternative *i*, so `variant<A, B>` lends as `variant<A&, B&>`, and the index does not change.
+No overload resolution takes part, so [refusal-form](#refusal-form)'s question does not arise for a lend, and repeated types such as `variant<int, int>` lend.
+Injection by type, into a reordered or wider `variant`, is not a lend; it may be offered as an ordinary conversion between `variant` types, under the rules conversions follow.
+
+**Decided by.** Steve Downey, 12 December 2026, choosing position over injection by type.
+
+**Why, as the agent put it and the author chose.** A lend is a view of the same sum and not a conversion into another one; the model's `(A + B)& = A& + B&` is positional.
+By type, the index can change, repeated types are ambiguous, and each injection has to answer the refusal question with `FUN` overloads.
 
 **Sources.** The model document, [`variant`][md-variant] and the open point of the same name.
 The rules document, [Checking another type against this][rd-checking], step 7.

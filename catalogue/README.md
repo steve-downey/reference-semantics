@@ -84,7 +84,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [operation-table](rules.md#operation-table) | SETTLED | chosen |
 | [owner-conversion](rules.md#owner-conversion) | SETTLED | derived |
 | [temporary-refusal](rules.md#temporary-refusal) | SETTLED | chosen, with proved limits |
-| [refusal-form](rules.md#refusal-form) | OPEN for `variant` | chosen |
+| [refusal-form](rules.md#refusal-form) | SETTLED | chosen; for `variant`, Steve Downey, 12 December 2026 |
 | [loan-passes-on](rules.md#loan-passes-on) | SETTLED | chosen |
 | [lender-warrant](rules.md#lender-warrant) | SETTLED | warranted |
 | [lending-declaration](rules.md#lending-declaration) | SETTLED | chosen |
@@ -105,10 +105,10 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [element-handover](rules.md#element-handover) | SETTLED | chosen |
 | [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
 | [reference-result-wrapping](rules.md#reference-result-wrapping) | SETTLED | Steve Downey, 10 December 2026 |
-| [parameter-loan](rules.md#parameter-loan) | OPEN | — |
+| [parameter-loan](rules.md#parameter-loan) | SETTLED as a choice | Steve Downey, 12 December 2026 |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
-| [lent-unit](rules.md#lent-unit) | OPEN | — |
-| [variant-lending](rules.md#variant-lending) | OPEN | — |
+| [lent-unit](rules.md#lent-unit) | SETTLED | Steve Downey, 12 December 2026 |
+| [variant-lending](rules.md#variant-lending) | OPEN; settled for matching alternatives | Steve Downey, 12 December 2026, in part |
 | [reference-read-accounting](rules.md#reference-read-accounting) | OPEN | — |
 | [literal-reference-cases](rules.md#literal-reference-cases) | OPEN | proved, list not known complete |
 | [place-reuse](rules.md#place-reuse) | DEFERRED | — |
