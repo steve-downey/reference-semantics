@@ -1305,7 +1305,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, equivalent to \tcode{\exposid
 
 \pnum
 \remarks
-This operator is defined as deleted unless \tcode{is_copy_assignable_v<T>} is \tcode{true} and \tcode{is_copy_constructible_v<T>} is \tcode{true} and \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_nothrow_move_constructible_v<T> || is_nothrow_move_constructible_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<T>}, \tcode{is_trivially_copy_assignable_v<T>}, \tcode{is_trivially_destructible_v<T>}, \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+This operator is defined as deleted unless \tcode{is_copy_assignable_v<T>} is \tcode{true} and \tcode{is_copy_constructible_v<T>} is \tcode{true} and \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_nothrow_move_constructible_v<T> || is_nothrow_move_constructible_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<T>}, \tcode{is_trivially_copy_assignable_v<T>}, \tcode{is_trivially_destructible_v<T>}, \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -1334,7 +1334,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, equivalent to \tcode{\exposid
 
 \pnum
 \remarks
-The exception specification is equivalent to \tcode{is_nothrow_move_assignable_v<T> \&\& is_nothrow_move_constructible_v<T> \&\& (is_reference_v<E> || (is_nothrow_move_assignable_v<E> \&\& is_nothrow_move_constructible_v<E>))}. This operator is trivial if \tcode{is_trivially_move_constructible_v<T>}, \tcode{is_trivially_move_assignable_v<T>}, \tcode{is_trivially_destructible_v<T>}, \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+The exception specification is equivalent to \tcode{is_nothrow_move_assignable_v<T> \&\& is_nothrow_move_constructible_v<T> \&\& (is_reference_v<E> || (is_nothrow_move_assignable_v<E> \&\& is_nothrow_move_constructible_v<E>))}. This operator is trivial if \tcode{is_trivially_move_constructible_v<T>}, \tcode{is_trivially_move_assignable_v<T>}, \tcode{is_trivially_destructible_v<T>}, \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -1644,7 +1644,7 @@ template<class U = remove_cv_t<T>>
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<T>} is \tcode{true} and \tcode{is_convertible_v<U, T>} is \tcode{true}.
+\tcode{\exposid{may-return-fallback}<T, U>} is \tcode{true}, \tcode{is_copy_constructible_v<T>} is \tcode{true}, and \tcode{is_convertible_v<U, T>} is \tcode{true}.
 
 \pnum
 \returns
@@ -1660,7 +1660,7 @@ template<class U = remove_cv_t<T>>
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_move_constructible_v<T>} is \tcode{true} and \tcode{is_convertible_v<U, T>} is \tcode{true}.
+\tcode{\exposid{may-return-fallback}<T, U>} is \tcode{true}, \tcode{is_move_constructible_v<T>} is \tcode{true}, and \tcode{is_convertible_v<U, T>} is \tcode{true}.
 
 \pnum
 \returns
@@ -1752,7 +1752,7 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}.
+\tcode{U} is a specialization of \tcode{expected} and \tcode{is_same_v<typename U::error_type, E>} is \tcode{true}. \tcode{may-keep-from-rvalue<T, lends<U>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1802,7 +1802,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is \tcode{expected<T, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T, X>} for some type \tcode{X}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1852,7 +1852,7 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 
 \pnum
 \mandates
-\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), std::move(\exposid{val})));} is well-formed.
+\tcode{U} is a valid value type for \tcode{expected}. If \tcode{is_void_v<U>} is \tcode{false}, the declaration \tcode{U u(invoke(std::forward<F>(f), std::move(\exposid{val})));} is well-formed. \tcode{may-keep-from-rvalue<T, keeps-loan<U>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -1909,6 +1909,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
+\item \tcode{\exposid{may-keep-from-rvalue}<E, \exposid{keeps-loan}<G>>} is \tcode{true},
 \item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
 \item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
 \item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},
@@ -2478,7 +2479,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, no effects. Otherwise, if \tc
 
 \pnum
 \remarks
-This operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+This operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -2504,7 +2505,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, no effects. Otherwise, if \tc
 
 \pnum
 \remarks
-The exception specification is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. This operator is trivial if \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+The exception specification is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. This operator is trivial if \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -2848,7 +2849,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
+\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -2940,7 +2941,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 
 \pnum
 \mandates
-\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed.
+\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed. \tcode{may-keep-from-rvalue<E, keeps-loan<G>>} is \tcode{true}.
 
 \pnum
 \returns
@@ -3469,7 +3470,7 @@ If \tcode{rhs.has_value()} is \tcode{true}: if \tcode{has_value()} is \tcode{tru
 
 \pnum
 \remarks
-The exception specification of the move assignment operator is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. The copy assignment operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true}, and the move assignment operator unless \tcode{is_move_assignable_v<E>} is \tcode{true} and \tcode{is_move_constructible_v<E>} is \tcode{true}. Each of these operators is trivial if the corresponding constructor and assignment operator of \tcode{E} are trivial and \tcode{is_trivially_destructible_v<E>} is \tcode{true}.
+The exception specification of the move assignment operator is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. The copy assignment operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true}, and the move assignment operator unless \tcode{is_move_assignable_v<E>} is \tcode{true} and \tcode{is_move_constructible_v<E>} is \tcode{true}. Each of these operators is trivial if the corresponding constructor of \tcode{E} is trivial, the corresponding assignment operator of \tcode{E} is trivial or \tcode{E} is a reference type, and \tcode{is_trivially_destructible_v<E>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -3738,9 +3739,6 @@ template<class U = remove_cv_t<T>>
 
 \begin{itemdescr}
 \pnum
-Let \tcode{X} be \tcode{remove_cv_t<T>}.
-
-\pnum
 \constraints
 \tcode{is_object_v<T>} is \tcode{true} and \tcode{is_array_v<T>} is \tcode{false}.
 
@@ -3765,6 +3763,10 @@ template<class G = @\exposid{error-value-type}@>
 \tcode{is_copy_constructible_v<remove_cv_t<remove_reference_t<E>>>} is \tcode{true} and \tcode{is_convertible_v<G, remove_cv_t<remove_reference_t<E>>>} is \tcode{true}.
 
 \pnum
+\mandates
+\tcode{\exposid{may-return-fallback}<\exposid{error-value-type}, G>} is \tcode{true}.
+
+\pnum
 \returns
 \tcode{std::forward<G>(def)} if \tcode{has_value()} is \tcode{true}, \tcode{error()} otherwise. The result is an object, never a reference.
 \end{itemdescr}
@@ -3779,6 +3781,10 @@ template<class G = @\exposid{error-value-type}@>
 \pnum
 \constraints
 \tcode{is_move_constructible_v<remove_cv_t<remove_reference_t<E>>>} is \tcode{true} and \tcode{is_convertible_v<G, remove_cv_t<remove_reference_t<E>>>} is \tcode{true}.
+
+\pnum
+\mandates
+\tcode{\exposid{may-return-fallback}<\exposid{error-value-type}, G>} is \tcode{true}.
 
 \pnum
 \returns
@@ -3876,7 +3882,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}.
+\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -3975,6 +3981,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
+\item \tcode{\exposid{may-keep-from-rvalue}<E, \exposid{keeps-loan}<G>>} is \tcode{true},
 \item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
 \item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
 \item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},

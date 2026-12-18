@@ -587,8 +587,11 @@ TEST_CASE("transform with a callable returning an lvalue reference yields expect
         REQUIRE(&*r == &target);
     }
     SECTION("primary, const result") {
+        // On an rvalue owner the reference result is refused, even to an
+        // object outside the value, since the operation cannot tell the two
+        // apart: see expected_transform_reference_rvalue_fail.
         expected<int, int> e{1};
-        auto               r = std::move(e).transform([&](int&&) -> const std::string& { return target; });
+        auto               r = e.transform([&](int&) -> const std::string& { return target; });
         static_assert(std::is_same_v<decltype(r), expected<const std::string&, int>>);
         REQUIRE(&*r == &target);
     }
@@ -620,9 +623,12 @@ TEST_CASE("transform_error with a callable returning an lvalue reference yields 
         static_assert(std::is_same_v<decltype(r), expected<int, std::string&>>);
         REQUIRE(&r.error() == &target);
     }
-    SECTION("primary, const result from an rvalue") {
+    SECTION("primary, const result") {
+        // On an rvalue owner the reference result is refused, even to an
+        // object outside the error, since the operation cannot tell the two
+        // apart: see expected_transform_error_reference_rvalue_fail.
         expected<int, int> e{unexpect, 1};
-        auto               r = std::move(e).transform_error([&](int&&) -> const std::string& { return target; });
+        auto               r = e.transform_error([&](int&) -> const std::string& { return target; });
         static_assert(std::is_same_v<decltype(r), expected<int, const std::string&>>);
         REQUIRE(&r.error() == &target);
     }

@@ -29,6 +29,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -82,6 +83,18 @@ TEST_CASE("R1: a lent alternative is a pointer, and assignment rebinds", "[rules
     CHECK(std::is_trivially_copyable_v<expected<int, int&>>);
     CHECK(std::is_trivially_copyable_v<expected<int&, int&>>);
     CHECK(std::is_trivially_copyable_v<expected<void, int&>>);
+    // Assignment rebinds a pointer, so it is trivial whatever the referent's
+    // own assignment is: a reference to const, and a referent whose
+    // assignment is not trivial.
+    CHECK(std::is_trivially_copy_assignable_v<expected<int, int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<int, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<int&, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<void, const int&>>);
+    CHECK(std::is_trivially_copy_assignable_v<expected<const int&, int>>);
+    CHECK(std::is_trivially_copyable_v<expected<int, std::string&>>);
+    CHECK(std::is_trivially_copyable_v<expected<std::string&, std::string&>>);
+    CHECK(std::is_trivially_copyable_v<expected<void, const std::string&>>);
+    CHECK(std::is_trivially_move_assignable_v<expected<int, std::string&>>);
     CHECK(std::is_nothrow_swappable_v<expected<int&, int>>);
     CHECK(std::is_nothrow_swappable_v<expected<int, int&>>);
 
@@ -98,18 +111,6 @@ TEST_CASE("R1: a lent alternative is a pointer, and assignment rebinds", "[rules
     p = q;
     CHECK(&p.error() == &b);
     CHECK(a == 1);
-}
-
-TEST_CASE("R1, pending: a handle on a reference to const is not yet trivially assignable", "[rules][R1][pending]") {
-    // The triviality of assignment is keyed on whether E is trivially
-    // assignable, and a reference to const is not assignable at all. The
-    // assignment rebinds a pointer and could be trivial.
-    CHECK(std::is_trivially_copy_assignable_v<expected<int, int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<int, const int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<int&, const int&>>);
-    CHECK_FALSE(std::is_trivially_copy_assignable_v<expected<void, const int&>>);
-    // The value side has no such gap.
-    CHECK(std::is_trivially_copy_assignable_v<expected<const int&, int>>);
 }
 
 TEST_CASE("R2: access is shallow in const and in value category", "[rules][R2]") {
@@ -418,4 +419,53 @@ TEST_CASE("R10: an injection with a reference payload lends", "[rules][R10]") {
     // accepted, as (unexpect, std::ref(i)) is.
     CHECK(constructs<expected<int, int&>, unexpected<std::reference_wrapper<int>>>);
     CHECK(std::is_constructible_v<expected<int, int&>, unexpect_t, std::reference_wrapper<int>>);
+}
+
+TEST_CASE("value-result-lender: a result that keeps a loan is made from an lvalue or a lender",
+          "[rules][value-result-lender]") {
+    // A pointer lends, but a pointer result is left to convention: an rvalue
+    // owner may still return one, from transform or as a fallback.
+    {
+        static const char* const names[] = {"zero", "one"};
+        auto                     pick    = [](int i) { return names[i]; };
+        CHECK(std::string_view(expected<int, int>(1).transform(pick).value()) == "one");
+        const char* fallback = "fallback";
+        CHECK(std::string_view(expected<const char*, int>(unexpect, 0).value_or(fallback)) == "fallback");
+    }
+
+    struct S {
+        std::string s;
+    };
+    constexpr auto member = [](const S& x) -> const std::string& { return x.s; };
+    constexpr auto view   = [](const S& x) { return std::string_view(x.s); };
+
+    // From an lvalue owner the reference is wrapped and the view is returned.
+    expected<S, int> owner(S{"owner"});
+    auto             wrapped = owner.transform(member);
+    CHECK(std::is_same_v<decltype(wrapped), expected<const std::string&, int>>);
+    CHECK(&*wrapped == &owner->s);
+    CHECK(owner.transform(view).value() == "owner");
+
+    // An rvalue handle reads as an lvalue, so its referent may be kept.
+    S                       a{"a"};
+    expected<const S&, int> handle(a);
+    CHECK(&*std::move(handle).transform(member) == &a.s);
+
+    // An rvalue owner whose value itself lends may return what it lends.
+    std::string                     text = "text";
+    expected<std::string_view, int> lender(text);
+    CHECK(std::move(lender).transform([](std::string_view v) { return v.substr(1); }).value() == "ext");
+
+    // The error side, the same.
+    expected<int, S> error_owner(unexpect, S{"error"});
+    CHECK(&error_owner.transform_error(member).error() == &error_owner.error().s);
+
+    // A fallback that is an lvalue, itself lends, or is not of class type.
+    expected<std::string_view, int> empty(unexpect, 1);
+    std::string                     fallback = "fallback";
+    CHECK(empty.value_or(fallback) == "fallback");
+    CHECK(empty.value_or(std::string_view("view")) == "view");
+    CHECK(empty.value_or("literal") == "literal");
+    expected<const char*, int> no_pointer(unexpect, 1);
+    CHECK(no_pointer.value_or(nullptr) == nullptr);
 }

@@ -570,3 +570,51 @@ beman_add_xfail_compile_test(
     SOURCE expected_ref_return_local_owner_fail.test.cpp
     LINK_LIBRARIES beman::expected
 )
+
+# value-result-lender and reference-result-wrapping: a result that keeps a loan is not
+# made from an rvalue that does not lend.
+beman_add_xfail_compile_test(
+    expected_value_or_fallback_temporary_fail
+    SOURCE expected_value_or_fallback_temporary_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_error_or_fallback_temporary_fail
+    SOURCE expected_error_or_fallback_temporary_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_transform_reference_rvalue_fail
+    SOURCE expected_transform_reference_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_transform_view_rvalue_fail
+    SOURCE expected_transform_view_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_and_then_handle_rvalue_fail
+    SOURCE expected_and_then_handle_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_or_else_handle_rvalue_fail
+    SOURCE expected_or_else_handle_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_transform_error_reference_rvalue_fail
+    SOURCE expected_transform_error_reference_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_void_transform_error_reference_rvalue_fail
+    SOURCE expected_void_transform_error_reference_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
+beman_add_xfail_compile_test(
+    expected_ref_transform_error_reference_rvalue_fail
+    SOURCE expected_ref_transform_error_reference_rvalue_fail.test.cpp
+    LINK_LIBRARIES beman::expected
+)
