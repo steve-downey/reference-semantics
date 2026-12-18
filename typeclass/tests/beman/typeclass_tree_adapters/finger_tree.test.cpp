@@ -10,7 +10,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <memory_resource>
 #include <numeric>
@@ -627,4 +629,13 @@ TEST_CASE("FingerTreeAdapter - CapabilityWrappersFoldThroughTheirBackingTree",
               [](const std::string& chunk) { return chunk; }, concat, std::string{}, rope.backing_tree()) ==
           rope.to_string());
     CHECK(shape(rope.backing_tree()).starts_with("[folds "));
+}
+
+// The combine may return a reference into its first argument, as
+// std::ranges::max does.
+TEST_CASE("the finger tree's layer fold reads a combine that returns its argument", "[fold_map][reference]") {
+    using T = ft::FingerTree<std::string>;
+    const auto t =
+        T::from_sequence({std::string(40, 'z'), std::string(40, 'b'), std::string(40, 'a'), std::string(40, 'c')});
+    CHECK(ta::fold_map<std::string>(std::identity{}, std::ranges::max, std::string{}, t) == std::string(40, 'z'));
 }

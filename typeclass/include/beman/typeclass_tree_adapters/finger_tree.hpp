@@ -531,9 +531,12 @@ struct FingerTreeLayerFoldMap {
                 [&](const FingerDeep<Result>& d) -> Result {
                     std::optional<Result> acc;
                     const auto            step = [&](const Result& next) {
-                        if (acc)
-                            acc.emplace(combine(*acc, next));
-                        else
+                        // combine may return a reference into *acc, which
+                        // emplace would destroy before reading it.
+                        if (acc) {
+                            Result combined = combine(*acc, next);
+                            *acc            = std::move(combined);
+                        } else
                             acc.emplace(next);
                     };
                     for (const auto& position : d.left)

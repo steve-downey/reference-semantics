@@ -116,8 +116,12 @@ struct lifted_monoid {
     }
 
     auto combine(const CONTEXT &lhs, const CONTEXT &rhs) const -> CONTEXT {
+        // A copy of the element instance, not this: a deferred context, a
+        // sender for one, runs the closure after this monoid is gone.
         return d_applicative.invoke(
-            [this](const A &a, const A &b) { return d_element.combine(a, b); },
+            [element = d_element](const A &a, const A &b) {
+                return element.combine(a, b);
+            },
             lhs, rhs);
     }
 };
