@@ -76,7 +76,7 @@ In the order that needs the least from anyone.
    the `typeclass` defects, then [element-handover](catalogue/rules.md#element-handover) and [deferred-continuation](catalogue/rules.md#deferred-continuation), whose entry lists what to do before it lands;
    `transcode`'s iconv adaptor.
    Each is a branch split from its prefix, so that the library's history gets ordinary commits.
-2. **The open entries**: [parameter-loan](catalogue/rules.md#parameter-loan), [giving-wrapper](catalogue/rules.md#giving-wrapper), [lent-unit](catalogue/rules.md#lent-unit), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [borrowed-iteration](catalogue/rules.md#borrowed-iteration), and [refusal-form](catalogue/rules.md#refusal-form) for `variant`.
+2. **The open entries**: [parameter-loan](catalogue/rules.md#parameter-loan), [giving-wrapper](catalogue/rules.md#giving-wrapper), [lent-unit](catalogue/rules.md#lent-unit), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [borrowed-iteration](catalogue/rules.md#borrowed-iteration), [resource-holding](catalogue/rules.md#resource-holding), and [refusal-form](catalogue/rules.md#refusal-form) for `variant`.
    None blocks a fix; they are the theory `variant` needs.
 
 ## Unlanded work in the source repositories

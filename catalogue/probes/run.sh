@@ -94,4 +94,8 @@ optional-transform-owner c++26
 optional-transform-owner c++26 @beman-optional
 optional-transform-owner c++26 -DAND_THEN
 optional-transform-owner c++26 -DAND_THEN @beman-optional
+resource-holding c++26 -DOP=1
+resource-holding c++26 -DOP=2
+resource-holding c++26 -DOP=3
+resource-holding c++26 -DOP=4
 CASES

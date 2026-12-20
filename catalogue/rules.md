@@ -1062,6 +1062,84 @@ The Lean model names `enable_borrowed_range` as a lending declaration and has no
 By [lending-declaration](#lending-declaration), `enable_borrowed_range` is then the range type's one declaration, for the read that yields iterators.
 The first sentence is a proposal of this draft and is in no source.
 
+## resource-holding
+
+**Question.** What does an object hold when it uses a resource, a memory resource or an execution context, and what do Own, Give and Lend do to it?
+
+**Status.** OPEN.
+Raised by the author, 17 December 2026: allocators, and possibly other resource-handling types, need to be addressed more formally in the model, and the gap may need a second example, perhaps a thread or a scheduler.
+What follows is a proposal of this draft and is in no source.
+
+**The case.** In [operation-table](#operation-table) only a Lend can be refused, and a Give is a move of something the source owns.
+A `pmr::string` given out of the scope of its arena dangles, and there is no reference in the program and no lent alternative for [temporary-refusal](#temporary-refusal) to ask about.
+The string owns its characters by [owning-definition](#owning-definition), since its destructor ends them, and the storage they are in belongs to the arena.
+
+**Proposal.** An object that uses a resource holds two things, and an allocator-aware string hides the difference by holding both.
+
+- A **name** for the resource.
+  It is lent, it is copied freely, and all it needs is that the resource is still there.
+  A `polymorphic_allocator` is a name, and so is a scheduler: each is a handle with one lent alternative and no empty state, and each meets the three facts of [lender-warrant](#lender-warrant).
+- A **debt** to the resource: a block to give back, work to complete.
+  It has one holder, and is settled once, with the resource it is owed to or one equal to it.
+
+| Holds | Examples | Copy | Move | Assign |
+|---|---|---|---|---|
+| a name, no debt | `polymorphic_allocator`, a scheduler, the sender `schedule` returns | the same resource | the same resource | rebinds |
+| one name for all its debts | `pmr::string` | new debts, so a resource has to be chosen | both move | the name stays, and the debts move only between equal resources |
+| a name with each debt | `shared_ptr` from `allocate_shared`, `unique_ptr` with a stateful deleter | shared, or not available | both move | settles its own, then takes both |
+
+What follows from it:
+
+- **A Give can dangle.** A given value takes its debts and its name with it, and the term of the name is the resource's.
+- **An Own ends the loan only where a copy has debts.** A copied string owes new blocks and has to be told a resource, and by default it is not the source's.
+  A copied sender is one more name for the same run loop, and dangles as a moved one does.
+- **Whether a Give moves anything is a fact of the run.** Between resources that are not equal a move assignment copies, and between equal ones it takes the block.
+  Like [loan-term](#loan-term), that is in no type.
+- **Assignment of a name alone rebinds**, as [assignment-meaning](#assignment-meaning) says of a handle.
+  A holder with debts out may take another name only once they are settled.
+  That `polymorphic_allocator` deletes assignment is a choice made for the containers that hold one, and the `scheduler` concept requires `copyable`.
+- **Equality of names is a third kind**, beside the place and the value of [comparison-meaning](#comparison-meaning): two are equal when what is owed to one may be settled with the other.
+- **What a resource does when it ends while owed is part of its description.** A run loop refuses, by `terminate`; a monotonic arena forgives.
+
+**A thread is the control case.** A `jthread` is a debt with nothing to name, since what it is owed to is always there and is the only one of its kind, as the heap is for a `std::string`.
+What makes a thread dangle is what its function captured, which is [callable-warrant](#callable-warrant)'s question.
+
+**The type parameter.** The author, 17 December 2026: we have perhaps become more careful about including resource ownership as a type parameter.
+A type can give the resource itself, as `std::allocator` does, and then there is no name to dangle.
+It can give the kind of resource, as `polymorphic_allocator` or a run loop's scheduler does, and then it shows that there is a loan and not which resource or for how long.
+Or it can give nothing, as `task_scheduler` and a `shared_ptr`'s deleter do.
+`allocator_traits<A>::is_always_equal` separates the first from the second.
+
+**Standing.** proved, on books written by hand, in [`Resource.lean`][lean-resource]: `give_out_of_arena_is_owed`, `sender_out_of_scope_is_named`, `unequal_give_is_an_own`, `name_changes_after_debts`, `scheduler_rebinds`, `work_is_settled_first`; and of every state of the books, `rebind_without_debts` and `finish_leaves_nothing`.
+No run of the machine stands beside the entries, so the theorems say what these books do and nothing about a program.
+The books are a first cut and a proposal: [resource-books][od-resource].
+
+**Sources.** None states it.
+The audit lists polymorphic allocator lifetimes as [not covered](audit.md#not-covered).
+P2047R7, an allocator-aware `optional`, keeps the allocator beside the sum for the reason [assignment-meaning](#assignment-meaning) gives for rebinding: otherwise what an assignment does depends on whether the target is engaged.
+
+**Observed.** [`probes/resource-holding.cpp`](probes/resource-holding.cpp), on GCC 16.2.1 and Clang 23 under the sanitizers, 20 December 2026.
+A `pmr::string` given out of the scope of its arena is a heap-use-after-free, and copied out it is on the default resource and reads.
+Move-assigned between resources that are not equal it keeps its resource and does not take the block, and on one resource it takes it.
+The scheduler's half was run outside this workspace, on 17 December 2026, against `beman.execution`, which is not a subtree here: a sender moved or copied out of the scope of its `run_loop` is a use after return, and a `run_loop` destroyed with work queued calls `terminate`.
+
+**What would settle it.**
+
+- Whether the split is the right one, which the author has not ruled on.
+- Whether a name is an entry of the ledger or of books of its own, and the other points open in [resource-books][od-resource].
+- What Lend does when the owner holds a name: a handle on an allocator-aware object then depends on two terms, the object's and its resource's.
+- Whether an owning wrapper keeps its name beside the sum, as P2047 does, or inside it, as `std::optional<pmr::string>` does.
+- Whether a wrapper with a lent alternative may ever hold a name.
+  The author's account, 17 December 2026: propagation does not apply to `optional<T&>`, which is a restricted pointer as well as a range and a value type, and turning a reference type into an owner for the sake of allocator coherence would change what code means in an allocator context.
+
+**Check.** For a type that takes an allocator, a scheduler or a deleter: which of a name and a debt it holds, and what its copy, its move and its assignment do to each.
+For a conversion that makes an owner from a handle: that the new owner's resource is the default or the one it was told, and never the referent's.
+
+**Log.**
+2026-12-17 — Raised by the author.
+2026-12-18 — Entered as open, with the books in the Lean model.
+2026-12-20 — The probe added and run.
+
 ## What no source states
 
 Found while assembling the entries, and not yet entries of their own because nothing says what the rule would be.
@@ -1127,6 +1205,7 @@ Found while assembling the entries, and not yet entries of their own because not
 [od-ledger]: ../overload/docs/decisions.md#loan-ledger
 [od-loanterm]: ../overload/docs/decisions.md#loan-term
 [od-shared]: ../overload/docs/decisions.md#shared-owners
+[od-resource]: ../overload/docs/decisions.md#resource-books
 [od-special]: ../overload/docs/decisions.md#reference-special-cases
 [od-obligations]: ../overload/docs/obligations.md
 [lean-owning]: ../overload/Overload/Lending/Owning.lean
@@ -1137,5 +1216,6 @@ Found while assembling the entries, and not yet entries of their own because not
 [lean-shared]: ../overload/Overload/Lending/Shared.lean
 [lean-sum]: ../overload/Overload/Lending/Sum.lean
 [lean-everyrun]: ../overload/Overload/Lending/EveryRun.lean
+[lean-resource]: ../overload/Overload/Lending/Resource.lean
 [lean-reference]: ../overload/Overload/Object/Reference.lean
 [lean-temporaries]: ../overload/Overload/Object/Temporaries.lean
