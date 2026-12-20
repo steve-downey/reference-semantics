@@ -30,6 +30,14 @@ Clang 18 has no builtin for `reference_constructs_from_temporary`, so libstdc++ 
 GCC 16.2.1, GCC 17.0.0 of 5 December, Clang 23.1.7 and Clang 24.0.0 of 1 December, `-std=c++23`, at the same commits.
 All six cases give the outcome stated in their headers on all four compilers, and none is skipped.
 
+## Run after the fixes, 18 December 2026
+
+GCC 16 and Clang 23, `-std=c++23`, on `main` with the library fixes merged.
+`or_construct_view_of_rvalue_owner` and `transform_reference_from_rvalue_owner` are now refused, by the guards the fixes added, and their headers now expect that.
+The other four cases are unchanged.
+Clang 23 skips the four cases that need `std::reference_constructs_from_temporary_v`.
+The section below describes the libraries as they were on 8 December.
+
 ## What the runs say
 
 - `or_construct` with an explicit result type lets a handle out of an rvalue owner, where `value_or` and `or_invoke` refuse the same thing.

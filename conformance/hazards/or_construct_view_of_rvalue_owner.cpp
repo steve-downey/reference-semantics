@@ -6,7 +6,7 @@
 // or_construct with an explicit result type.
 //
 // NEEDS: std::reference_constructs_from_temporary_v
-// EXPECT: compiles
+// EXPECT: rejected
 // With -DREAD the result is read after the owner is gone, in a constant
 // expression, where a read outside an object's lifetime is diagnosed.
 // EXPECT-READ: rejected

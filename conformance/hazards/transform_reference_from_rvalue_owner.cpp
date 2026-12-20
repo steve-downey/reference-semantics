@@ -3,7 +3,7 @@
 // reference to its argument, yields a handle. Is it refused, as the
 // converting constructor from the same rvalue owner is?
 //
-// EXPECT: compiles
+// EXPECT: rejected
 // EXPECT-READ: rejected
 #include <beman/expected/expected.hpp>
 
