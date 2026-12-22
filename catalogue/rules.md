@@ -208,6 +208,18 @@ Every paper's sentence about dangling, against "a proxy that errs both ways".
 Both were run on 10 December 2026: the polyfill refuses two safe bindings and, at C++20 on Clang, lets one dangle; the constructor binds into the temporary when the conversion's lvalue and rvalue forms differ ([audit](audit.md#optional-not-to-repeat)).
 Both are the beman implementation's; libstdc++ 16 and the working draft are correct.
 
+**Log.**
+2026-12-22 — The author, on how far a refusal can be argued for in the Standard, after the reception recorded in [reference-result-wrapping](#reference-result-wrapping).
+In the author's words: "we are playing sorites.
+Always unsafe is easy.
+Usually unsafe also easy, especially with an alternate spelling on hand.
+Sometimes unsafe starts to get hard.
+Occasionally unsafe, where the code is 'obviously' wrong is a hard sell.
+We don't 'trust the programmer', but C++ is not a Safe Language."
+This is a statement about what can be proposed, not a ruling on any entry.
+**Agent's reading, unconfirmed.** It gives two measures for a refusal: how often the refused use is unsafe, and whether a safe spelling is on hand.
+Nothing in the catalogue measures the first; its examples are constructed, not counted from code in use.
+
 ## refusal-form
 
 **Question.** How is a refusal written: as a deleted overload, or as a candidate that is not there?
