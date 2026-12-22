@@ -571,50 +571,29 @@ beman_add_xfail_compile_test(
     LINK_LIBRARIES beman::expected
 )
 
-# value-result-lender and reference-result-wrapping: a result that keeps a loan is not
-# made from an rvalue that does not lend.
-beman_add_xfail_compile_test(
-    expected_value_or_fallback_temporary_fail
-    SOURCE expected_value_or_fallback_temporary_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
-    expected_error_or_fallback_temporary_fail
-    SOURCE expected_error_or_fallback_temporary_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
-    expected_transform_reference_rvalue_fail
-    SOURCE expected_transform_reference_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
+# A result that keeps a loan is not made from an rvalue that does not lend: a
+# reference result, or a result of a type that lends, from transform,
+# transform_error, and_then or or_else on an rvalue whose read side is owned,
+# and a value_or or error_or result that lends made from a temporary that does
+# not.
+foreach(
+    _refusal
+    transform_rvalue_reference_result_fail
+    transform_const_rvalue_reference_result_fail
     expected_transform_view_rvalue_fail
-    SOURCE expected_transform_view_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
-    expected_and_then_handle_rvalue_fail
-    SOURCE expected_and_then_handle_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
+    transform_error_rvalue_reference_result_owned_error_fail
+    expected_void_transform_error_rvalue_reference_result_fail
+    expected_ref_transform_error_rvalue_owned_error_fail
+    and_then_rvalue_lent_result_fail
     expected_or_else_handle_rvalue_fail
-    SOURCE expected_or_else_handle_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
+    expected_value_or_fallback_temporary_fail
+    expected_error_or_fallback_temporary_fail
+    expected_ref_value_or_temporary_alternative_fail
+    expected_ref_error_or_temporary_alternative_fail
 )
-beman_add_xfail_compile_test(
-    expected_transform_error_reference_rvalue_fail
-    SOURCE expected_transform_error_reference_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
-    expected_void_transform_error_reference_rvalue_fail
-    SOURCE expected_void_transform_error_reference_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
-beman_add_xfail_compile_test(
-    expected_ref_transform_error_reference_rvalue_fail
-    SOURCE expected_ref_transform_error_reference_rvalue_fail.test.cpp
-    LINK_LIBRARIES beman::expected
-)
+    beman_add_xfail_compile_test(
+        ${_refusal}
+        SOURCE ${_refusal}.test.cpp
+        LINK_LIBRARIES beman::expected
+    )
+endforeach()

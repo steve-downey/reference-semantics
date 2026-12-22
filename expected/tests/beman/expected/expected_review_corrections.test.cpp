@@ -576,6 +576,8 @@ TEST_CASE("copying a reference expected from a const rvalue of its own type rebi
 // when it is one: remove_cv_t does not strip it. As optional<T>::transform
 // yields an optional<U&>, a callable that returns an lvalue reference yields an
 // expected that refers to the same object. An rvalue reference is rejected.
+// On an rvalue whose side the callable reads is owned, a reference result is
+// rejected too; from an rvalue handle it is kept.
 // =============================================================================
 
 TEST_CASE("transform with a callable returning an lvalue reference yields expected<U&, E>", "[monadic][ref]") {
@@ -592,6 +594,12 @@ TEST_CASE("transform with a callable returning an lvalue reference yields expect
         // apart: see expected_transform_reference_rvalue_fail.
         expected<int, int> e{1};
         auto               r = e.transform([&](int&) -> const std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<const std::string&, int>>);
+        REQUIRE(&*r == &target);
+    }
+    SECTION("const result from an rvalue handle") {
+        expected<std::string&, int> e{target};
+        auto                        r = std::move(e).transform([](std::string& s) -> const std::string& { return s; });
         static_assert(std::is_same_v<decltype(r), expected<const std::string&, int>>);
         REQUIRE(&*r == &target);
     }
@@ -629,6 +637,12 @@ TEST_CASE("transform_error with a callable returning an lvalue reference yields 
         // apart: see expected_transform_error_reference_rvalue_fail.
         expected<int, int> e{unexpect, 1};
         auto               r = e.transform_error([&](int&) -> const std::string& { return target; });
+        static_assert(std::is_same_v<decltype(r), expected<int, const std::string&>>);
+        REQUIRE(&r.error() == &target);
+    }
+    SECTION("const result from an rvalue whose error is lent") {
+        expected<int, std::string&> e{unexpect, target};
+        auto r = std::move(e).transform_error([](std::string& s) -> const std::string& { return s; });
         static_assert(std::is_same_v<decltype(r), expected<int, const std::string&>>);
         REQUIRE(&r.error() == &target);
     }
