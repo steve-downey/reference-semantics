@@ -847,6 +847,13 @@ A shared owner is a handle onto a count (`Overload/Lending/Shared.lean`, `decisi
 `shared_owner_reach`, `destruction_decrements` and `count_owns` are owning; `Shared.keeps`, `outlivesOn`, `copyAgreesOn` and `holdsOn` are the warrant's checks on a `shared_ptr`, the only one or with a copy beside it, and `shared_ptr_warrant` their results.
 The booked runs are in `LoanTerm`, below.
 
+### A sum
+
+A sum declares only what every alternative keeps (`Overload/Lending/Sum.lean`, `decisions.md#lending-declaration`).
+`Sum.sum` is `variant<int&, int>` with the owned `int` on the heap: a tag and a pointer, and a destructor that deletes the pointee when the tag is 0, through `Op.ifZero`.
+`Sum.model` adds it to `Warrant.model` with the read `getSum`; `Alt` names the alternative, `holder` makes a sum holding one, and `keeps` and `outlivesOn` are the first fact in one state.
+`owning_follows_the_alternative` shows `owns` changing with the tag, and `mixed_sum_cannot_declare` the first fact holding in the lent state, failing in the owned one on the same trace but for the tag, and a claim for the type accepted by `Warrant.mayKeep` all the same.
+
 ### Proxy
 
 Two rules on types against a dangling read (`Overload/Lending/Proxy.lean`).
@@ -886,6 +893,18 @@ The module's docstring states the rules `derive` follows where the run does not 
 `handle_term_ends_with_last_name`, `binding_term_is_reference_lifetime` and `extended_temporary_term` are the term; `false_claim_books_a_loan` and `loaded_read_outlives_its_name` are where the claim and the books meet.
 `shared_copy_is_a_loan` books the shared owner's runs with the claim `sharedClaims` and without, and `count_updates_are_the_owners` shows where the count's updates go, with `retainedBySelf` and `retainedThrough` the copy written into the trace.
 To check a new trace, add it with its handles to `checked`.
+
+### Resources
+
+A second set of books (`Overload/Lending/Resource.lean`), for an object that uses a resource: a proposal, which imports nothing and which nothing imports (`decisions.md#resource-books`).
+A holder has a *name* for a resource, or a *debt* to it, or both.
+`Books` is the resources with their kinds, the names and the debts out; `Books.post` posts one `Entry` and `audit` posts a list and closes the books.
+`give` is the entries of a move construction.
+The entries are written by hand and no run of the machine stands beside them.
+
+`give_out_of_arena_is_owed`, `sender_out_of_scope_is_named`, `work_is_settled_first`, `unequal_give_is_an_own`, `name_changes_after_debts` and `scheduler_rebinds` are each about booked traces.
+`rebind_without_debts` and `finish_leaves_nothing` are about every state of the books.
+The table in `OverloadTest/Lending.lean` has each booked trace and why it does not balance.
 
 ## From theorems to obligations
 

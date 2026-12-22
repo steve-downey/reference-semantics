@@ -418,6 +418,8 @@ is the map.
 #audit Overload.Lending.Shared.destruction_decrements
 #audit Overload.Lending.Shared.count_owns
 #audit Overload.Lending.Shared.shared_ptr_warrant
+#audit Overload.Lending.Sum.owning_follows_the_alternative
+#audit Overload.Lending.Sum.mixed_sum_cannot_declare
 #audit Overload.Program.reference_constructs_from_temporary_cases
 #audit Overload.Lending.lent_source_tested_as_lvalue
 #audit Overload.Lending.Proxy.accepted_hazards_accepted
@@ -456,6 +458,14 @@ is the map.
 #audit Overload.Lending.Ledger.loaded_read_outlives_its_name
 #audit Overload.Lending.Ledger.shared_copy_is_a_loan
 #audit Overload.Lending.Ledger.count_updates_are_the_owners
+#audit Overload.Lending.Resource.give_out_of_arena_is_owed
+#audit Overload.Lending.Resource.sender_out_of_scope_is_named
+#audit Overload.Lending.Resource.work_is_settled_first
+#audit Overload.Lending.Resource.unequal_give_is_an_own
+#audit Overload.Lending.Resource.name_changes_after_debts
+#audit Overload.Lending.Resource.scheduler_rebinds
+#audit Overload.Lending.Resource.rebind_without_debts
+#audit Overload.Lending.Resource.finish_leaves_nothing
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant
