@@ -29,6 +29,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -224,6 +225,39 @@ TEST_CASE("R3 and R4: an owner on its way out does not lend", "[rules][R3][R4]")
     CHECK_FALSE(constructs<expected<int, const int&>, const expected<int, int>&&>);
     CHECK_FALSE(constructs<expected<void, const int&>, expected<void, int>&&>);
     CHECK_FALSE(constructs<expected<const int&, const int&>, expected<int, int>&&>);
+}
+
+TEST_CASE("R3 and R4: a monadic operation keeps a reference result where the side it reads lends", "[rules][R3][R4]") {
+    // On an rvalue whose read side is owned the same calls are ill-formed: the
+    // ..._reference_result_fail and and_then_rvalue_lent_result_fail tests.
+    std::string                 s = "a";
+    expected<std::string, int>  owner(s);
+    expected<std::string&, int> handle(s);
+    expected<int, std::string&> lent_error(unexpect, s);
+
+    auto from_lvalue = owner.transform([](std::string& v) -> std::string& { return v; });
+    CHECK(&*from_lvalue == &*owner);
+    auto from_handle = std::move(handle).transform([](std::string& v) -> std::string& { return v; });
+    CHECK(&*from_handle == &s);
+    auto from_lent_error = std::move(lent_error).transform_error([](std::string& e) -> std::string& { return e; });
+    CHECK(&from_lent_error.error() == &s);
+    auto bound =
+        expected<std::string&, int>(s).and_then([](std::string& v) { return expected<const std::string&, int>(v); });
+    CHECK(&*bound == &s);
+
+    // A callable that returns by value is not affected.
+    auto by_value = expected<std::string, int>(s).transform([](std::string&& v) { return v.size(); });
+    CHECK(*by_value == 1);
+}
+
+TEST_CASE("R3: a fallback that lends is not made from a temporary that does not", "[rules][R3]") {
+    // A temporary std::string is refused: expected_ref_error_or_temporary_alternative_fail.
+    int                              x     = 0;
+    std::string                      named = "named";
+    expected<int&, std::string_view> engaged(x);
+    CHECK(engaged.error_or(named) == "named");
+    CHECK(engaged.error_or(std::string_view("view")) == "view");
+    CHECK(engaged.error_or("literal") == "literal");
 }
 
 TEST_CASE("R5: only an owner gives", "[rules][R5]") {

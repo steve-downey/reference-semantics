@@ -570,3 +570,25 @@ beman_add_xfail_compile_test(
     SOURCE expected_ref_return_local_owner_fail.test.cpp
     LINK_LIBRARIES beman::expected
 )
+
+# An rvalue owner does not lend through a monadic operation or a fallback: a
+# reference result from transform, transform_error or and_then on an rvalue
+# whose read side is owned, and a value_or or error_or result that lends made
+# from a temporary that does not.
+foreach(
+    _refusal
+    transform_rvalue_reference_result_fail
+    transform_const_rvalue_reference_result_fail
+    transform_error_rvalue_reference_result_owned_error_fail
+    expected_void_transform_error_rvalue_reference_result_fail
+    expected_ref_transform_error_rvalue_owned_error_fail
+    and_then_rvalue_lent_result_fail
+    expected_ref_value_or_temporary_alternative_fail
+    expected_ref_error_or_temporary_alternative_fail
+)
+    beman_add_xfail_compile_test(
+        ${_refusal}
+        SOURCE ${_refusal}.test.cpp
+        LINK_LIBRARIES beman::expected
+    )
+endforeach()

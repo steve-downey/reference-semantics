@@ -12,6 +12,7 @@
     #include <functional>
     #include <initializer_list>
     #include <memory>
+    #include <ranges>
     #include <type_traits>
     #include <utility>
 #endif
@@ -129,6 +130,28 @@ class expected;
 namespace detail {
 template <class T, class E>
 struct is_expected_specialization<expected<T, E>> : std::true_type {};
+
+//! \expos
+template <class X>
+inline constexpr bool is_lent_expected_v = false;
+
+template <class T, class E>
+inline constexpr bool is_lent_expected_v<expected<T&, E>> = true;
+
+// declares_lending_v<X>: true iff X declares that it lends, so that a reference it hands out does not
+// end with it: a borrowed range, or an expected whose value is a reference.
+//! \expos
+template <class X>
+inline constexpr bool declares_lending_v =
+    std::ranges::enable_borrowed_range<std::remove_cv_t<X>> || is_lent_expected_v<std::remove_cv_t<X>>;
+
+// fallback_cannot_outlive_v<R, S>: false iff a result R that declares that it lends would be made from
+// a temporary of class type S that does not, as value_or("x"s) into a string_view would be.
+//! \expos
+template <class R, class S>
+inline constexpr bool fallback_cannot_outlive_v =
+    !declares_lending_v<R> || std::is_lvalue_reference_v<S> || !std::is_class_v<std::remove_cvref_t<S>> ||
+    declares_lending_v<std::remove_cvref_t<S>>;
 
 //! \expos
 template <class T, class W>
@@ -1943,7 +1966,9 @@ constexpr auto expected<T, E>::and_then(F&& f) & {
 //! \constraints `is_constructible_v<E, decltype(std::move(unex).error())>` is
 //! `true`.
 //! \mandates `U` is a specialization of `expected` and
-//! `is_same_v<typename U::error_type, E>` is `true`.
+//! `is_same_v<typename U::error_type, E>` is `true`, and `U` is not
+//! `expected<X&, E>` for any type `X`.
+//! \covers mandates !is-lent-expected-v<U>
 //! \effects Equivalent to: `if (has_value()) return
 //! invoke(std::forward<F>(f), std::move(val)); else return U(unexpect,
 //! std::move(unex).error());`
@@ -1952,6 +1977,9 @@ template <class F>
     requires std::is_constructible_v<E, E&&>
 constexpr auto expected<T, E>::and_then(F&& f) && {
     using U = std::remove_cvref_t<std::invoke_result_t<F, decltype(std::move(val_))>>;
+    static_assert(!detail::is_lent_expected_v<U>,
+                  "and_then on an rvalue expected that owns its value cannot return an expected that lends; "
+                  "call it on an lvalue");
     static_assert(detail::is_expected_specialization<U>::value,
                   "and_then: F must return a specialization of expected");
     static_assert(std::is_same_v<typename U::error_type, E>,
@@ -1982,6 +2010,9 @@ template <class F>
     requires std::is_constructible_v<E, const E&&>
 constexpr auto expected<T, E>::and_then(F&& f) const&& {
     using U = std::remove_cvref_t<std::invoke_result_t<F, decltype(std::move(val_))>>;
+    static_assert(!detail::is_lent_expected_v<U>,
+                  "and_then on an rvalue expected that owns its value cannot return an expected that lends; "
+                  "call it on an lvalue");
     static_assert(detail::is_expected_specialization<U>::value,
                   "and_then: F must return a specialization of expected");
     static_assert(std::is_same_v<typename U::error_type, E>,
@@ -2099,22 +2130,24 @@ constexpr auto expected<T, E>::transform(F&& f) & {
 //! Let `U` be `remove_cv_t<invoke_result_t<F, decltype(std::move(val))>>`.
 //! \constraints `is_constructible_v<E, decltype(std::move(unex).error())>` is
 //! `true`.
-//! \mandates `U` is a valid value type for `expected`. If `is_void_v<U>` is
-//! `false`, the declaration `U u(invoke(std::forward<F>(f), std::move(val)));`
-//! is well-formed.
+//! \mandates `U` is a valid value type for `expected` and is not an lvalue
+//! reference type. If `is_void_v<U>` is `false`, the declaration
+//! `U u(invoke(std::forward<F>(f), std::move(val)));` is well-formed.
+//! \covers mandates !is_lvalue_reference_v<U>
 //! \effects If `has_value()` is `false`, returns `expected<U, E>(unexpect,
 //! std::move(unex).error())`. Otherwise, if `is_void_v<U>` is `false`, returns
 //! an `expected<U, E>` object whose `has_val` member is `true` and `val`
 //! member is direct-non-list-initialized with `invoke(std::forward<F>(f),
-//! std::move(val))`; if `U` is an lvalue reference type, `val` instead points
-//! to the object to which the result of that invocation refers. Otherwise,
-//! evaluates `invoke(std::forward<F>(f), std::move(val))` and then returns
-//! `expected<U, E>()`.
+//! std::move(val))`. Otherwise, evaluates `invoke(std::forward<F>(f),
+//! std::move(val))` and then returns `expected<U, E>()`.
 template <class T, class E>
 template <class F>
     requires std::is_constructible_v<E, E&&>
 constexpr auto expected<T, E>::transform(F&& f) && {
     using U = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(val_))>>;
+    static_assert(!std::is_lvalue_reference_v<U>,
+                  "transform on an rvalue expected that owns its value cannot return a reference; call it on "
+                  "an lvalue, or return by value");
     if constexpr (!std::is_void_v<U>) {
         static_assert(!std::is_array_v<U>, "transform: U must not be an array type");
         static_assert(!std::is_same_v<std::remove_cv_t<U>, std::in_place_t>, "transform: U must not be in_place_t");
@@ -2167,6 +2200,9 @@ template <class F>
     requires std::is_constructible_v<E, const E&&>
 constexpr auto expected<T, E>::transform(F&& f) const&& {
     using U = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(val_))>>;
+    static_assert(!std::is_lvalue_reference_v<U>,
+                  "transform on an rvalue expected that owns its value cannot return a reference; call it on "
+                  "an lvalue, or return by value");
     if constexpr (!std::is_void_v<U>) {
         static_assert(!std::is_array_v<U>, "transform: U must not be an array type");
         static_assert(!std::is_same_v<std::remove_cv_t<U>, std::in_place_t>, "transform: U must not be in_place_t");
@@ -2219,6 +2255,9 @@ template <class F>
     requires std::is_constructible_v<T, T&&>
 constexpr auto expected<T, E>::transform_error(F&& f) && {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");
@@ -2253,6 +2292,9 @@ template <class F>
     requires std::is_constructible_v<T, const T&&>
 constexpr auto expected<T, E>::transform_error(F&& f) const&& {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");
@@ -3670,7 +3712,9 @@ constexpr auto expected<void, E>::transform_error(F&& f) & {
 //! \group void-monadic-transform-error-rval
 //! \mandates `G` is a valid template argument for `unexpected` and the
 //! declaration `G g(invoke(std::forward<F>(f), std::move(unex).error()));` is
-//! well-formed.
+//! well-formed. If `E` is not a reference type, `G` is not an lvalue reference
+//! type.
+//! \covers mandates is_reference_v<E> || !is_lvalue_reference_v<G>
 //! \returns If `has_value()` is `true`, `expected<T, G>()`; otherwise, an
 //! `expected<T, G>` object whose `has_val` member is `false` and `unex`
 //! member is direct-non-list-initialized with `invoke(std::forward<F>(f),
@@ -3679,6 +3723,9 @@ template <class E>
 template <class F>
 constexpr auto expected<void, E>::transform_error(F&& f) && {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");
@@ -3711,6 +3758,9 @@ template <class E>
 template <class F>
 constexpr auto expected<void, E>::transform_error(F&& f) const&& {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");
@@ -4916,8 +4966,8 @@ constexpr E&& expected<T&, E>::error() && noexcept {
     return std::move(unex_).error();
 }
 
-//! \mandates `is_convertible_v<T&, X>` and `is_convertible_v<U, X>` are
-//! `true`.
+//! \mandates `is_convertible_v<T&, X>`, `is_convertible_v<U, X>`, and
+//! \tcode{\exposid{fallback-cannot-outlive-v}<X, U>} are `true`.
 //! \returns `has_value() ? static_cast<X>(*val) :
 //! static_cast<X>(std::forward<U>(def))`. The result is an object, never a
 //! reference.
@@ -4926,6 +4976,9 @@ template <class U>
     requires(std::is_object_v<T> && !std::is_array_v<T>)
 constexpr std::remove_cv_t<T> expected<T&, E>::value_or(U&& def) const {
     using X = std::remove_cv_t<T>;
+    static_assert(detail::fallback_cannot_outlive_v<X, U>,
+                  "value_or's result type lends, and the alternative is a temporary that does not; name the "
+                  "alternative");
     static_assert(std::is_convertible_v<T&, X>, "value_or requires T& convertible to remove_cv_t<T>");
     static_assert(std::is_convertible_v<U, X>, "value_or requires is_convertible_v<U, remove_cv_t<T>>");
     if (has_val_)
@@ -4940,6 +4993,9 @@ template <class G>
     requires(std::is_copy_constructible_v<std::remove_cv_t<std::remove_reference_t<E>>> &&
              std::is_convertible_v<G, std::remove_cv_t<std::remove_reference_t<E>>>)
 constexpr typename expected<T&, E>::error_value_type expected<T&, E>::error_or(G&& def) const& {
+    static_assert(detail::fallback_cannot_outlive_v<error_value_type, G>,
+                  "error_or's result type lends, and the alternative is a temporary that does not; name the "
+                  "alternative");
     if (!has_val_)
         return unex_.error();
     return static_cast<error_value_type>(std::forward<G>(def));
@@ -4953,6 +5009,9 @@ template <class G>
     requires(std::is_move_constructible_v<std::remove_cv_t<std::remove_reference_t<E>>> &&
              std::is_convertible_v<G, std::remove_cv_t<std::remove_reference_t<E>>>)
 constexpr typename expected<T&, E>::error_value_type expected<T&, E>::error_or(G&& def) && {
+    static_assert(detail::fallback_cannot_outlive_v<error_value_type, G>,
+                  "error_or's result type lends, and the alternative is a temporary that does not; name the "
+                  "alternative");
     if (!has_val_)
         return std::move(unex_).error();
     return static_cast<error_value_type>(std::forward<G>(def));
@@ -5252,6 +5311,9 @@ template <class T, class E>
 template <class F>
 constexpr auto expected<T&, E>::transform_error(F&& f) && {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");
@@ -5284,6 +5346,9 @@ template <class T, class E>
 template <class F>
 constexpr auto expected<T&, E>::transform_error(F&& f) const&& {
     using G = std::remove_cv_t<std::invoke_result_t<F, decltype(std::move(unex_).error())>>;
+    static_assert(std::is_reference_v<E> || !std::is_lvalue_reference_v<G>,
+                  "transform_error on an rvalue expected that owns its error cannot return a reference; call it "
+                  "on an lvalue, or return by value");
     static_assert(std::is_object_v<std::remove_reference_t<G>> && !std::is_rvalue_reference_v<G>,
                   "transform_error: G must be an object type or an lvalue reference to one");
     static_assert(!std::is_array_v<std::remove_reference_t<G>>, "transform_error: G must not be an array type");

@@ -971,6 +971,25 @@ The workflow, the availability test in the makefile, and the pin are revisited t
   Two defects found, each with a scratch reproduction, not yet filed: a qualified exposition-only name, `typename expected<T, E>::error_value_type`, in a derived *Constraints* is shown as source, worked around with an authored `\constraints` on the primary's two `error_or`; and code is wrapped by its width before a specifier macro is removed, so `operator=(const bad_expected_access&) noexcept;` breaks at 80 columns rendered.
 - 2026-11-30: both filed, as [specgen#487](https://github.com/steve-downey/specgen/issues/487) and [specgen#488](https://github.com/steve-downey/specgen/issues/488).
 
+### paper-wording-lag
+
+**Question.** Must the paper's hand-marked wording, `papers/expected-new.tex`, follow a header change in the same pull request, until [generated-diff](#generated-diff) retires it?
+**Status.** OPEN
+**Recommendation.** Yes, as it did through `74d896d`; where it does not, the lag is logged here, by member, and closed before the next paper is published.
+**Why.** The PDF prints `expected-new.tex` and nothing generated, so a change made only in the headers and `papers/wording/` is in the code and missing from what the paper proposes.
+`make wording-check` compares the headers with `papers/wording/` and never reads `expected-new.tex`, and the token measure of [gap-yardstick](#gap-yardstick) is too coarse to show a single missing *Mandates*.
+**Decided by.** Steve Downey, 2026-12-12, for the lag below: land it behind and fix it soon.
+**Log.**
+- 2026-12-12: opened.
+  On `main` the two agree as of `74d896d`, the last commit to touch the headers.
+  The rvalue-owner results ([#39](https://github.com/steve-downey/expected/pull/39)) land with the headers, the generated wording and the paper's prose changed, and `expected-new.tex` not.
+  What the paper's wording is missing:
+  - `[expected.object.monadic]`: *Mandates* of `and_then` on an rvalue, that `U` is not `expected<X&, E>`; of `transform` on an rvalue, that `U` is not an lvalue reference type, and the *Effects* clause that bound a reference result removed; of `transform_error` on an rvalue, `is_reference_v<E> || !is_lvalue_reference_v<G>`.
+  - `[expected.void.monadic]`: *Mandates* of `transform_error` on an rvalue, that `G` is not an lvalue reference type when `E` is not a reference.
+  - `[expected.ref]`: `fallback-cannot-outlive-v` in the *Mandates* of `value_or`, a new *Mandates* paragraph on both `error_or`, and `transform_error` on an rvalue as in `[expected.object.monadic]`.
+  - The exposition-only `fallback-cannot-outlive-v` itself.
+    The generated wording names it in three *Mandates* and declares it nowhere either: in the header it is `detail::fallback_cannot_outlive_v`, with `detail::declares_lending_v`, in plain `//` comments that no docblock carries.
+
 ## Requests to specgen
 
 Filed 2026-11-16, each with a scratch-header reproduction.

@@ -7,4 +7,5 @@
 disabled_rules:
     # None
 ignored_paths:
-    # None
+    # Agent instructions, not documentation or a paper.
+    - CLAUDE.md
