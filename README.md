@@ -3,6 +3,7 @@
 A temporary workspace.
 It holds one pinned snapshot of the libraries that carry rebindable reference semantics, beside the Lean model that states what those semantics are, so that they can be reviewed against one set of rules and changed together.
 When the review is done, each library's changes are pushed back to its own repository and this one is archived.
+The first push back was on 22 December 2026, as a checkpoint; the review goes on.
 The proposals proceed from their own repositories.
 
 ## What is here
@@ -10,17 +11,21 @@ The proposals proceed from their own repositories.
 Each library is a squashed `git subtree`.
 The commit that imported it records the upstream commit in a `git-subtree-split` trailer.
 
-| Prefix | Upstream | Imported at |
-|---|---|---|
-| `overload/` | steve-downey/overload, `term-of-a-loan` | `986a22e` |
-| `expected/` | steve-downey/expected, `term-of-a-loan-results` | `2cd3c8b` |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` |
-| `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` |
-| `optional/` | bemanproject/optional, `main` | `a3cfc75` |
-| `transcode/` | steve-downey/transcode, `main` | `cf32117` |
+| Prefix | Upstream | Imported at | Now at |
+|---|---|---|---|
+| `overload/` | steve-downey/overload, `main` | `986a22e`, on `term-of-a-loan` | `da85c06` |
+| `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `bbd5a8e` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `1bd63de`, and `main` at `ebcdb0a` |
+| `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` | `ed9937f` |
+| `optional/` | bemanproject/optional, `main` | `a3cfc75` | `1023211` |
+| `transcode/` | steve-downey/transcode, `main` | `cf32117` | `d9a29be` |
 
 Three of the six were imported from branches that had not landed on `main`.
-Each was zero commits behind its `main`, so landing it by merge commit leaves the tree as imported.
+Two have landed since, by merge commit, and their prefixes now track `main`.
+`typeclass/` still tracks its branch, which is two commits of documentation past `main`.
+
+"Now at" is as of 22 December 2026, when the review's changes were pushed back to each library and pulled in again; [`handoff.md`](handoff.md) has the state and [`resync.md`](resync.md) the record.
+For each prefix the workspace's tree is the tree of that commit; for `typeclass/` it is the tree of the branch with `main` merged in.
 
 `overload/` is the model: own, lend, give, checked in Lean.
 `expected/docs/own-lend-give.md` is the model document it checks.
@@ -43,6 +48,7 @@ What the review finds against it is recorded as a thing not to repeat, or as a l
 - `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are vendored copies of libraries that are also at the top level.
   They stay in place so their prefixes push back unchanged.
   The workspace build points both at the top-level copies, and a difference between a nested copy and the top-level one is a finding.
+  Each library pulls its copies from the Beman repositories with its own script, so a nested copy changes only when the change has reached Beman.
 
 ## Moving things in and out
 
@@ -75,3 +81,4 @@ If a workflow is added here it is one job, started by hand or by a change under 
 3. **Conformance suite**, in `conformance/`: the catalogue's checkable rules as one set of tests instantiated for each wrapper.
 4. **Model extensions**, in `overload/`, for the rows the model cannot yet judge.
 5. **Push back**, per library, and the vendored copies pulled again from what landed.
+   Done for the libraries on 22 December 2026; the vendored copies wait on Beman.

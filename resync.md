@@ -146,7 +146,8 @@ The round trip.
 For the four fixes both sides made, take upstream's, which have been through CI on every compiler, and keep any workspace test that upstream lacks.
 Then `9e41e8c` on top.
 Run `make wording` and `make wording-verify` after the merge, since `error_set.hpp` is an input.
-`rebinding-reference-pattern` is already on upstream's `main` as a base, so the split lands on `main`.
+The workspace tracks `rebinding-reference-pattern`, which is two commits of documentation past `main`, so the split does not land on `main` as it is.
+The review branch is the split's commits cherry-picked onto `main`, and the pull back is of the branch once it holds the new `main`.
 
 ### expected-reconcile
 
@@ -170,6 +171,13 @@ In `typeclass` and in `free_value_or`, pull the vendored `expected` and `optiona
 Each is a pull request in its own repository, then a pull here.
 
 **Done when.** No nested copy differs from the top-level one.
+
+**Not done, 22 December 2026.**
+The stage rests on a premise that is wrong.
+The nested copies are pulled by each library's own script (`typeclass/scripts/vendor.sh`, `free_value_or/scripts/vendor-pull.sh`) from `bemanproject/optional` and `bemanproject/expected`, not from the top-level copies' upstreams.
+`steve-downey/expected`'s `main` is 96 commits ahead of `bemanproject/expected`'s and two behind, so the review cannot reach a vendored `expected` until that goes to Beman, which is the author's to decide.
+`free_value_or` also carries patches on its vendored `optional`, so its copy was never going to equal the top-level one; a trial pull of it conflicts in two places over the spacing of a `requires` clause, and moves a `vendor-base` tag that is published.
+What a pull of `optional` alone would bring is workflow files in `typeclass` and eight lines in `free_value_or`, none of it from the review, so it was left for the same decision.
 
 ### library-mirrors
 
@@ -262,3 +270,52 @@ It has been 14 commits ahead since 6 December, with no pull request open.
 **Decision.** A checkpoint.
 **Decided by.** The author, taking the recommendation.
 **Why.** Five catalogue entries have the status OPEN, and the round trip leaves the workspace able to do it again.
+
+## Log
+
+What was done, by stage.
+All of it on 21 and 22 December 2026.
+
+- [mirror-workspace](#mirror-workspace): `main` pushed to GitHub, `mimir` and `ceridwen` at `39b7351`, and after every stage since.
+- [pin-import-bases](#pin-import-bases): `d6e563e` is reachable from `archive/cited-commits` in `steve-downey/typeclass`.
+- [unlanded-branches](#unlanded-branches): `variant-theory`, `claude/determined-lovelace-bjik3f` and `resource-holding` merged to `main`.
+  `lwg-optional-rvalue-reference-result` stays a branch.
+- **The lint workflows.**
+  Not a stage of the plan: the shared Beman lint workflow failed at startup on every pull request.
+  Each library moved to infra-workflows 1.7.6 with lint triggered by `pull_request`, by its own pull request to `main`: `typeclass` directly, `transcode` 196, `expected` 42, `free_value_or` 21 and `overload` 45.
+- [transcode-push-back](#transcode-push-back): pull request 195, merged as `d9a29be`.
+  The pull back changed nothing.
+- [overload-push-back](#overload-push-back): pull request 44 landed `term-of-a-loan` on `main` as `da85c06`, with one more commit so that `make lint` passes ShellCheck.
+  The workspace now tracks `overload`'s `main`, and `term-of-a-loan` is deleted.
+- [free-value-or-reconcile](#free-value-or-reconcile): the pilot.
+  The split after a conflicted pull was a descendant of the library's `main` with the workspace's prefix as its tree, so the fallback was not needed.
+  The header is the workspace's; upstream's five refusal tests were kept and expect the workspace's diagnostics; four workspace tests that duplicated them were removed; the paper was brought to the one lending rule.
+  Pull request 22, merged as `ed9937f`.
+  The pull back changed nothing.
+- [optional-refresh](#optional-refresh): pulled to `1023211`.
+- [expected-reconcile](#expected-reconcile): the header and the generated wording are the workspace's, byte for byte, so the table of 21 December stands and was not rerun.
+  Upstream's eight refusal tests were kept and expect the workspace's diagnostics; five workspace tests that duplicated them were removed; R3's text and the paper name `or_else`, results of a type that lends, and the pointer exception.
+  The four open cases were entered in the catalogue.
+  Pull request 43, merged as `bbd5a8e`.
+  The pull back changed nothing.
+- [typeclass-reconcile](#typeclass-reconcile): the four fixes both sides made are upstream's text, and the workspace adds `9e41e8c` and its tests.
+  The review branch was the split's commits cherry-picked onto `main`.
+  Its first CI run failed on MSVC, Apple Clang and vcpkg, where the library has no `std::optional<T&>`; the tests are now guarded, and three refusal tests build only where the library declares that type a borrowed range.
+  Pull request 67, merged as `ebcdb0a`.
+  The workspace's prefix is the tree of `rebinding-reference-pattern` with that `main` merged in, checked in a scratch clone.
+  The branch itself was not touched, so the pull back has not been made.
+- [vendored-copies](#vendored-copies): not done; the stage says why.
+- [library-mirrors](#library-mirrors): `main` is one commit on every remote each library has.
+  `free_value_or`, `expected` and `typeclass` are on GitHub, `mimir` and `ceridwen`; `transcode` on GitHub and `ceridwen`; `overload` on GitHub only.
+  On `typeclass`'s mirrors the five branches deleted on GitHub were deleted, after checking that every patch on them is in `main`, and `rebinding-reference-pattern` was moved to GitHub's commit; `reintegrate` was left alone.
+- [records](#records): `handoff.md` rewritten, the README's table brought up to date, and this file kept as the log.
+
+### Against "When it is done"
+
+- Each prefix's tree is its upstream's, with the one exception of `typeclass/` given above.
+- `conformance/run.sh` does not pass, and did not before: 246 of 254 hold with each compiler, and the eight that fail are the `beman-optional` and `std-optional` rows of [value-result-lender](catalogue/rules.md#value-result-lender) and [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping), which record what `optional` does and is not to change.
+  The result is the same test for test as before the resync.
+  `catalogue/probes/run.sh` gives the same lines as before, and the new probes' lines.
+- `main` is one commit on all three workspace remotes.
+- The branch that is not `main` and not merged is `lwg-optional-rvalue-reference-result`, named in the handoff.
+  Seven merged branches are still present; the handoff lists them.
