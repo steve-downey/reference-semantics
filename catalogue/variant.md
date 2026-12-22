@@ -17,11 +17,11 @@ Where this file and that section differ, the difference is named in the question
 | [same-alternative-assignment](#same-alternative-assignment) | SETTLED by a rule; the wording is not drafted |
 | [injection-refusal](#injection-refusal) | OPEN in part |
 | [lvalue-injection](#lvalue-injection) | OPEN |
-| [variant-conversion](#variant-conversion) | OPEN, with a proposal |
+| [variant-conversion](#variant-conversion) | SETTLED: by position |
 | [valueless-state](#valueless-state) | follows from a RECORDED rule |
 | [alternative-change-under-loan](#alternative-change-under-loan) | OPEN; no rule on types can settle it |
 | [visit-result](#visit-result) | OPEN |
-| [unit-alternative](#unit-alternative) | OPEN, waiting on [lent-unit](rules.md#lent-unit) |
+| [unit-alternative](#unit-alternative) | SETTLED by [lent-unit](rules.md#lent-unit) |
 | [product-alternative](#product-alternative) | SETTLED: nothing to specify |
 
 ## variant-declaration
@@ -118,8 +118,11 @@ The catalogue recommends that the ambiguity stand.
 
 **Question.** Is the lend from an lvalue `variant<A, B>` to `variant<A&, B&>` by position or by type?
 
-**Status.** OPEN.
-The catalogue proposes position.
+**Status.** SETTLED, 12 December 2026: by position.
+The ruling is in [variant-lending](rules.md#variant-lending), under "Matching alternatives".
+Injection by type, into a reordered or wider `variant`, is not a lend.
+
+**Decided by.** Steve Downey, 12 December 2026.
 
 **The case.** `variant` has no constructor from another `variant` today.
 The lend would be its first.
@@ -181,7 +184,10 @@ Reference alternatives do not make it worse: on a lent alternative the visitor's
 
 **Question.** What is the lent form of `monostate`?
 
-**Status.** OPEN, waiting on [lent-unit](rules.md#lent-unit).
+**Status.** SETTLED, 12 December 2026, by [lent-unit](rules.md#lent-unit): the lent form of `monostate` is `monostate`, and a unit alternative counts as lent.
+So `variant<monostate, A&>` declares that it lends, as [variant-lending](rules.md#variant-lending) records.
+
+**Decided by.** Steve Downey, 12 December 2026.
 
 **The case.** By [variant-conversion](#variant-conversion), `variant<monostate, A>` lends as `variant<?, A&>`.
 The model says the lent form of unit is unit, so `?` is `monostate`, held by value.
@@ -205,6 +211,8 @@ The `variant` is not a handle on that alternative; the `tuple` is.
 
 - 2026-12-11. Written from [variant-lending](rules.md#variant-lending), the model document's [`variant`][md-variant] section and `steve-downey/expected` pull request 31.
   Probes `variant-same-alternative` and `visit-reference` added; pull request 31's probe run on four compilers.
+- 2026-12-21. Landed on `main`.
+  [variant-conversion](#variant-conversion) and [unit-alternative](#unit-alternative) graduated to the rulings of 12 December, which were made after this file was written and recorded in [`rules.md`](rules.md).
 
 [md-variant]: ../expected/docs/own-lend-give.md#variant
 [md-sums]: ../expected/docs/own-lend-give.md#sums-and-products
