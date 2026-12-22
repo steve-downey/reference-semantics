@@ -79,6 +79,12 @@ expected-cases c++26 -DCASE=7
 expected-cases c++26 -DCASE=8
 expected-cases c++26 -DCASE=9
 expected-triviality c++26
+result-side-loans c++26 -DCASE=1
+result-side-loans c++26 -DCASE=2
+result-side-loans c++26 -DCASE=3
+result-side-loans c++26 -DCASE=4
+result-side-loans c++26 -DCASE=5
+result-side-loans c++26 -DCASE=6
 iconv-name c++26
 variant-same-alternative c++26
 visit-reference c++26

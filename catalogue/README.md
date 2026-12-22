@@ -114,3 +114,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [place-reuse](rules.md#place-reuse) | DEFERRED | — |
 | [borrowed-iteration](rules.md#borrowed-iteration) | OPEN | unstated |
 | [resource-holding](rules.md#resource-holding) | OPEN | proposed; proved on hand-written books |
+| [fixed-result-side](rules.md#fixed-result-side) | OPEN | — |
+| [wrapped-lender-result](rules.md#wrapped-lender-result) | OPEN | — |
+| [owned-lender-reference](rules.md#owned-lender-reference) | OPEN | — |
+| [reference-product-element](rules.md#reference-product-element) | OPEN | — |

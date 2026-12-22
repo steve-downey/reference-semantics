@@ -1267,6 +1267,103 @@ For a conversion that makes an owner from a handle: that the new owner's resourc
 2026-12-18 — Entered as open, with the books in the Lean model.
 2026-12-20 — The probe added and run.
 
+## fixed-result-side
+
+**Question.** When an operation fixes one side of its result as a reference, may the callback point that side into the side the rvalue owns?
+
+**Status.** OPEN.
+Raised 21 December 2026, and by [expected-open-cases](../resync.md#expected-open-cases) left open while `expected` was reconciled with its `main`.
+
+**The case.** `or_else` must return an `expected` with the same value type, and `and_then` one with the same error type.
+When that type is a reference, the callback's result has a reference side whatever it does.
+On an rvalue `expected<const S&, S>`, `or_else` hands the callback the owned error, and the callback returns `expected<const S&, int>` referring to it.
+On an rvalue `expected<S, const S&>`, `and_then` does the same with the owned value and the error side.
+Both are a stack-use-after-scope under AddressSanitizer, on GCC 16 and Clang 23, 22 December 2026.
+Probe: `result-side-loans`, cases 1 and 2.
+
+**What is there today.** Accepted, by the library's `main` and by the workspace.
+[value-result-lender](#value-result-lender) tests the side the callback may change: `lends-error` for `or_else`, `lends` for `and_then`.
+The fixed side is not tested, because every call has it.
+
+**Why it is not simply refused.** Refusing a result that lends on either side would refuse every `or_else` on an rvalue `expected<T&, E>` with an owned error, the one that returns a reference to a global included.
+The types cannot tell the two calls apart.
+
+**Recommendation, the agent's, unconfirmed.** Accept it, and document it as the caller's to keep, as [reference-result-wrapping](#reference-result-wrapping) records the opposite cost: there a safe call is refused, here an unsafe one is kept.
+
+**Log.**
+2026-12-21 — Found while checking a reader's note on `or_else`, with a table of the four monadic operations against eight input shapes.
+2026-12-22 — Entered as open, with the probe.
+
+## wrapped-lender-result
+
+**Question.** Does a lender inside the `expected` a callback returns make that result one that lends?
+
+**Status.** OPEN.
+
+**The case.** `and_then` and `or_else` return what the callback returns, an `expected`.
+By [value-result-lender](#value-result-lender) that result is refused from an rvalue owner when it is `expected<U&, E>`, or `expected<T, G&>` on the error side.
+An `expected<string_view, int>` or `expected<int, string_view>` holds a loan as well, and is not refused.
+`or_else` on an rvalue `expected<int, S>` returning `expected<int, string_view>` into the error, and `and_then` on an rvalue `expected<S, int>` returning `expected<string_view, int>` into the value, are each a heap-use-after-free on GCC 16 and Clang 23, 22 December 2026.
+Probe: `result-side-loans`, cases 3 and 4.
+
+**What is there today.** Accepted by both copies.
+`transform` and `transform_error` refuse the same view when it is returned bare, so the member operations disagree with each other.
+The input side already looks through the wrapper: an rvalue `expected<string_view, int>` counts as an owner of a lender.
+`steve-downey/expected` issue 41 holds the same question for `and_then`.
+
+**Recommendation, the agent's, unconfirmed.** Refuse it: a result `expected<V, G>` lends when `V` does, and lends on its error side when `G` does, so that the result side looks through the wrapper as the input side does.
+
+**Log.**
+2026-12-21 — Found with the same table.
+2026-12-22 — Entered as open, with the probe.
+
+## owned-lender-reference
+
+**Question.** From an rvalue that owns a lender, is a reference result kept?
+
+**Status.** OPEN.
+
+**The case.** An rvalue `expected<string_view, int>` owns a `string_view` and does not own what it views.
+[value-result-lender](#value-result-lender) lets a result that keeps a loan through, because the element lends.
+That is right for a `string_view` returned by value, which views the characters.
+It is wrong for a `const string_view&` returned to the callback's own argument, which refers to the view object inside the temporary `expected`.
+It is a stack-use-after-scope on GCC 16 and Clang 23, 22 December 2026.
+Probe: `result-side-loans`, case 5.
+
+**What is there today.** The workspace accepts it.
+The library's `main` refused it until the reconcile, since it refused every reference result from an rvalue that is not `expected<T&, E>`.
+So the reconcile, by [conflict-authority](../resync.md#conflict-authority), let a dangling call through that `main` had stopped.
+
+**Recommendation, the agent's, unconfirmed.** A reference result is kept only from an element that is a reference; from an owned lender a value result that lends is kept and a reference result is refused.
+In the header that is one more term in `may-keep-from-rvalue`: whether the result is a reference.
+
+**Log.**
+2026-12-21 — Found with the same table, where the cell had first been marked safe.
+2026-12-22 — Entered as open, with the probe.
+
+## reference-product-element
+
+**Question.** Is a product of references an element that lends?
+
+**Status.** OPEN.
+[alternative-kinds](#alternative-kinds) puts a product such as `tuple<T&...>` outside the catalogue.
+
+**The case.** A reader of the pattern took "a product of references is a reference to a product" to mean that an rvalue wrapper over `tuple<S&>` is a handle, so a callback handed `S&` out of it may return a reference.
+Nothing dangles in that call: the `S` is not the wrapper's.
+`transform` on an rvalue `expected<tuple<S&>, int>` returning `S&` is ill-formed today, since `tuple` declares nothing.
+Probe: `result-side-loans`, case 6.
+
+**What a rule would need.** Every element a reference, since one owned element is enough to dangle.
+The callback handed the elements and not the product: handed the product, it can return a reference to the tuple object, which is the wrapper's and expires, the hole of [owned-lender-reference](#owned-lender-reference).
+And the same type counting as a lender when it is the result, by [lending-declaration](#lending-declaration), where a type declares once.
+
+**Recommendation.** None.
+It is the author's to rule on, and no library here holds a product.
+
+**Log.**
+2026-12-21 — Asked in a reader's note.
+2026-12-22 — Entered as open, with the probe.
+
 ## What no source states
 
 Found while assembling the entries, and not yet entries of their own because nothing says what the rule would be.
