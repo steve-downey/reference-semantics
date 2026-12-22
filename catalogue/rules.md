@@ -410,6 +410,14 @@ Two points were added in discussion and accepted.
 And the model document's "per alternative" is kept for the facts and dropped for the declaration.
 2026-12-10 — Point 2 proved for a two-alternative sum in the Lean model, and the ruling recorded in its decision log.
 2026-12-13 — The author ruled the declaration stays in `free_value_or`'s adapters for now, to be merged beside the types in the Standard.
+2026-12-22 — Observed, not ruled on: the three libraries do not read the same declaration for `std::optional<T&>`.
+`free_value_or` declares it itself, by `enable_borrowed_nullable`.
+`expected` and `typeclass` read only `ranges::enable_borrowed_range`, which the standard library sets for `optional<T&>` only where it has given `optional` range support.
+libstdc++ 16 has both.
+The libc++ that clang 23 uses here (`_LIBCPP_VERSION` 240000) has `optional<T&>` and not the range support, so there `transform` and `fmap` from an rvalue owner return a handle into the destroyed element and are not refused.
+The probe `handle-declared-lender` shows it: stack-use-after-scope for `expected` and `typeclass` with libc++, ill-formed everywhere for `free_value_or`.
+`typeclass` builds its three handle refusal tests only where the library makes that declaration, so its test suite does not cover the gap.
+**Agent's recommendation, unconfirmed.** Until the declaration sits beside the types, each library that refuses on it declares `optional<T&>` for itself, as `free_value_or` does.
 
 ## lending-default
 
@@ -930,6 +938,7 @@ No compiler or library check tells those apart; the second is for review and sta
 2026-12-09 — The author ruled that a refused call is ill-formed.
 2026-12-13 — The author ruled that a pointer result is left to convention.
 2026-12-13 — The author ruled that the error side follows the same rule.
+2026-12-22 — A result of `std::optional<T&>` is not refused by `expected` or `typeclass` under a standard library that does not declare it a borrowed range; see the log of [lending-declaration](#lending-declaration).
 
 ## reference-result-wrapping
 

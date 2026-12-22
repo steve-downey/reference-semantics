@@ -10,13 +10,22 @@ for d in beman/transpose beman/free_value_or beman/expected beman/transcode; do 
 echo "#define BEMAN_TRANSCODE_USE_MODULES() 0" > "$out/gen/beman/transcode/config_generated.hpp"
 # free_value_or vendors older copies of expected and optional, so its include directory is last.
 # A case's flags may name @beman-optional, for the beman implementation of optional in place of the standard library's.
+# They may name @libc++, for clang with libc++ in place of its default library; other compilers skip the case.
 run() {
     local f=$1 std=$2; shift 2
     local flags=() a
-    for a in "$@"; do if [ "$a" = @beman-optional ]; then flags+=(-DBEMAN "-I$top/optional/include"); else flags+=("$a"); fi; done
+    local libcxx=
+    for a in "$@"; do
+        if [ "$a" = @beman-optional ]; then flags+=(-DBEMAN "-I$top/optional/include")
+        elif [ "$a" = @libc++ ]; then libcxx=1
+        else flags+=("$a"); fi
+    done
     for cxx in "${compilers[@]}"; do
         printf '%-26s %-30s %-11s ' "$f" "$*" "$cxx"
-        if timeout 300 "$cxx" "-std=$std" -g -fsanitize=address,undefined \
+        if [ -n "$libcxx" ]; then
+            case $cxx in clang*) ;; *) echo 'skipped: libc++ is asked for and this is not clang'; continue ;; esac
+        fi
+        if timeout 300 "$cxx" "-std=$std" ${libcxx:+-stdlib=libc++} -g -fsanitize=address,undefined \
             "${flags[@]}" -I"$out/gen" -I"$top/expected/include" -I"$top/transcode/include" \
             -I"$top/typeclass/include" -I"$top/free_value_or/include" "$here/$f.cpp" -o "$out/x" >"$out/log" 2>&1; then
             timeout 60 "$out/x" >"$out/res" 2>&1
@@ -85,6 +94,14 @@ result-side-loans c++26 -DCASE=3
 result-side-loans c++26 -DCASE=4
 result-side-loans c++26 -DCASE=5
 result-side-loans c++26 -DCASE=6
+handle-declared-lender c++26 -DCASE=0
+handle-declared-lender c++26 -DCASE=0 @libc++
+handle-declared-lender c++26 -DCASE=1
+handle-declared-lender c++26 -DCASE=1 @libc++
+handle-declared-lender c++26 -DCASE=2
+handle-declared-lender c++26 -DCASE=2 @libc++
+handle-declared-lender c++26 -DCASE=3
+handle-declared-lender c++26 -DCASE=3 @libc++
 iconv-name c++26
 variant-same-alternative c++26
 visit-reference c++26
