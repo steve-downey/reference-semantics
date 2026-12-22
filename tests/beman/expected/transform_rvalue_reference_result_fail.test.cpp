@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // NEGATIVE: transform on an rvalue expected that owns its value does not wrap a reference result.
 // The callable returns a reference into the value, which ends with the full-expression.
-// EXPECT: "transform on an rvalue expected that owns its value cannot return a reference"
+// EXPECT: "transform: on an rvalue expected whose value neither is a reference nor lends"
 #include <beman/expected/expected.hpp>
 
 #include <string>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // NEGATIVE: and_then on an rvalue expected that owns its value does not return an expected that lends.
-// EXPECT: "and_then on an rvalue expected that owns its value cannot return an expected that lends"
+// EXPECT: "and_then: on an rvalue expected whose value neither is a reference nor lends"
 #include <beman/expected/expected.hpp>
 
 #include <string>

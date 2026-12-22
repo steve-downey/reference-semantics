@@ -501,7 +501,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, no effects. Otherwise, if \tc
 
 \pnum
 \remarks
-This operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+This operator is defined as deleted unless \tcode{is_copy_assignable_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true} and \tcode{is_copy_constructible_v<E>} is \tcode{true} or \tcode{is_reference_v<E>} is \tcode{true}. This operator is trivial if \tcode{is_trivially_copy_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_copy_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -527,7 +527,7 @@ If \tcode{this->has_value() \&\& rhs.has_value()}, no effects. Otherwise, if \tc
 
 \pnum
 \remarks
-The exception specification is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. This operator is trivial if \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
+The exception specification is equivalent to \tcode{is_reference_v<E> || (is_nothrow_move_constructible_v<E> \&\& is_nothrow_move_assignable_v<E>)}. This operator is trivial if \tcode{is_trivially_move_constructible_v<E>}, \tcode{is_reference_v<E> || is_trivially_move_assignable_v<E>}, and \tcode{is_trivially_destructible_v<E>} are all \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{operator=}{expected}%
@@ -871,7 +871,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
+\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
 
 \pnum
 \effects
@@ -963,7 +963,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 
 \pnum
 \mandates
-\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed. If \tcode{E} is not a reference type, \tcode{G} is not an lvalue reference type.
+\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed. \tcode{may-keep-from-rvalue<E, keeps-loan<G>>} is \tcode{true}.
 
 \pnum
 \returns

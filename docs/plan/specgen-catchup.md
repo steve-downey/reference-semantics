@@ -989,6 +989,15 @@ The workflow, the availability test in the makefile, and the pin are revisited t
   - `[expected.ref]`: `fallback-cannot-outlive-v` in the *Mandates* of `value_or`, a new *Mandates* paragraph on both `error_or`, and `transform_error` on an rvalue as in `[expected.object.monadic]`.
   - The exposition-only `fallback-cannot-outlive-v` itself.
     The generated wording names it in three *Mandates* and declares it nowhere either: in the header it is `detail::fallback_cannot_outlive_v`, with `detail::declares_lending_v`, in plain `//` comments that no docblock carries.
+- 2026-12-22: the headers and `papers/wording/` now state these checks differently, after `main` was merged with the review of the libraries that hold references, and `expected-new.tex` is behind by more.
+  The traits are the exposition-only `lends`, `lends-error`, `keeps-loan`, `may-keep-from-rvalue` and `may-return-fallback`.
+  Each has a docblock, so specgen writes them, to `fragments/expected.root.tex`, which is not assembled into the wording.
+  What the paper's wording is missing is now:
+  - `[expected.object.monadic]`, on an rvalue: `may-keep-from-rvalue<T, lends<U>>` in the *Mandates* of `and_then`, `may-keep-from-rvalue<E, lends-error<G>>` in those of `or_else`, `may-keep-from-rvalue<T, keeps-loan<U>>` in those of `transform`, and `may-keep-from-rvalue<E, keeps-loan<G>>` in those of `transform_error`.
+    The *Effects* clause of `transform` on an rvalue that bound a reference result stays, since a reference result is kept from a value that lends.
+  - `[expected.void.monadic]` and `[expected.ref]`, on an rvalue: the same for `or_else` and `transform_error`.
+  - `may-return-fallback` in the *Mandates* of `value_or`, in the primary template and `[expected.ref]`, and of both `error_or`, in all three.
+  - The five exposition-only traits themselves.
 
 ## Requests to specgen
 

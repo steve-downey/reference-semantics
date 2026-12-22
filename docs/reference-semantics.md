@@ -107,11 +107,14 @@ D4280 "Dangling constructors are deleted".
 The test is on types, so a handle-like owned type passes: `expected<int&, int>` from `reference_wrapper<int>`.
 
 **Monadic operations and fallbacks.** The same refusal reaches what a monadic operation returns.
-On an rvalue whose side the callable reads is owned, `transform` and `transform_error` refuse a reference result, and `and_then` refuses a result `expected<U&, E>`.
-On a lent side, or on an lvalue, the reference result is kept.
-In `expected<T&, E>`, `value_or` and `error_or` refuse a result that lends made from a temporary that does not, as a `string_view` made from a `std::string`.
+On an rvalue whose side the callable reads is owned, and is not itself a type that lends, `transform` and `transform_error` refuse a result that keeps a loan: a reference, or a value of a type that declares that it lends, such as `string_view`.
+`and_then` refuses a result `expected<U&, E>`, and `or_else` a result `expected<T, G&>`.
+On a lent side, or on an lvalue, the result is kept.
+A type declares that it lends by `ranges::enable_borrowed_range`, or by being `expected<U&, G>` or `unexpected<G&>`.
+A pointer lends too, but a pointer result is not refused: it is left to convention.
+`value_or` and `error_or` refuse a result that lends made from a temporary of class type that does not, as a `string_view` made from a `std::string`.
 These are *Mandates*, not deleted overloads, since the result type is known only from the callable or the fallback.
-The value results of the primary template are the working draft's and are not changed: an rvalue `transform` returning a `string_view` into the owner still compiles, as it does for `std::expected`.
+They hold in every specialization, the primary template included, so they reach calls that `std::expected` accepts: an rvalue `transform` returning a `string_view` into the owner is ill-formed here, and compiles and dangles there.
 
 **It is a choice.** `string_view` and `function_ref` lend from a temporary on purpose, because as a parameter type that loan is sound.
 R3 protects the variable and the return value at the parameter's expense.
@@ -120,7 +123,7 @@ See the model's "Instances already in the library" and its open point "A loan to
 **Tests.** `expected_ref_temporary_fail.test.cpp`, `expected_ref_e_temporary_error_fail.test.cpp`, `expected_ref_both_temporary_val_fail.test.cpp`, `expected_ref_both_temporary_err_fail.test.cpp`, `expected_void_ref_e_temporary_fail.test.cpp`.
 `expected_review_corrections.test.cpp`: "dangling detection is type-based: prvalue and xvalue are both rejected".
 For a source wrapper, the six `..._rvalue_owner_fail.test.cpp`, two of them for a `const` rvalue, and `expected_ref_return_local_owner_fail.test.cpp`: returning a local owner as a handle selects the deleted constructor.
-For the monadic operations, `transform_rvalue_reference_result_fail.test.cpp` and its `const` twin, `transform_error_rvalue_reference_result_owned_error_fail.test.cpp`, `expected_void_transform_error_rvalue_reference_result_fail.test.cpp`, `expected_ref_transform_error_rvalue_owned_error_fail.test.cpp` and `and_then_rvalue_lent_result_fail.test.cpp`; for the fallbacks, `expected_ref_value_or_temporary_alternative_fail.test.cpp` and `expected_ref_error_or_temporary_alternative_fail.test.cpp`.
+For the monadic operations, `transform_rvalue_reference_result_fail.test.cpp` and its `const` twin, `expected_transform_view_rvalue_fail.test.cpp`, `transform_error_rvalue_reference_result_owned_error_fail.test.cpp`, `expected_void_transform_error_rvalue_reference_result_fail.test.cpp`, `expected_ref_transform_error_rvalue_owned_error_fail.test.cpp`, `and_then_rvalue_lent_result_fail.test.cpp` and `expected_or_else_handle_rvalue_fail.test.cpp`; for the fallbacks, `expected_value_or_fallback_temporary_fail.test.cpp` and `expected_error_or_fallback_temporary_fail.test.cpp` in the primary template, and `expected_ref_value_or_temporary_alternative_fail.test.cpp` and `expected_ref_error_or_temporary_alternative_fail.test.cpp` in `expected<T&, E>`.
 `expected_reference_rules.test.cpp` holds the calls that are kept.
 
 ## R4. A lent alternative may borrow

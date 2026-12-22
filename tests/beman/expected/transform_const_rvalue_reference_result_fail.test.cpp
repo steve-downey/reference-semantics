@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // NEGATIVE: transform on a const rvalue expected that owns its value does not wrap a reference result.
 // The operation cannot tell a named owner that outlives the call from a temporary, so both are refused.
-// EXPECT: "transform on an rvalue expected that owns its value cannot return a reference"
+// EXPECT: "transform: on an rvalue expected whose value neither is a reference nor lends"
 #include <beman/expected/expected.hpp>
 
 #include <string>

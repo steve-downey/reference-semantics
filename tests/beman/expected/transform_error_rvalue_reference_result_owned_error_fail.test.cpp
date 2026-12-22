@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // NEGATIVE: transform_error on an rvalue expected that owns its error does not wrap a reference result.
-// EXPECT: "transform_error on an rvalue expected that owns its error cannot return a reference"
+// EXPECT: "transform_error: on an rvalue expected whose error neither is a reference nor lends"
 #include <beman/expected/expected.hpp>
 
 #include <string>
