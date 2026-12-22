@@ -101,10 +101,10 @@ static_assert(
 static_assert(std::is_same_v<decltype(fvo::reference_or(std::declval<int*>(), std::declval<int&>())), int&>);
 
 // ==========================================================================
-// A value result from an rvalue nullable that is not borrowed is the payload
-// type. The alternative converts to it, or the call is ill-formed (see
-// value_or_rvalue_view_fail.test.cpp): a different common type, such as
-// string_view for a string payload, could refer into the expiring payload.
+// A value result from an rvalue nullable that owns its payload does not
+// lend. A common type that does, such as string_view for a string payload,
+// could refer into the expiring payload, and the call is ill-formed (see
+// value_or_rvalue_view_fail.test.cpp).
 // ==========================================================================
 
 // An rvalue owning nullable with an alternative whose common type is the
@@ -356,4 +356,33 @@ TEST_CASE("reference_or on an rvalue raw pointer stays a mutable reference", "[r
 
     r.v = 11;
     CHECK(owned.v == 11);
+}
+
+// ==========================================================================
+// A result that lends is made from an rvalue that lends: a payload that is
+// itself a view, a fallback that is an lvalue, a literal or a view. A result
+// that does not lend is made from anything, and a pointer result is left to
+// convention.
+// ==========================================================================
+
+TEST_CASE("a result that lends is made from sources that lend", "[rvalue][lends]") {
+    using namespace std::literals;
+    const std::string named = "named";
+
+    CHECK(fvo::value_or(std::optional<std::string_view>{"payload"sv}, named) == "payload");
+    CHECK(fvo::value_or(std::optional<std::string_view>{}, named) == "named");
+    CHECK(fvo::value_or(std::optional<std::string_view>{}, "literal") == "literal");
+    CHECK(fvo::value_or(std::optional<std::string_view>{}, "view"sv) == "view");
+    CHECK(fvo::or_invoke(std::optional<std::string_view>{}, [&] { return std::string_view(named); }) == "named");
+    CHECK(fvo::or_construct<std::string_view>(std::optional<std::string_view>{}, named) == "named");
+    CHECK(fvo::or_construct<std::string_view>(std::optional<std::string_view>{}, named.data(), 4) == "name");
+
+    std::optional<std::string> owner{"owner"};
+    CHECK(fvo::or_construct<std::string_view>(owner, "d") == "owner");
+
+    CHECK(fvo::value_or(std::optional<std::string>{}, std::string("owned")) == "owned");
+    CHECK(fvo::value_or(std::optional<long>{}, 3) == 3L);
+
+    static const char* const names[] = {"zero", "one"};
+    CHECK(std::string_view(fvo::value_or(std::optional<const char*>{}, names[1])) == "one");
 }

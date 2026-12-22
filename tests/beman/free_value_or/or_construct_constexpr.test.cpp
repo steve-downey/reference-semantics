@@ -30,13 +30,10 @@ static constexpr int ce_engaged = 3;
 static_assert(fvo::or_construct(&ce_engaged, 0) == 3);
 static_assert(fvo::or_construct(static_cast<const int*>(nullptr), 4) == 4);
 
-// explicit Ret, other than the payload type, from a named nullable
-static constexpr std::optional<int> ce_seven{7};
-static constexpr std::optional<int> ce_none;
 // explicit Ret — engaged: static_cast<long>(*opt)
-static_assert(fvo::or_construct<long>(ce_seven, 0L) == 7L);
+static_assert(fvo::or_construct<long>(std::optional<int>{7}, 0L) == 7L);
 // explicit Ret — disengaged: constructs long(9)
-static_assert(fvo::or_construct<long>(ce_none, 9L) == 9L);
+static_assert(fvo::or_construct<long>(std::optional<int>{}, 9L) == 9L);
 
 // ---------------------------------------------------------------------------
 // or_construct (initializer_list overload) — constant-evaluated proofs

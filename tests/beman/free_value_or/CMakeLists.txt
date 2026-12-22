@@ -293,43 +293,40 @@ fvo_add_test(beman.free_value_or.tests.or_construct_constexpr or_construct_const
 # ---------------------------------------------------------------------------
 fvo_add_test(beman.free_value_or.tests.rvalue_nullable rvalue_nullable.test.cpp)
 
-# A value result from an rvalue nullable that is not borrowed must be the
-# payload type: any other common type, such as string_view, may refer into a
-# payload that dies with the temporary nullable.
+# A result that lends, such as a string_view, may not be made from an rvalue
+# that does not lend: the payload of a temporary owning nullable, or a
+# temporary fallback, dies at the end of the full-expression.
 foreach(fn IN ITEMS value_or or_invoke or_construct)
     fvo_add_compile_fail_test(
         fvo.fail.${fn}_rvalue_view
         ${fn}_rvalue_view_fail.test.cpp
-        "${fn} on an rvalue nullable that is not borrowed must return the payload type"
+        "${fn}: a result that lends may not be made from an rvalue nullable"
     )
 endforeach()
 fvo_add_compile_fail_test(
     fvo.fail.or_construct_initlist_rvalue_view
     or_construct_initlist_rvalue_view_fail.test.cpp
-    "or_construct on an rvalue nullable that is not borrowed must return the payload type"
+    "or_construct: a result that lends may not be made from an rvalue nullable"
 )
-
-# A result type that lends may not be made from a fallback that is a
-# temporary of a class type that does not.
 fvo_add_compile_fail_test(
     fvo.fail.value_or_temporary_alternative
     value_or_temporary_alternative_fail.test.cpp
-    "value_or's result type lends, and the alternative is a temporary that does not"
+    "value_or: a result that lends may not be made from a fallback"
 )
 fvo_add_compile_fail_test(
     fvo.fail.or_invoke_temporary_alternative
     or_invoke_temporary_alternative_fail.test.cpp
-    "or_invoke's result type lends, and the invocable returns a temporary that does not"
+    "or_invoke: a result that lends may not be made from an invocable"
 )
 fvo_add_compile_fail_test(
     fvo.fail.or_construct_temporary_argument
     or_construct_temporary_argument_fail.test.cpp
-    "or_construct's result type lends, and an argument is a temporary that does not"
+    "or_construct: a result that lends may not be made from an argument"
 )
 fvo_add_compile_fail_test(
     fvo.fail.or_construct_initlist_lender
     or_construct_initlist_lender_fail.test.cpp
-    "or_construct's result type lends, and an initializer_list's array is a temporary"
+    "or_construct: a result that lends may not be made from an initializer_list"
 )
 
 # R is a defaulted template parameter a caller can name; a reference there
