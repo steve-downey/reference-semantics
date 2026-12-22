@@ -375,7 +375,7 @@ TEST_CASE("a result that lends is made from sources that lend", "[rvalue][lends]
     CHECK(fvo::value_or(std::optional<std::string_view>{}, "view"sv) == "view");
     CHECK(fvo::or_invoke(std::optional<std::string_view>{}, [&] { return std::string_view(named); }) == "named");
     CHECK(fvo::or_construct<std::string_view>(std::optional<std::string_view>{}, named) == "named");
-    CHECK(fvo::or_construct<std::string_view>(std::optional<std::string_view>{}, named.data(), 3) == "nam");
+    CHECK(fvo::or_construct<std::string_view>(std::optional<std::string_view>{}, named.data(), 4) == "name");
 
     std::optional<std::string> owner{"owner"};
     CHECK(fvo::or_construct<std::string_view>(owner, "d") == "owner");
