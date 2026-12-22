@@ -500,11 +500,24 @@ struct derive_foldable : protected Impl {
             auto step = std::forward<F>(function);
 
             const auto program = self.fold_map(
-                [&step](const auto &x) -> Program {
+                [&step](auto &&x) -> Program {
+                    // The step is handed the element itself when fold_map
+                    // hands over an lvalue, and a copy only of a value
+                    // fold_map made, such as a proxy.
                     using ValueType = std::remove_cvref_t<decltype(x)>;
-                    return [x_copy = ValueType(x), &step](StateType s) {
-                        return std::invoke(step, std::move(s), x_copy);
-                    };
+                    if constexpr (std::is_lvalue_reference_v<decltype(x)>) {
+                        return [p = std::addressof(x), &step](StateType s) {
+                            auto &element = *p;
+                            return std::invoke(step, std::move(s), element);
+                        };
+                    } else {
+                        return
+                            [x_copy = ValueType(std::forward<decltype(x)>(x)),
+                             &step](StateType s) {
+                                const auto &element = x_copy;
+                                return std::invoke(step, std::move(s), element);
+                            };
+                    }
                 },
                 std::forward<T>(value),
                 detail::left_compose_monoid<StateType>{});
@@ -554,11 +567,24 @@ struct derive_foldable : protected Impl {
                           "fold_map(f, container, monoid), or "
                           "fold_right(container, state, f) plus element_type.");
             const auto program = impl_of(self).fold_map(
-                [&step](const auto &x) -> Program {
+                [&step](auto &&x) -> Program {
+                    // The step is handed the element itself when fold_map
+                    // hands over an lvalue, and a copy only of a value
+                    // fold_map made, such as a proxy.
                     using ValueType = std::remove_cvref_t<decltype(x)>;
-                    return [x_copy = ValueType(x), &step](StateType s) {
-                        return std::invoke(step, x_copy, std::move(s));
-                    };
+                    if constexpr (std::is_lvalue_reference_v<decltype(x)>) {
+                        return [p = std::addressof(x), &step](StateType s) {
+                            auto &element = *p;
+                            return std::invoke(step, element, std::move(s));
+                        };
+                    } else {
+                        return
+                            [x_copy = ValueType(std::forward<decltype(x)>(x)),
+                             &step](StateType s) {
+                                const auto &element = x_copy;
+                                return std::invoke(step, element, std::move(s));
+                            };
+                    }
                 },
                 std::forward<T>(value),
                 detail::right_compose_monoid<StateType>{});

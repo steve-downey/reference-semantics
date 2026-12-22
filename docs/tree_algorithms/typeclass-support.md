@@ -74,13 +74,19 @@ transpose's existing derivation.
 ## Folding
 
 `tree_algorithms::fold_map(function, tree, monoid)` is the monoid-object
-bridge in the lookup tier. Foldable delegates to it, and it delegates to the
-existing structural fold with the same mapper and monoid instances. The
-four-argument explicit-result spelling and the mechanism-free explicit tier
-remain available.
+bridge in the lookup tier. It delegates to the existing structural fold with
+the same mapper and monoid instances. The four-argument explicit-result
+spelling and the mechanism-free explicit tier remain available.
 
-The existing structural projections and layer maps copy payloads, so this
-bridge and its Foldable registrations require copy-constructible payloads.
+Foldable over a payload tree does not go through that bridge. It records the
+payload positions, as traversal does, and hands the mapper each payload in
+the tree, in the table's order: a result that refers to a payload stays good
+while the tree does. Foldable over `Expr`, which has no payload table, still
+delegates to the bridge.
+
+The existing structural projections and layer maps copy payloads, so the
+bridge, and the Foldable registrations whose constraints name it, require
+copy-constructible payloads.
 Result carriers must be copyable because the layer folds copy and assign
 them. Mapping and traversal support move-only sources independently of that
 Foldable limitation. Full object concepts are tested with copyable payloads;
@@ -89,9 +95,9 @@ per-operation constraints describe the move-only cases.
 The monoid's `identity()` and `combine()` determine the result algebra;
 Foldable never selects a different monoid when one is passed. The derived
 left/right folds, collection, length, predicates, and search operations reuse
-transpose's Foldable derivation. Fold results follow the table's order;
-ordinary mapper side effects follow the structural fold's evaluation, which
-can differ from payload traversal order.
+transpose's Foldable derivation. Fold results, and the mapper's side effects
+over a payload tree, follow the table's order; over the bridge, the mapper's
+side effects follow the structural fold's evaluation.
 
 The independently ported BinaryTree in transpose's examples retains its own
 type and shape-aware Applicative example. Tests compare the two types'

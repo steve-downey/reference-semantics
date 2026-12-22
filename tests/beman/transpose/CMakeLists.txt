@@ -36,6 +36,7 @@ set(transpose_tests
     reference_current_state
     reference_model
     reference_shallow_move
+    reference_rules
 )
 
 # The simd test self-gates on C++26 + <simd>; only build it when the header
@@ -193,3 +194,50 @@ target_link_libraries(
     PRIVATE beman::transpose Catch2::Catch2WithMain
 )
 catch_discover_tests(beman.transpose.tests.detail.canonical_set)
+
+# Compile-fail tests: each source must not compile, and the diagnostic must
+# match. A result that lends may not be made from an rvalue that does not
+# lend.
+function(transpose_add_compile_fail_test name regex)
+    set(tgt beman.transpose.tests.fail.${name})
+    add_library(${tgt} OBJECT fail/${name}.test.cpp)
+    target_link_libraries(${tgt} PRIVATE beman::transpose)
+    set_target_properties(
+        ${tgt}
+        PROPERTIES EXCLUDE_FROM_ALL true EXCLUDE_FROM_DEFAULT_BUILD true
+    )
+    add_test(
+        NAME ${tgt}
+        COMMAND
+            ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}" --target ${tgt}
+            --config $<CONFIGURATION>
+    )
+    set_tests_properties(${tgt} PROPERTIES PASS_REGULAR_EXPRESSION "${regex}")
+endfunction()
+
+transpose_add_compile_fail_test(fmap_view_rvalue "fmap: a result that lends may not be made from an rvalue")
+
+# The other three return a handle, std::optional<T&>, and are refused because
+# that type declares that it lends, by enable_borrowed_range. A standard
+# library without P2988 has no such type, and one that has the type and not
+# yet the declaration, as libc++ 23, lets the handle through; in neither does
+# the source fail for the reason tested.
+include(CheckCXXSourceCompiles)
+check_cxx_source_compiles(
+    "
+#include <optional>
+#include <ranges>
+#if !defined(__cpp_lib_optional) || __cpp_lib_optional < 202506L
+#error \"no optional<T&>\"
+#else
+static_assert(std::ranges::enable_borrowed_range<std::optional<int&>>);
+#endif
+int main() {}
+"
+    BEMAN_TRANSPOSE_TESTS_HAS_OPTIONAL_REFERENCE
+)
+if(BEMAN_TRANSPOSE_TESTS_HAS_OPTIONAL_REFERENCE)
+    transpose_add_compile_fail_test(bind_handle_rvalue "bind: a result that lends may not be made from an rvalue")
+    transpose_add_compile_fail_test(fmap_handle_rvalue "fmap: a result that lends may not be made from an rvalue")
+    transpose_add_compile_fail_test(kleisli_handle_rvalue "kleisli: a result that lends may not be made from an rvalue")
+endif()
