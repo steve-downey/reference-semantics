@@ -96,12 +96,12 @@ inline constexpr bool reference_constructs_from_temporary_v =
 template <class To, class T>
 inline constexpr bool explicitly_convertible_from_deref_v = requires { static_cast<To>(*std::declval<T>()); };
 
-// A value result from a nullable that is not borrowed must be the payload's
-// own type. Any other type R, such as string_view for a string payload, may
-// refer into the payload, which an rvalue nullable destroys at the end of the
-// full-expression. An lvalue nullable is borrowed, so R is unrestricted.
-// A type declares that it lends when it is a borrowed range or a borrowed
-// nullable. A pointer is a borrowed nullable, and lends.
+// A value result may itself be a handle, such as string_view for a string
+// payload, and then refers into what it was made from. An rvalue nullable
+// destroys its payload at the end of the full-expression, and a temporary
+// fallback ends there too, so a result that lends is made only from a source
+// that lends. A type declares that it lends when it is a borrowed range or a
+// borrowed nullable. A pointer is a borrowed nullable, and lends.
 template <class X>
 inline constexpr bool lends_v =
     std::ranges::enable_borrowed_range<std::remove_cvref_t<X>> || enable_borrowed_nullable<std::remove_cvref_t<X>>;
