@@ -1,7 +1,8 @@
 // Uses of std::optional's transform with a callable that returns a reference,
 // on an rvalue owner: the one that dangles, and two that are safe and that a
-// refusal on the pair of types would also reject. The cases of the
-// reference-result-wrapping log entry of 22 December 2026.
+// refusal on the pair of types would also reject, and what a const& extends.
+// The cases of the reference-result-wrapping and temporary-refusal log
+// entries of 22 December 2026.
 #include <cstdio>
 #include <map>
 #include <optional>
@@ -20,5 +21,15 @@ int main() {
   std::printf("%c\n", (*r)[0]);
 #elif CASE == 4 // safe: the same call as case 1 as a for-range-initializer, whose temporaries last for the loop
   for (const std::string& s : make().transform([](const std::string& s) -> const std::string& { return s; })) std::printf("%c\n", s[0]);
+#elif CASE == 5 // a const& declaration extends the optional it binds, and not the owner the optional refers into
+  const auto& r = make().transform([](const std::string& s) -> const std::string& { return s; });
+  std::printf("%c\n", (*r)[0]);
+#elif CASE == 6 // safe: a const& declaration that binds the owner itself extends it for the scope
+  const auto& o = make();
+  auto r = o.transform([](const std::string& s) -> const std::string& { return s; });
+  std::printf("%c\n", (*r)[0]);
+#elif CASE == 7 // a const& bound through a function that returns a reference extends nothing
+  const std::string& s = make().value();
+  std::printf("%c\n", s[0]);
 #endif
 }

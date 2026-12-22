@@ -236,6 +236,30 @@ Each "unsafe when" but the pointer row's has a probe that was run; "rarely" ther
 The first row and the "who has to know" column were added after the author's account of 22 December in the log of [parameter-loan](#parameter-loan).
 Read down that column, the cases the review refuses differ from the one `optional` refuses: the party who has to know is usually at the call site, not an open-ended set of receivers.
 The exception is the callable, which is a receiver in the same sense; see the log of [callable-warrant](#callable-warrant).
+2026-12-22 — The author, on where a refusal can be made at all.
+In the author's words: "Value category, infamously, is not lifetime.
+So the value category of an expression, in this case the return value of a function, can't tell what we need to know to make the judgement.
+Construction is a place that we can, refusing construction or conversion from a temporary that we are going to make a reference to.
+These are also the cases where an alternate spelling is usually available.
+What is missing, possibly, is knowing if a reference's lifetime is being extended, increasing the safety inside a range for.
+Or for a const& in a scope."
+Not a ruling on any entry.
+**Agent's reading, unconfirmed.** It sorts the refusals the catalogue holds into two kinds.
+Made at a construction or conversion from a temporary: this entry's, [parameter-loan](#parameter-loan)'s, [owner-conversion](#owner-conversion)'s, and the fallback half of [value-result-lender](#value-result-lender), where `value_or` converts a temporary fallback to a view.
+Made from the value category of the owner together with the type a callable returns: [reference-result-wrapping](#reference-result-wrapping), the monadic half of [value-result-lender](#value-result-lender), and the four entries opened on 22 December.
+The second kind is the one LWG objected to, and by this statement it is the one the type system cannot judge.
+**What was run on the missing fact**, with `std::optional`, GCC 16 and Clang 23, in the probe `optional-transform-kept-safe`:
+
+| Use of `make().transform(f)`, `f` returning a reference into its argument | Result | What extends |
+|---|---|---|
+| As a range-`for` initializer | clean | every temporary in the initializer, for the loop, since C++23 |
+| Bound to `const auto&` | stack-use-after-scope | only the `optional` the reference binds; the owner it refers into is gone |
+| `const auto& o = make();` and then `o.transform(f)` | clean | the owner, for the scope |
+| `const std::string& s = make().value();` | stack-use-after-scope | nothing: the reference binds through a function that returns a reference |
+
+So the two extensions the author names are not alike: the range-`for` makes the monadic call safe, and a `const&` in a scope does so only when it binds the owner itself, which is the "name the owner" spelling without a copy.
+Neither is visible to the operation; whether a temporary's life is extended is a fact of the place it is used, known to the compiler and to no type.
+The compilers know a little of it already: GCC warns on the second and fourth rows and Clang on the fourth, and neither warns when the result is kept in an `auto` variable or tested in an `if`, which dangle the same way.
 
 ## refusal-form
 

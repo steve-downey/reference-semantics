@@ -122,6 +122,9 @@ optional-transform-kept-safe c++26 -DCASE=1
 optional-transform-kept-safe c++26 -DCASE=2
 optional-transform-kept-safe c++26 -DCASE=3
 optional-transform-kept-safe c++26 -DCASE=4
+optional-transform-kept-safe c++26 -DCASE=5
+optional-transform-kept-safe c++26 -DCASE=6
+optional-transform-kept-safe c++26 -DCASE=7
 optional-transform-owner c++26 @beman-optional
 optional-transform-owner c++26 -DAND_THEN
 optional-transform-owner c++26 -DAND_THEN @beman-optional
