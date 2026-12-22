@@ -245,7 +245,7 @@ What is missing, possibly, is knowing if a reference's lifetime is being extende
 Or for a const& in a scope."
 Not a ruling on any entry.
 **Agent's reading, unconfirmed.** It sorts the refusals the catalogue holds into two kinds.
-Made at a construction or conversion from a temporary: this entry's, [parameter-loan](#parameter-loan)'s, [owner-conversion](#owner-conversion)'s, and the fallback half of [value-result-lender](#value-result-lender), where `value_or` converts a temporary fallback to a view.
+Made at a construction or conversion from a temporary: this entry's, which covers the converting constructors from an rvalue owner, [parameter-loan](#parameter-loan)'s, and the fallback half of [value-result-lender](#value-result-lender), where `value_or` converts a temporary fallback to a view.
 Made from the value category of the owner together with the type a callable returns: [reference-result-wrapping](#reference-result-wrapping), the monadic half of [value-result-lender](#value-result-lender), and the four entries opened on 22 December.
 The second kind is the one LWG objected to, and by this statement it is the one the type system cannot judge.
 **What was run on the missing fact**, with `std::optional`, GCC 16 and Clang 23, in the probe `optional-transform-kept-safe`:
