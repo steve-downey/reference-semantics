@@ -9,6 +9,7 @@
     // This monolithic reference implementation supplies specializations
     // normatively declared in the standard <optional> and <expected> headers.
     #include <optional>
+    #include <ranges>
     #include <type_traits>
     #include <utility>
     #include <version>
@@ -102,6 +103,23 @@ inline constexpr bool explicitly_convertible_from_deref_v = requires { static_ca
 template <class R, class T>
 inline constexpr bool value_result_cannot_outlive_v =
     borrowed_nullable<T> || std::is_same_v<R, std::remove_cvref_t<deref_t<T>>>;
+
+// A type declares that it lends when destroying it leaves what it refers to
+// alone: a borrowed range, or a borrowed nullable.
+template <class X>
+inline constexpr bool declares_lending_v =
+    std::ranges::enable_borrowed_range<std::remove_cv_t<X>> || enable_borrowed_nullable<std::remove_cv_t<X>>;
+
+// A result whose type declares that it lends may not be made from a fallback
+// that is an rvalue of a class type that does not: string_view from a
+// temporary string is a view into an object destroyed at the end of the
+// full-expression. S is the fallback as forwarded: an lvalue reference, or a
+// non-reference or rvalue reference for an rvalue. An rvalue of a non-class
+// type owns nothing a handle could be made into.
+template <class R, class S>
+inline constexpr bool fallback_cannot_outlive_v =
+    !declares_lending_v<R> || std::is_lvalue_reference_v<S> || !std::is_class_v<std::remove_cvref_t<S>> ||
+    declares_lending_v<std::remove_cvref_t<S>>;
 } // namespace detail
 
 template <nullable T, class U, class R>
@@ -157,6 +175,9 @@ constexpr auto beman::free_value_or::value_or(T&& m, U&& u) -> R {
     static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
                   "value_or on an rvalue nullable that is not borrowed must return the payload type; name the "
                   "nullable or convert the alternative to the payload type");
+    static_assert(beman::free_value_or::detail::fallback_cannot_outlive_v<R, U>,
+                  "value_or's result type lends, and the alternative is a temporary that does not; name the "
+                  "alternative or convert it to an owning type");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : static_cast<R>(std::forward<U>(u));
 }
 
@@ -169,6 +190,9 @@ constexpr auto beman::free_value_or::or_invoke(T&& m, I&& invocable) -> R {
     static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
                   "or_invoke on an rvalue nullable that is not borrowed must return the payload type; name the "
                   "nullable or return the payload type from the invocable");
+    static_assert(beman::free_value_or::detail::fallback_cannot_outlive_v<R, std::invoke_result_t<I>>,
+                  "or_invoke's result type lends, and the invocable returns a temporary that does not; return an "
+                  "lvalue or an owning type");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : static_cast<R>(std::forward<I>(invocable)());
 }
 
@@ -180,8 +204,14 @@ template <
 constexpr R beman::free_value_or::or_construct(T&& m, Args&&... args) {
     static_assert(!std::is_reference_v<R>, "or_construct requires a non-reference result type");
     static_assert(std::is_constructible_v<R, Args...>, "or_construct requires is_constructible_v<R, Args...>");
+    static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
+                  "or_construct on an rvalue nullable that is not borrowed must return the payload type; name the "
+                  "nullable or leave Ret as the payload type");
     static_assert(beman::free_value_or::detail::explicitly_convertible_from_deref_v<R, T>,
                   "or_construct requires static_cast<R>(*m) to be well-formed");
+    static_assert((beman::free_value_or::detail::fallback_cannot_outlive_v<R, Args> && ...),
+                  "or_construct's result type lends, and an argument is a temporary that does not; name the "
+                  "argument or construct an owning type");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : R(std::forward<Args>(args)...);
 }
 
@@ -195,8 +225,18 @@ constexpr R beman::free_value_or::or_construct(T&& m, std::initializer_list<E> i
     static_assert(!std::is_reference_v<R>, "or_construct requires a non-reference result type");
     static_assert(std::is_constructible_v<R, std::initializer_list<E>&, Args...>,
                   "or_construct requires is_constructible_v<R, initializer_list<E>&, Args...>");
+    static_assert(beman::free_value_or::detail::value_result_cannot_outlive_v<R, T>,
+                  "or_construct on an rvalue nullable that is not borrowed must return the payload type; name the "
+                  "nullable or leave Ret as the payload type");
     static_assert(beman::free_value_or::detail::explicitly_convertible_from_deref_v<R, T>,
                   "or_construct requires static_cast<R>(*m) to be well-formed");
+    // The initializer_list refers to an array that ends with the full-expression.
+    static_assert(!beman::free_value_or::detail::declares_lending_v<R>,
+                  "or_construct's result type lends, and an initializer_list's array is a temporary; construct an "
+                  "owning type");
+    static_assert((beman::free_value_or::detail::fallback_cannot_outlive_v<R, Args> && ...),
+                  "or_construct's result type lends, and an argument is a temporary that does not; name the "
+                  "argument or construct an owning type");
     return bool(m) ? static_cast<R>(*std::forward<T>(m)) : R(il, std::forward<Args>(args)...);
 }
 
