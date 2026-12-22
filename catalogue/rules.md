@@ -1115,6 +1115,8 @@ Injection by type, into a reordered or wider `variant`, is not a lend; it may be
 **Why, as the agent put it and the author chose.** A lend is a view of the same sum and not a conversion into another one; the model's `(A + B)& = A& + B&` is positional.
 By type, the index can change, repeated types are ambiguous, and each injection has to answer the refusal question with `FUN` overloads.
 
+**Worked through** in [`variant.md`](variant.md), one question per section, on 11 December 2026.
+
 **Sources.** The model document, [`variant`][md-variant] and the open point of the same name.
 The rules document, [Checking another type against this][rd-checking], step 7.
 
