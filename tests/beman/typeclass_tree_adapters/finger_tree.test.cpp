@@ -10,7 +10,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <memory_resource>
 #include <numeric>
@@ -441,6 +443,25 @@ TEST_CASE("FingerTreeAdapter - ElementwiseFoldsAgreeWithTheNativeFoldable", "[ty
             CHECK(ta::fold_map<std::string>(
                       text, concat, std::string{}, tt::finger_tree_layer_fold_map, layer_map, fixed) == native);
             CHECK(ta::fold_map<std::string>(text, concat, std::string{}, fixed) == native);
+        }
+    }
+}
+
+TEST_CASE("FingerTreeAdapter - ElementwiseFoldTakesACombineThatReturnsItsOperand",
+          "[typeclass_tree_adapters::finger_tree]") {
+    // std::ranges::max returns a reference to one of its operands, sometimes
+    // the accumulator itself. Long strings keep the payload on the heap, so
+    // reading one after it is destroyed is visible to a sanitizer.
+    const auto text = [](const int& value) { return std::string(40, 'x') + std::to_string(value % 7); };
+
+    for (int n : k_sizes) {
+        for (const auto& tree : shapes_of(n)) {
+            CAPTURE(n);
+            std::string expected;
+            for (int i = 0; i < n; ++i)
+                expected = std::max(expected, text(i));
+
+            CHECK(ta::fold_map<std::string>(text, std::ranges::max, std::string{}, tree) == expected);
         }
     }
 }

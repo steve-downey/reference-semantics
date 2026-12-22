@@ -12,7 +12,7 @@
 # recomputes both. A changed input means the fragments are stale: a header was
 # edited after the wording was generated. A changed output means a fragment
 # was edited by hand, or left over from an earlier render. Either way the
-# answer is `make wording` on a machine with specgen, then commit the result.
+# answer is `make wording` on x86_64 Linux, where uv installs specgen, then commit the result.
 #
 # Usage: scripts/wording-verify.sh [wording-directory]
 
@@ -33,7 +33,7 @@ fail() {
 }
 
 [[ -f "$INPUTS" && -f "$OUTPUTS" ]] \
-    || fail "no generation record in $WORDING_DIR; run 'make wording' where specgen is installed and commit papers/wording"
+    || fail "no generation record in $WORDING_DIR; run 'make wording' (Linux x86_64; it installs specgen) and commit papers/wording"
 
 (cd "$REPO_ROOT" && sha256sum --check --quiet --strict "$INPUTS") \
     || fail "a header or the generator changed after the wording was generated; run 'make wording' and commit the result"

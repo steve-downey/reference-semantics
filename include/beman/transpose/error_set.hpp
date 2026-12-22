@@ -215,6 +215,18 @@ template <class HANDLER, class... TYPES>
 inline constexpr bool error_set_nothrow_invocable_v =
     (std::is_nothrow_invocable_v<HANDLER, TYPES> && ...);
 
+/// Whether, for every one of TYPES, what HANDLER returns when invoked on an
+/// rvalue of it is a value, or a reference whose referent copies to a value
+/// without throwing.
+//! \expos
+template <class HANDLER, class... TYPES>
+inline constexpr bool error_set_nothrow_decay_v =
+    ((!std::is_reference_v<std::invoke_result_t<HANDLER, TYPES>> ||
+      std::is_nothrow_constructible_v<
+          std::decay_t<std::invoke_result_t<HANDLER, TYPES>>,
+          std::invoke_result_t<HANDLER, TYPES>>) &&
+     ...);
+
 // The order-dependent type. Its witness tuple is laid out in canonical order,
 // so it carries the order's key; see the header comment and
 // docs/transpose/decisions.md#type-order-abi. The namespace closes after the
@@ -285,8 +297,8 @@ class error_set_of {
     template <class HANDLER>
     constexpr auto visit(HANDLER &&handler) const
         noexcept(error_set_nothrow_copy_v<ERRORS...> &&
-                 error_set_nothrow_invocable_v<HANDLER, ERRORS...>)
-            -> decltype(auto);
+                 error_set_nothrow_invocable_v<HANDLER, ERRORS...> &&
+                 error_set_nothrow_decay_v<HANDLER, ERRORS...>) -> auto;
 
     // \ref{transpose.errset.ops}, operations
     //! \returns `true` if and only if both operands witness the same set of
@@ -441,22 +453,24 @@ constexpr auto error_set_of<ERRORS...>::witness_count() const noexcept
 
 //! \expects `witness_count()` is 1.
 //! \effects Invokes `handler` with the single witnessed value.
-//! \returns The result of that invocation.
+//! \returns The result of that invocation, as a value. A reference result
+//! is copied: `handler` is handed a copy of the witness, which is destroyed
+//! when `visit` returns.
 //! \remarks The precondition is checked rather than assumed. Every value
 //! produced by short-circuiting composition satisfies it; a subset with more
 //! than one witness, which only accumulating composition produces, has no
 //! single value to hand back, and answering with the leftmost would turn a
 //! dropped error into a quiet wrong answer. For such a value, use `witness`
 //! per alternative, guarded by `holds` or `witness_count`. The exception
-//! specification is that of copying the witness out and invoking `handler`
-//! on it as an rvalue, for every alternative; a violated precondition stops
-//! the program and does not throw.
+//! specification is that of copying the witness out, invoking `handler`
+//! on it as an rvalue, and copying a reference result to a value, for every
+//! alternative; a violated precondition stops the program and does not throw.
 template <class... ERRORS>
 template <class HANDLER>
 constexpr auto error_set_of<ERRORS...>::visit(HANDLER &&handler) const
     noexcept(error_set_nothrow_copy_v<ERRORS...> &&
-             error_set_nothrow_invocable_v<HANDLER, ERRORS...>)
-        -> decltype(auto) {
+             error_set_nothrow_invocable_v<HANDLER, ERRORS...> &&
+             error_set_nothrow_decay_v<HANDLER, ERRORS...>) -> auto {
     return std::visit(std::forward<HANDLER>(handler), to_variant());
 }
 

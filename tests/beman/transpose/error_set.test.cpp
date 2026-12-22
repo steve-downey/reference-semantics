@@ -222,6 +222,19 @@ TEST_CASE("error_set: visitation reaches the held alternative") {
     REQUIRE(from_beta.visit(tag) == 400);
 }
 
+TEST_CASE("error_set: visitation returns a value where the handler returns "
+          "a reference") {
+    // The handler is handed a copy of the witness, which is gone when visit
+    // returns, so a reference into it is copied to a value.
+    const set_ab held{err_alpha{6}};
+    const auto into = [](const auto &error) -> const int & {
+        return error.value;
+    };
+
+    static_assert(std::is_same_v<decltype(held.visit(into)), int>);
+    REQUIRE(held.visit(into) == 6);
+}
+
 TEST_CASE("error_set: widening preserves the held alternative") {
     set_a narrow{err_alpha{5}};
     set_abc wide{narrow};

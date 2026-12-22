@@ -53,6 +53,17 @@ namespace std {
 
 ```cpp
 namespace std {
+  template<class HANDLER, class... TYPES>
+  inline constexpr bool $error-set-nothrow-decay-v$ =
+      ((!is_reference_v<invoke_result_t<HANDLER, TYPES>> ||
+        is_nothrow_constructible_v<decay_t<invoke_result_t<HANDLER, TYPES>>,
+                                   invoke_result_t<HANDLER, TYPES>>) &&
+       ...); // exposition only
+}
+```
+
+```cpp
+namespace std {
   template<class... ERRORS>
   class error_set_of {
   public:
@@ -77,7 +88,8 @@ namespace std {
     template<class HANDLER>
     constexpr auto visit(HANDLER&& handler) const
         noexcept($error-set-nothrow-copy-v$<ERRORS...> &&
-                 $error-set-nothrow-invocable-v$<HANDLER, ERRORS...>) -> decltype(auto);
+                 $error-set-nothrow-invocable-v$<HANDLER, ERRORS...> &&
+                 $error-set-nothrow-decay-v$<HANDLER, ERRORS...>) -> auto;
 
     // @[transpose.errset.ops]@, operations
     friend auto operator==(const error_set_of&, const error_set_of&) -> bool = default;

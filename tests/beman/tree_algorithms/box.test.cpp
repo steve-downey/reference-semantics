@@ -7,6 +7,7 @@
 
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include <beman/tree_algorithms/box.hpp>
 #include <beman/tree_algorithms/box.hpp> // Re-inclusion: verifies include guard
@@ -41,6 +42,36 @@ constexpr auto box_deep_copy_roundtrip() -> bool {
 
 static_assert(box_deep_copy_roundtrip());
 
+// A node that holds its successor through a Box.
+struct Chain {
+    int        value = 0;
+    Box<Chain> next;
+};
+
+// Replacing a node by its successor assigns from inside what the Box holds.
+constexpr auto box_assign_from_inside(bool by_move) -> int {
+    Chain chain{1, make_box<Chain>(2, make_box<Chain>(3, Box<Chain>{}))};
+    if (by_move)
+        chain = std::move(*chain.next);
+    else
+        chain = *chain.next;
+    return chain.value * 10 + chain.next->value;
+}
+
+static_assert(box_assign_from_inside(true) == 23);
+static_assert(box_assign_from_inside(false) == 23);
+
+// Copying throws when armed, to check what a failed assignment leaves.
+struct ThrowOnCopy {
+    inline static bool armed = false;
+    std::string        text;
+    explicit ThrowOnCopy(std::string t) : text(std::move(t)) {}
+    ThrowOnCopy(const ThrowOnCopy& other) : text(other.text) {
+        if (armed)
+            throw 1;
+    }
+};
+
 } // namespace
 
 TEST_CASE("Box - MakeBoxInt", "[tree_algorithms::box]") {
@@ -60,4 +91,18 @@ TEST_CASE("Box - DeepCopyOnCopy", "[tree_algorithms::box]") {
     *b2 = 99;
     CHECK(*b1 == 7);
     CHECK(*b2 == 99);
+}
+
+TEST_CASE("Box - AssignFromInsideWhatItHolds", "[tree_algorithms::box]") {
+    CHECK(box_assign_from_inside(true) == 23);
+    CHECK(box_assign_from_inside(false) == 23);
+}
+
+TEST_CASE("Box - ThrowingCopyLeavesTargetUnchanged", "[tree_algorithms::box]") {
+    auto target        = make_box<ThrowOnCopy>(std::string(40, 't'));
+    auto source        = make_box<ThrowOnCopy>(std::string(40, 's'));
+    ThrowOnCopy::armed = true;
+    CHECK_THROWS(target = source);
+    ThrowOnCopy::armed = false;
+    CHECK(target->text == std::string(40, 't'));
 }

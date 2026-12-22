@@ -39,20 +39,23 @@ struct Box {
 
     constexpr Box(const Box& other) : ptr(other.ptr ? new A(*other.ptr) : nullptr) {}
 
+    /** Copies before it deletes: `other` may be inside what this Box holds,
+     * and a throwing copy then leaves this Box as it was. */
     constexpr auto operator=(const Box& other) -> Box& {
         if (this != &other) {
-            delete ptr;
-            ptr = other.ptr ? new A(*other.ptr) : nullptr;
+            A* copy = other.ptr ? new A(*other.ptr) : nullptr;
+            delete std::exchange(ptr, copy);
         }
         return *this;
     }
 
     constexpr Box(Box&& other) noexcept : ptr(std::exchange(other.ptr, nullptr)) {}
 
+    /** Takes `other`'s pointer before it deletes, as `std::unique_ptr::reset`
+     * does: `other` may be inside what this Box holds. */
     constexpr auto operator=(Box&& other) noexcept -> Box& {
         if (this != &other) {
-            delete ptr;
-            ptr = std::exchange(other.ptr, nullptr);
+            delete std::exchange(ptr, std::exchange(other.ptr, nullptr));
         }
         return *this;
     }

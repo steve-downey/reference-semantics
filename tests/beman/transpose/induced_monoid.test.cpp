@@ -4,15 +4,19 @@
 #include <beman/transpose/induced_monoid.hpp>
 
 #include <beman/transpose/apply.hpp>
+#include <beman/transpose/fold.hpp>
 #include <beman/transpose/monad.hpp>
 #include <beman/transpose/monoid.hpp>
 #include <beman/transpose/optional.hpp>
+#include <beman/transpose/sender.hpp>
+#include <beman/transpose/sequence.hpp>
 #include <beman/transpose/string.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
 #include <optional>
+#include <set>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -293,4 +297,41 @@ TEST_CASE("induced_monoid: kleisli_monoid consults the monad object it "
     REQUIRE(composed(100) == std::nullopt);
     REQUIRE(unit(7) == std::optional<int>{7});
     REQUIRE(log == Log{"kleisli", "kleisli", "pure"});
+}
+
+namespace {
+
+// An element instance that notes whether its combine ran on an object that
+// had already been destroyed. The registry makes the check deterministic,
+// where reading a destroyed member would show only under a sanitizer.
+struct live_checked_sum {
+    static inline std::set<const live_checked_sum *> live;
+    static inline bool combined_after_destruction = false;
+
+    live_checked_sum() { live.insert(this); }
+    live_checked_sum(const live_checked_sum &) { live.insert(this); }
+    auto operator=(const live_checked_sum &) -> live_checked_sum & = default;
+    ~live_checked_sum() { live.erase(this); }
+
+    auto identity() const -> int { return 0; }
+    auto combine(int a, int b) const -> int {
+        if (!live.contains(this))
+            combined_after_destruction = true;
+        return a + b;
+    }
+};
+
+} // namespace
+
+TEST_CASE("induced_monoid: lifted_monoid combine outlives the monoid in a "
+          "deferred context") {
+    // sender runs the function invoke is handed when its value is asked for,
+    // after fold_map's by-value monoid is gone.
+    using S = bt::sender<int>;
+    using App = std::remove_cvref_t<decltype(bt::applicative<S>)>;
+    const std::vector<int> values{3, 4, 5};
+    auto folded = bt::fold_map([](const int &i) { return S::ready(i); }, values,
+                               bt::lifted_monoid<App, S, live_checked_sum>{});
+    CHECK(folded.get() == 12);
+    CHECK_FALSE(live_checked_sum::combined_after_destruction);
 }
