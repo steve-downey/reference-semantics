@@ -205,6 +205,10 @@ Fails after the loop: https://godbolt.org/z/vj988Pcc4
 With `int j` there is nothing to keep, which is why that form is the safest.
 The same loop over a named map is correct with any loop variable.
 
+The same holds with a monadic operation in the range initializer.
+A `transform` on a temporary `optional<std::string>`, with a callable that returns a reference to its argument, reads a dead object when its result is kept in a variable or tested in an `if`, and is correct as the initializer of a range-`for`.
+The probe [`optional-transform-kept-safe`](probes/optional-transform-kept-safe.cpp) has the four forms.
+
 The range algorithms do not help.
 `optional<T&>` is a borrowed range, so an algorithm given a temporary one returns a real iterator, not `ranges::dangling`:
 
@@ -303,6 +307,27 @@ Clean, with three warnings from Clang: https://godbolt.org/z/EE4EfeEx8
 So today the diagnostic fires where the code is right and is silent where it is wrong.
 A lifetime profile would need to know that `optional<T&>` lends and `optional<T>` owns, that `lookup` returns something bounded by `*this`, that `value_or` may return a view of its argument, and that `transform` returns whatever its callable does.
 None of that is expressible in the declarations as specified, and the last two depend on template arguments.
+
+## What a refusal would prohibit
+
+Two changes have been suggested, and each rejects programs that are correct.
+
+Deleting `lookup` on an rvalue map rejects five of the nine correct programs here, the ones that build a map and look one element up in the same expression:
+
+| Program | What it does with the result |
+|---|---|
+| `safe-argument-position` | `value_or` as a function argument |
+| `safe-value-or-owner` | `value_or` into an owning `auto` |
+| `safe-optional-of-value` | converts to `optional<std::string>` |
+| `safe-transform-lambda` | `transform` with a callable that returns a value |
+| `safe-range-for` | iterates it in a range-`for` |
+
+Each is rewritten by naming the map first.
+The same deletion stops six of the fourteen programs that fail at C++26, the ones that call `lookup` directly on a temporary map, and the C++20 range-`for`.
+The other eight reach a dead object some other way, and still compile.
+
+Refusing a reference result from a monadic operation on an rvalue `optional` that owns rejects two more kinds of correct program: a callable that returns a reference to something other than its argument, which outlives the call, and any such call used as a range-`for` initializer.
+`lookup` on an rvalue has no counterpart of the first: its result always refers into the map.
 
 ## What the correct uses have in common
 

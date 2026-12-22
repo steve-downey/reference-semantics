@@ -86,6 +86,9 @@ Found since, and not fixed:
 6. **Whether the `optional` issues go upstream.**
    The three implementation defects and the three candidate library issues in the [audit](catalogue/audit.md#optional-not-to-repeat) are filed in the author's fork, `steve-downey/optional`, issues 123 to 128.
    Still open: the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
+   On 22 December the author reported that LWG has little appetite for changing the monadic operations, so the route is a paper for LEWG that sets out the uses a change would prohibit; `lookup` on an rvalue map may be an easier case.
+   The entry's log has the objections, and [`lookup-lifetime-examples.md`](catalogue/lookup-lifetime-examples.md#what-a-refusal-would-prohibit) the start of that list.
+   The draft LWG issue on the branch `lwg-optional-rvalue-reference-result` was written before this.
 7. **Merged branches still present here**: `hazard-cases`, `rule-catalogue`, `rule-catalog`, `transcode-fixes`, `variant-theory`, `resource-holding` and `lending-declaration-wording`, each with a worktree.
    The author was asked whether to remove them and has not answered.
 

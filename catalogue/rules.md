@@ -1002,6 +1002,23 @@ For `optional` the behaviour is fixed, so the entry will carry a **Not to repeat
 `expected` does not follow it.
 The difference is recorded for closer examination, which the author asked for, and not settled as an acceptance.
 
+**Log.**
+2026-12-10 — The author ruled that the member operations refuse a reference result on an rvalue owner that does not lend.
+2026-12-22 — The author reported how the `optional` case was received in LWG: little appetite for changing the monadic operations.
+Two objections were made, given here in paraphrase.
+The reference need not be into the object the callable was handed: a callable that looks its argument up in another map and returns a reference to what it finds is refused with the rest, and that was called paternalistic even for someone who takes value category to stand for lifetime.
+And a callable whose result does not depend on its input is not a fringe case.
+The first is the Cost this entry already records.
+The author's conclusions: the route is a paper, not an issue; a change to these operations would be an uphill battle in LEWG; and the author had forgotten the range-`for` over an `optional` in place of `if`.
+**Agent's reading of that last point, unconfirmed.** It is a second safe use a refusal on the pair of types would reject: as a for-range-initializer the call's temporaries last for the loop, so the same call that dangles in an `if` is correct in a `for`.
+The probe `optional-transform-kept-safe` runs the four: kept in a variable and as the condition of an `if`, stack-use-after-scope; a reference to another map's element, and the same call in a range-`for`, clean; GCC 16 and Clang 23 alike.
+This bears on `std::optional` and `std::expected`, and on what the `expected` paper says of the reference implementation; it does not reopen the ruling for the Beman members, which is the author's to revisit.
+2026-12-22 — The author on `lookup`: a change there may be easier, and it is still LEWG's to decide, with a different balance.
+The range-`for` makes `for (int x : make_map().lookup(key))` safe too, so whether `lookup() &&` should exist is a design decision: whether to make "build a container on the fly to look up one element" ill-formed.
+It is the question of whether value category stands for lifetime again; modifying an rvalue can be valid, and the library still has many `&& = delete` overloads.
+What it needs is a paper for LEWG that sets out the uses a change would prohibit.
+[`lookup-lifetime-examples.md`](lookup-lifetime-examples.md) has the start of that list: of its nine correct programs, five call `lookup` on a temporary map.
+
 ## parameter-loan
 
 **Question.** May a handle be made from a temporary when it is only a parameter?
