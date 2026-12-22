@@ -45,16 +45,17 @@ constexpr auto witness_count() const noexcept -> size_t;
 template<class HANDLER>
   constexpr auto visit(HANDLER&& handler) const
       noexcept($error-set-nothrow-copy-v$<ERRORS...> &&
-               $error-set-nothrow-invocable-v$<HANDLER, ERRORS...>) -> decltype(auto);
+               $error-set-nothrow-invocable-v$<HANDLER, ERRORS...> &&
+               $error-set-nothrow-decay-v$<HANDLER, ERRORS...>) -> auto;
 ```
 
 [x+9]{.pnum} *Preconditions*: `witness_count()` is 1.
 
 [x+10]{.pnum} *Effects*: Invokes `handler` with the single witnessed value.
 
-[x+11]{.pnum} *Returns*: The result of that invocation.
+[x+11]{.pnum} *Returns*: The result of that invocation, as a value. A reference result is copied: `handler` is handed a copy of the witness, which is destroyed when `visit` returns.
 
-[x+12]{.pnum} *Remarks*: The precondition is checked rather than assumed. Every value produced by short-circuiting composition satisfies it; a subset with more than one witness, which only accumulating composition produces, has no single value to hand back, and answering with the leftmost would turn a dropped error into a quiet wrong answer. For such a value, use `witness` per alternative, guarded by `holds` or `witness_count`. The exception specification is that of copying the witness out and invoking `handler` on it as an rvalue, for every alternative; a violated precondition stops the program and does not throw.
+[x+12]{.pnum} *Remarks*: The precondition is checked rather than assumed. Every value produced by short-circuiting composition satisfies it; a subset with more than one witness, which only accumulating composition produces, has no single value to hand back, and answering with the leftmost would turn a dropped error into a quiet wrong answer. For such a value, use `witness` per alternative, guarded by `holds` or `witness_count`. The exception specification is that of copying the witness out, invoking `handler` on it as an rvalue, and copying a reference result to a value, for every alternative; a violated precondition stops the program and does not throw.
 
 :::
 

@@ -42,7 +42,16 @@ IFS=$'\n\t'
 
 readonly REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
-SPECGEN="${SPECGEN:-specgen}"
+# specgen is a dev dependency of this project, pinned in pyproject.toml,
+# so by default it runs from the project's environment through uv.
+# `--project` because the render runs from a scratch directory, where uv would
+# otherwise not find the project. SPECGEN names a different executable.
+if [[ -n "${SPECGEN:-}" ]]; then
+    SPECGEN_CMD=("$SPECGEN")
+else
+    SPECGEN_CMD=("${UV:-uv}" run --project "$REPO_ROOT" --quiet specgen)
+fi
+readonly -a SPECGEN_CMD
 GCC_TOOLCHAIN="${GCC_TOOLCHAIN:-}"
 OUT_DIR="${1:-$REPO_ROOT/papers/wording}"
 
@@ -76,8 +85,9 @@ if [[ -n "$GCC_TOOLCHAIN" ]]; then
 fi
 readonly -a CLANG_ARGS
 
-if ! command -v "$SPECGEN" > /dev/null 2>&1; then
-    echo "gen-wording: error: '$SPECGEN' not found; set SPECGEN to its path" >&2
+if ! "${SPECGEN_CMD[@]}" --version > /dev/null 2>&1; then
+    echo "gen-wording: error: cannot run '${SPECGEN_CMD[*]}';" \
+        "run 'make venv', or set SPECGEN to a specgen executable" >&2
     exit 1
 fi
 
@@ -93,7 +103,7 @@ for entry in "${HEADERS[@]}"; do
     stem="${entry#*:}"
 
     echo "gen-wording: $header -> $stem.*"
-    "$SPECGEN" generate "$REPO_ROOT/include/beman/transpose/$header" \
+    "${SPECGEN_CMD[@]}" generate "$REPO_ROOT/include/beman/transpose/$header" \
         --emit-ir \
         --no-compile-commands \
         --output "$IR_DIR/$stem.ir.json" \
@@ -113,7 +123,7 @@ mkdir -p "$RENDER_DIR"
 echo "gen-wording: rendering ${#HEADERS[@]} documents as one paper"
 (
     cd "$RENDER_DIR"
-    "$SPECGEN" render "${render_args[@]}" \
+    "${SPECGEN_CMD[@]}" render "${render_args[@]}" \
         --backend mpark \
         --validate \
         --warnings-as-errors \
@@ -140,7 +150,7 @@ echo "gen-wording: rendering ${#HEADERS[@]} documents as one paper"
     cd "$RENDER_DIR"
     sha256sum transpose.*.md "$MANIFEST" > transpose.outputs.sha256
     {
-        "$SPECGEN" --version 2> /dev/null || echo "specgen (version not reported)"
+        "${SPECGEN_CMD[@]}" --version 2> /dev/null || echo "specgen (version not reported)"
         echo "clang args: ${CLANG_ARGS[*]}"
     } > transpose.generator
 )

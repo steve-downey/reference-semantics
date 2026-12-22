@@ -17,10 +17,10 @@ concurrency:
 
 jobs:
   beman-submodule-check:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.4
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-submodule-check.yml@1.7.6
 
   preset-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.4
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-preset-test.yml@1.7.6
     with:
       matrix_config: >
         [
@@ -52,7 +52,7 @@ jobs:
   # BEMAN_TYPECLASS_USE_MODULES builds tree_algorithms as a module;
   # transpose has no module interface and fingertree's cannot be built yet.
   build-and-test:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.4
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-build-and-test.yml@1.7.6
     with:
       matrix_config: >
         {
@@ -243,7 +243,7 @@ jobs:
         run: ctest --test-dir build --build-config Release --output-on-failure
 
   vcpkg-ci:
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.4
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-vcpkg-ci.yml@1.7.6
     with:
       port_name: beman-typeclass
       feature_combinations: |
@@ -255,4 +255,4 @@ jobs:
   create-issue-when-fault:
     needs: [preset-test, build-and-test, thread-sanitizer]
     if: failure() && github.event_name == 'schedule'
-    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.4
+    uses: bemanproject/infra-workflows/.github/workflows/reusable-beman-create-issue-when-fault.yml@1.7.6

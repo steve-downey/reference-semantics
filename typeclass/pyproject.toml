@@ -12,4 +12,18 @@ dev = [
     "clang-format==22.1.5",
     "gcovr>=8.6",
     "pre-commit>=4.5.1",
+    # Generates the P3200 wording (make wording). A native executable whose
+    # only wheel is x86_64 Linux; elsewhere the checked-in fragments suffice.
+    "beman-specgen==0.58.8; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
+
+# specgen comes from PyPI itself, whatever index the rest resolves against:
+# the wording is pinned to the generator version that wrote it, and a mirror
+# may lag behind the release.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+explicit = true
+
+[tool.uv.sources]
+beman-specgen = { index = "pypi" }

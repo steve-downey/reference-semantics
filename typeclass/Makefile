@@ -203,18 +203,22 @@ bash zsh: ## Run bash or zsh with the venv activated
 
 WORDING_DIR ?= papers/wording
 
+# specgen is a dev dependency (pyproject.toml); gen-wording.sh runs it with
+# `uv run`, so the venv target installs it.
 .PHONY: wording
+wording: venv
 wording: ## Regenerate the P3200 wording fragments from the headers
-	scripts/gen-wording.sh $(CURDIR)/$(WORDING_DIR)
+	UV=$(UV) scripts/gen-wording.sh $(CURDIR)/$(WORDING_DIR)
 
 .PHONY: wording-verify
 wording-verify: ## Check, without specgen, that the checked-in wording was generated from the current headers
 	scripts/wording-verify.sh $(CURDIR)/$(WORDING_DIR)
 
 .PHONY: wording-check
+wording-check: venv
 wording-check: ## Regenerate the wording with specgen and diff it against what is checked in
 	rm -rf $(BUILD_DIR)/wording-check
-	scripts/gen-wording.sh $(CURDIR)/$(BUILD_DIR)/wording-check
+	UV=$(UV) scripts/gen-wording.sh $(CURDIR)/$(BUILD_DIR)/wording-check
 	diff -r $(WORDING_DIR) $(BUILD_DIR)/wording-check
 
 .PHONY: clean-wording

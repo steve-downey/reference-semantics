@@ -100,6 +100,11 @@ struct kleisli_monoid {
  * `lifted_monoid<...>{element}` still initializes the element instance, and
  * for the reason `kleisli_monoid` holds its monad object: a caller's
  * stateful object is the one consulted.
+ *
+ * The function `combine` hands to `invoke` captures a copy of the element
+ * instance, not `this`, for the reason `kleisli_monoid`'s arrows capture a
+ * copy of their monad object: a deferred context, such as `sender`, runs the
+ * function after `combine` returns, when the monoid may be gone.
  */
 template <class APPLICATIVE_OBJECT, class CONTEXT,
           class ELEMENT_MONOID = Monoid<applicative_value_t<CONTEXT>>>
@@ -116,8 +121,6 @@ struct lifted_monoid {
     }
 
     auto combine(const CONTEXT &lhs, const CONTEXT &rhs) const -> CONTEXT {
-        // A copy of the element instance, not this: a deferred context, a
-        // sender for one, runs the closure after this monoid is gone.
         return d_applicative.invoke(
             [element = d_element](const A &a, const A &b) {
                 return element.combine(a, b);

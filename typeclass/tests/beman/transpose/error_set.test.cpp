@@ -222,6 +222,19 @@ TEST_CASE("error_set: visitation reaches the held alternative") {
     REQUIRE(from_beta.visit(tag) == 400);
 }
 
+TEST_CASE("error_set: visitation returns a value where the handler returns "
+          "a reference") {
+    // The handler is handed a copy of the witness, which is gone when visit
+    // returns, so a reference into it is copied to a value.
+    const set_ab held{err_alpha{6}};
+    const auto into = [](const auto &error) -> const int & {
+        return error.value;
+    };
+
+    static_assert(std::is_same_v<decltype(held.visit(into)), int>);
+    REQUIRE(held.visit(into) == 6);
+}
+
 TEST_CASE("error_set: widening preserves the held alternative") {
     set_a narrow{err_alpha{5}};
     set_abc wide{narrow};
@@ -845,23 +858,4 @@ TEST_CASE("fold_witnesses and collapse: constexpr, and collapse agrees with "
 // collapse<TARGET>(...), and every arm's result converts to it."
 TEST_CASE("eliminators: the negative controls were hand-verified") {
     SUCCEED("recorded in the comment above");
-}
-
-// visit hands the handler a copy of the witness, so a reference the handler
-// returns is decayed to a value.
-TEST_CASE("error_set visit returns a value", "[error_set][reference]") {
-    struct parse_error {
-        std::string msg;
-        bool operator==(const parse_error &) const = default;
-    };
-    struct io_error {
-        std::string msg;
-        bool operator==(const io_error &) const = default;
-    };
-    const bt::error_set<parse_error, io_error> e{
-        parse_error{std::string(40, 'x')}};
-    auto m =
-        e.visit([](const auto &x) -> const std::string & { return x.msg; });
-    static_assert(std::is_same_v<decltype(m), std::string>);
-    CHECK(m == std::string(40, 'x'));
 }

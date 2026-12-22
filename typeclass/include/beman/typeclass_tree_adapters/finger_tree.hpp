@@ -531,11 +531,11 @@ struct FingerTreeLayerFoldMap {
                 [&](const FingerDeep<Result>& d) -> Result {
                     std::optional<Result> acc;
                     const auto            step = [&](const Result& next) {
-                        // combine may return a reference into *acc, which
-                        // emplace would destroy before reading it.
                         if (acc) {
+                            // Made before emplace destroys *acc: combine may
+                            // return a reference to its left operand.
                             Result combined = combine(*acc, next);
-                            *acc            = std::move(combined);
+                            acc.emplace(std::move(combined));
                         } else
                             acc.emplace(next);
                     };

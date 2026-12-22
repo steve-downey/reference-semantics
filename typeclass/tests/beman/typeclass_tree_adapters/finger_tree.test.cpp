@@ -447,6 +447,25 @@ TEST_CASE("FingerTreeAdapter - ElementwiseFoldsAgreeWithTheNativeFoldable", "[ty
     }
 }
 
+TEST_CASE("FingerTreeAdapter - ElementwiseFoldTakesACombineThatReturnsItsOperand",
+          "[typeclass_tree_adapters::finger_tree]") {
+    // std::ranges::max returns a reference to one of its operands, sometimes
+    // the accumulator itself. Long strings keep the payload on the heap, so
+    // reading one after it is destroyed is visible to a sanitizer.
+    const auto text = [](const int& value) { return std::string(40, 'x') + std::to_string(value % 7); };
+
+    for (int n : k_sizes) {
+        for (const auto& tree : shapes_of(n)) {
+            CAPTURE(n);
+            std::string expected;
+            for (int i = 0; i < n; ++i)
+                expected = std::max(expected, text(i));
+
+            CHECK(ta::fold_map<std::string>(text, std::ranges::max, std::string{}, tree) == expected);
+        }
+    }
+}
+
 TEST_CASE("FingerTreeAdapter - ElementwiseFoldKeepsCallableAndMonoidState", "[typeclass_tree_adapters::finger_tree]") {
     const auto tree = by_snoc<ft::FingerTree<int>>(4);
     Numbered   numbered;
@@ -629,13 +648,4 @@ TEST_CASE("FingerTreeAdapter - CapabilityWrappersFoldThroughTheirBackingTree",
               [](const std::string& chunk) { return chunk; }, concat, std::string{}, rope.backing_tree()) ==
           rope.to_string());
     CHECK(shape(rope.backing_tree()).starts_with("[folds "));
-}
-
-// The combine may return a reference into its first argument, as
-// std::ranges::max does.
-TEST_CASE("the finger tree's layer fold reads a combine that returns its argument", "[fold_map][reference]") {
-    using T = ft::FingerTree<std::string>;
-    const auto t =
-        T::from_sequence({std::string(40, 'z'), std::string(40, 'b'), std::string(40, 'a'), std::string(40, 'c')});
-    CHECK(ta::fold_map<std::string>(std::identity{}, std::ranges::max, std::string{}, t) == std::string(40, 'z'));
 }
