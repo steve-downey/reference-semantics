@@ -219,6 +219,19 @@ We don't 'trust the programmer', but C++ is not a Safe Language."
 This is a statement about what can be proposed, not a ruling on any entry.
 **Agent's reading, unconfirmed.** It gives two measures for a refusal: how often the refused use is unsafe, and whether a safe spelling is on hand.
 Nothing in the catalogue measures the first; its examples are constructed, not counted from code in use.
+With that caveat, the cases the review has met, placed on the author's scale by the agent:
+
+| Case | Unsafe when | Safe spelling on hand | On the scale |
+|---|---|---|---|
+| A reference to an owned `string_view` from an rvalue `expected` ([owned-lender-reference](#owned-lender-reference)) | whenever the result is kept | return the view by value | usually; easy |
+| `value_or` with a temporary fallback into a view ([value-result-lender](#value-result-lender)) | whenever the result is kept | name the fallback | usually; easy |
+| `lookup()` on an rvalue map ([`lookup-lifetime-examples.md`](lookup-lifetime-examples.md#what-a-refusal-would-prohibit)) | the result outlives the expression or the loop | name the map | sometimes, with a spelling |
+| `transform` returning a reference, on an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)) | the reference is into the argument and is kept | return by value, or name the owner | sometimes; where LWG pushed back |
+| `or_else` on `expected<T&, E>` pointing the value into the owned error ([fixed-result-side](#fixed-result-side)) | the same | none: the operation fixes the result type | sometimes, with no spelling |
+| `and_then` or `or_else` returning an `expected` of a view ([wrapped-lender-result](#wrapped-lender-result)) | the view is into the argument and is kept | return an owning type | occasionally |
+| A pointer result ([value-result-lender](#value-result-lender)) | rarely | not needed | the author's line already: left to convention |
+
+Each "unsafe when" was run; the placement in the last column is a judgement.
 
 ## refusal-form
 
