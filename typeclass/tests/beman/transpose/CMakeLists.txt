@@ -197,10 +197,10 @@ catch_discover_tests(beman.transpose.tests.detail.canonical_set)
 
 # Compile-fail tests: each source must not compile, and the diagnostic must
 # match. A result that lends may not be made from an rvalue that does not
-# lend (catalogue: value-result-lender).
+# lend.
 function(transpose_add_compile_fail_test name regex)
     set(tgt beman.transpose.tests.fail.${name})
-    add_library(${tgt} OBJECT fail/${name}.cpp)
+    add_library(${tgt} OBJECT fail/${name}.test.cpp)
     target_link_libraries(${tgt} PRIVATE beman::transpose)
     set_target_properties(
         ${tgt}
