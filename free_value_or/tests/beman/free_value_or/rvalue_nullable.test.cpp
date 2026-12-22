@@ -101,10 +101,10 @@ static_assert(
 static_assert(std::is_same_v<decltype(fvo::reference_or(std::declval<int*>(), std::declval<int&>())), int&>);
 
 // ==========================================================================
-// A value result from an rvalue nullable that is not borrowed is the payload
-// type. The alternative converts to it, or the call is ill-formed (see
-// value_or_rvalue_view_fail.test.cpp): a different common type, such as
-// string_view for a string payload, could refer into the expiring payload.
+// A value result from an rvalue nullable that owns its payload does not
+// lend. A common type that does, such as string_view for a string payload,
+// could refer into the expiring payload, and the call is ill-formed (see
+// value_or_rvalue_view_fail.test.cpp).
 // ==========================================================================
 
 // An rvalue owning nullable with an alternative whose common type is the
