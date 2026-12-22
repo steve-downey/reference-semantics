@@ -302,8 +302,8 @@ All of it on 21 and 22 December 2026.
   The review branch was the split's commits cherry-picked onto `main`.
   Its first CI run failed on MSVC, Apple Clang and vcpkg, where the library has no `std::optional<T&>`; the tests are now guarded, and three refusal tests build only where the library declares that type a borrowed range.
   Pull request 67, merged as `ebcdb0a`.
-  The workspace's prefix is the tree of `rebinding-reference-pattern` with that `main` merged in, checked in a scratch clone.
-  The branch itself was not touched, so the pull back has not been made.
+  The author then had `main` merged into `rebinding-reference-pattern`, as `5dc79f6`, pushed to all three remotes.
+  The pull back of that branch changed nothing.
 - [vendored-copies](#vendored-copies): not done; the stage says why.
 - [library-mirrors](#library-mirrors): `main` is one commit on every remote each library has.
   `free_value_or`, `expected` and `typeclass` are on GitHub, `mimir` and `ceridwen`; `transcode` on GitHub and `ceridwen`; `overload` on GitHub only.
@@ -312,7 +312,7 @@ All of it on 21 and 22 December 2026.
 
 ### Against "When it is done"
 
-- Each prefix's tree is its upstream's, with the one exception of `typeclass/` given above.
+- Each prefix's tree is the tree of the upstream branch it tracks.
 - `conformance/run.sh` does not pass, and did not before: 246 of 254 hold with each compiler, and the eight that fail are the `beman-optional` and `std-optional` rows of [value-result-lender](catalogue/rules.md#value-result-lender) and [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping), which record what `optional` does and is not to change.
   The result is the same test for test as before the resync.
   `catalogue/probes/run.sh` gives the same lines as before, and the new probes' lines.

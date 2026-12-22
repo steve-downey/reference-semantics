@@ -16,12 +16,11 @@ Each library took one pull request, landed by merge commit.
 | `transcode/` | steve-downey/transcode, `main` | `d9a29be` | pull request 195 |
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `ed9937f` | pull request 22 |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `1bd63de`, with `main` at `ebcdb0a` merged in | pull request 67, to `main` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `5dc79f6`, which holds `main` at `ebcdb0a` | pull request 67, to `main` |
 | `expected/` | steve-downey/expected, `main` | `bbd5a8e` | pull request 43 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
 
-For every prefix but `typeclass/` the workspace's tree is the tree of the commit named, and a `git subtree pull` brings no change.
-`typeclass/` is the tree that merging `main` into `rebinding-reference-pattern` gives; that merge was made in a scratch clone to check it and has not been pushed, because the branch is the author's ([item 4](#what-waits-on-the-author)).
+For every prefix the workspace's tree is the tree of the commit named, and a `git subtree pull` brings no change.
 
 `main` is on GitHub (`origin`), `mimir` and `ceridwen`; a push goes to all three.
 There is no CI here, on purpose.
@@ -78,20 +77,16 @@ Found since, and not fixed:
    `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are pulled by each library's own script from `bemanproject/optional` and `bemanproject/expected`, not from the `steve-downey` repositories, and `free_value_or` carries patches on its copy.
    `steve-downey/expected`'s `main` is 96 commits ahead of `bemanproject/expected`'s and two behind, so the vendored `expected` cannot take the review until that goes to Beman.
    Nothing was done: see [vendored-copies](resync.md#vendored-copies).
-4. **`rebinding-reference-pattern` in `typeclass`.**
-   It is two commits of documentation past the `main` of 17 December, and `main` has since gained pull request 67.
-   Merging `main` into it, or rebasing it, gives the workspace's prefix exactly, and after that a `git subtree pull` of it brings no change.
-   The author was asked which, and has not answered; until then the prefix is ahead of the branch it tracks.
-5. **The papers changed.**
+4. **The papers changed.**
    `free_value_or/papers/free_value_or.tex` now states the one lending rule throughout, the Mandates included, in place of the payload-type rule; its PDF was not regenerated.
    `expected/papers/D4280R0.tex` now says the reference implementation refuses, in the primary template, calls that `std::expected` accepts, and does not decide whether the proposal should.
-6. **The reply to the reader's note** that began the `or_else` work.
+5. **The reply to the reader's note** that began the `or_else` work.
    It was drafted and not sent.
    It can now say the fix is on `steve-downey/expected`'s `main`.
-7. **Whether the `optional` issues go upstream.**
+6. **Whether the `optional` issues go upstream.**
    The three implementation defects and the three candidate library issues in the [audit](catalogue/audit.md#optional-not-to-repeat) are filed in the author's fork, `steve-downey/optional`, issues 123 to 128.
    Still open: the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
-8. **Merged branches still present here**: `hazard-cases`, `rule-catalogue`, `rule-catalog`, `transcode-fixes`, `variant-theory`, `resource-holding` and `lending-declaration-wording`, each with a worktree.
+7. **Merged branches still present here**: `hazard-cases`, `rule-catalogue`, `rule-catalog`, `transcode-fixes`, `variant-theory`, `resource-holding` and `lending-declaration-wording`, each with a worktree.
    The author was asked whether to remove them and has not answered.
 
 ## What comes next
@@ -108,7 +103,7 @@ Checked against GitHub on 22 December 2026.
 - Here: `lwg-optional-rvalue-reference-result`, one commit, a draft LWG issue for references from the monadic operations of an rvalue `optional`.
   It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes.
 - `steve-downey/expected`: pull request 31 is open and not in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
-- `steve-downey/typeclass`: `rebinding-reference-pattern`, as above, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
+- `steve-downey/typeclass`: `rebinding-reference-pattern`, two commits of documentation that are not on `main`, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
   Its `reintegrate` branch is on `mimir` and `ceridwen` and not on GitHub, and was left alone.
 - `steve-downey/transcode`: its own `dependabot-auto-merge.yml` fails at startup on every pull request.
   It is not one of the shared Beman workflows and was not touched.
@@ -126,7 +121,8 @@ Checked against GitHub on 22 December 2026.
 - A change goes back to its library by the [round trip](resync.md#the-round-trip).
   A split taken after a conflicted pull is a descendant of the library's `main` and has the workspace's prefix as its tree; this was the untried step, and it held for `free_value_or` and `expected`.
 - `typeclass` is the exception, because its prefix tracks a branch that is not `main`.
-  Its review branch was made by cherry-picking the split's commits onto `main`, and its pull back is of `rebinding-reference-pattern` once that holds the new `main`.
+  Its review branch was made by cherry-picking the split's commits onto `main`.
+  The author then had `main` merged into `rebinding-reference-pattern`, and the pull back was of that.
 - A commit that will be split into a library's history is worded for a reader of that library: it does not say "the workspace", and it cites no catalogue slug.
 - A library's CI builds on compilers this workstation does not have.
   MSVC, Apple Clang and GCC 15 have no `std::optional<T&>`, and the review's tests in `typeclass` are guarded for it.

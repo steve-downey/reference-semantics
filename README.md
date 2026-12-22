@@ -15,7 +15,7 @@ The commit that imported it records the upstream commit in a `git-subtree-split`
 |---|---|---|---|
 | `overload/` | steve-downey/overload, `main` | `986a22e`, on `term-of-a-loan` | `da85c06` |
 | `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `bbd5a8e` |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `1bd63de`, and `main` at `ebcdb0a` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `5dc79f6` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` | `ed9937f` |
 | `optional/` | bemanproject/optional, `main` | `a3cfc75` | `1023211` |
 | `transcode/` | steve-downey/transcode, `main` | `cf32117` | `d9a29be` |
@@ -25,7 +25,7 @@ Two have landed since, by merge commit, and their prefixes now track `main`.
 `typeclass/` still tracks its branch, which is two commits of documentation past `main`.
 
 "Now at" is as of 22 December 2026, when the review's changes were pushed back to each library and pulled in again; [`handoff.md`](handoff.md) has the state and [`resync.md`](resync.md) the record.
-For each prefix the workspace's tree is the tree of that commit; for `typeclass/` it is the tree of the branch with `main` merged in.
+For each prefix the workspace's tree is the tree of that commit.
 
 `overload/` is the model: own, lend, give, checked in Lean.
 `expected/docs/own-lend-give.md` is the model document it checks.
