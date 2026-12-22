@@ -221,17 +221,21 @@ This is a statement about what can be proposed, not a ruling on any entry.
 Nothing in the catalogue measures the first; its examples are constructed, not counted from code in use.
 With that caveat, the cases the review has met, placed on the author's scale by the agent:
 
-| Case | Unsafe when | Safe spelling on hand | On the scale |
-|---|---|---|---|
-| A reference to an owned `string_view` from an rvalue `expected` ([owned-lender-reference](#owned-lender-reference)) | whenever the result is kept | return the view by value | usually; easy |
-| `value_or` with a temporary fallback into a view ([value-result-lender](#value-result-lender)) | whenever the result is kept | name the fallback | usually; easy |
-| `lookup()` on an rvalue map ([`lookup-lifetime-examples.md`](lookup-lifetime-examples.md#what-a-refusal-would-prohibit)) | the result outlives the expression or the loop | name the map | sometimes, with a spelling |
-| `transform` returning a reference, on an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)) | the reference is into the argument and is kept | return by value, or name the owner | sometimes; where LWG pushed back |
-| `or_else` on `expected<T&, E>` pointing the value into the owned error ([fixed-result-side](#fixed-result-side)) | the same | none: the operation fixes the result type | sometimes, with no spelling |
-| `and_then` or `or_else` returning an `expected` of a view ([wrapped-lender-result](#wrapped-lender-result)) | the view is into the argument and is kept | return an owning type | occasionally |
-| A pointer result ([value-result-lender](#value-result-lender)) | rarely | not needed | the author's line already: left to convention |
+| Case | Unsafe when | Safe spelling on hand | Who has to know | On the scale |
+|---|---|---|---|---|
+| A temporary passed to a function as `optional<const T&>` ([parameter-loan](#parameter-loan)) | the receiver stores it beyond the call | name the temporary first | the receiver, an open-ended set, shown nothing | refused, in `optional` as shipped; the reason given was who has to know |
+| A reference to an owned `string_view` from an rvalue `expected` ([owned-lender-reference](#owned-lender-reference)) | whenever the result is kept | return the view by value | the caller who keeps the result, and the author of the callable when it is not written in place | usually; easy |
+| `value_or` with a temporary fallback into a view ([value-result-lender](#value-result-lender)) | whenever the result is kept | name the fallback | the caller, who wrote the whole expression | usually; easy |
+| `lookup()` on an rvalue map ([`lookup-lifetime-examples.md`](lookup-lifetime-examples.md#what-a-refusal-would-prohibit)) | the result outlives the expression or the loop | name the map | the caller, who wrote the whole expression; in a template, whoever instantiates it | sometimes, with a spelling |
+| `transform` returning a reference, on an rvalue owner ([reference-result-wrapping](#reference-result-wrapping)) | the reference is into the argument and is kept | return by value, or name the owner | the caller who keeps the result, and the author of the callable when it is not written in place | sometimes; where LWG pushed back |
+| `or_else` on `expected<T&, E>` pointing the value into the owned error ([fixed-result-side](#fixed-result-side)) | the same | none: the operation fixes the result type | the caller who keeps the result, and the author of the callable when it is not written in place | sometimes, with no spelling |
+| `and_then` or `or_else` returning an `expected` of a view ([wrapped-lender-result](#wrapped-lender-result)) | the view is into the argument and is kept | return an owning type | the caller who keeps the result, and the author of the callable when it is not written in place | occasionally |
+| A pointer result ([value-result-lender](#value-result-lender)) | rarely | not needed | the caller who keeps the result, and the author of the callable when it is not written in place | the author's line already: left to convention |
 
-Each "unsafe when" but the pointer row's has a probe that was run; "rarely" there, and the whole of the last column, are judgements.
+Each "unsafe when" but the pointer row's has a probe that was run; "rarely" there, and the whole of the last two columns, are judgements.
+The first row and the "who has to know" column were added after the author's account of 22 December in the log of [parameter-loan](#parameter-loan).
+Read down that column, the cases the review refuses differ from the one `optional` refuses: the party who has to know is usually at the call site, not an open-ended set of receivers.
+The exception is the callable, which is a receiver in the same sense; see the log of [callable-warrant](#callable-warrant).
 
 ## refusal-form
 
@@ -668,6 +672,13 @@ Every derived operation that wraps the user's function in a closure of its own, 
 This upholds the typeclass ruling of 6 December 2026, and narrows it: the named form is refused on an rvalue that does not declare that it lends.
 2026-12-08 — The author ruled on item 5, that the warrant is assumed, and confirmed shortest-lived for several arguments.
 The entry is settled.
+2026-12-22 — The author, after the reception recorded in [reference-result-wrapping](#reference-result-wrapping): for the monadic and higher-order functions it may make more sense to explain the obligations of the function, instead of banning, although the function argument may be the border to defend, rather than the return, which is less analysable in the type system.
+Not a ruling; the word is "may".
+**Agent's reading, unconfirmed.** This is the form this entry already has, a warrant that is stated and assumed, offered for the member operations as well, where [reference-result-wrapping](#reference-result-wrapping) now refuses.
+If it were ruled, that refusal and the four entries opened on 22 December would be decided by it.
+The argument is the border the second rule here speaks to, an argument good for the call and nothing longer, and what the function is handed is [element-handover](#element-handover)'s question.
+It is also where the function stands as the receiver does in [parameter-loan](#parameter-loan): it is handed a reference, and nothing shows it that the element is on its way out.
+The return type says only that a reference comes back, not what it refers to, which is the objection LWG made.
 
 ## nothrow-pointer-operations
 
@@ -997,6 +1008,7 @@ Not taken: decaying on an rvalue, which makes the result type depend on the oper
 - The similar case the author names appears to be the refusal [temporary-refusal](#temporary-refusal) records as refusing a safe loan, the loan to a parameter from a temporary used within the call, which [parameter-loan](#parameter-loan) holds open.
   If so, the two refusals are one pattern: safe for the call, unsafe once kept, refused, with an explicit form for the safe use.
   That suggests asking, when the explicit form is designed, whether one form can serve both.
+  The author's account of 22 December 2026, in the log of [parameter-loan](#parameter-loan), describes that case and gives its reason.
 - `beman::expected` does not declare `expected<T&, E>` a lender in its own headers; only `free_value_or` declares it, for its own purposes.
   The refusal rests on that declaration, so `expected` should make it itself.
 
@@ -1085,6 +1097,14 @@ The rules document, [R3][rd-r3], "It is a choice".
 
 **What would have settled it.** Whether the rule is stated as a choice with a cost, or the wrappers get a second, parameter-only form.
 It is the same question as [loan-term](#loan-term) asked of a signature.
+
+**Log.**
+2026-12-12 — The author ruled: no handle from a temporary, as a parameter or anywhere else.
+2026-12-22 — The author's account of the decision when `optional<T&>` was written, given for comparison with the other cases.
+A temporary passed in to a function was the borderline case.
+It was disallowed because, although the downward stack was fine, it was not at all clear to anyone receiving it, which is an open-ended set, that it was unsafe to store beyond the call.
+**Agent's reading, unconfirmed.** The reason given is who has to know, and not how often the use goes wrong: the party who can make it unsafe is the receiver, and nothing the receiver is handed shows the temporary.
+That is a third measure beside the two in the log of [temporary-refusal](#temporary-refusal), and the table there has a column for it.
 
 ## giving-wrapper
 
