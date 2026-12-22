@@ -113,4 +113,8 @@ variant-fun-twin c++26 -DC4 -DTWIN
 variant-fun-twin c++26 -DC5 -DBASE
 variant-fun-twin c++26 -DC5 -DTWIN
 variant-fun-select c++26
+resource-holding c++26 -DOP=1
+resource-holding c++26 -DOP=2
+resource-holding c++26 -DOP=3
+resource-holding c++26 -DOP=4
 CASES

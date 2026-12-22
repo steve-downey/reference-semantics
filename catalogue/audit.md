@@ -367,5 +367,5 @@ MSVC, libc++, and the modules.
 `transcode`'s codec tables, and two detail adaptors, `single_byte_decode` and `single_byte_encode`, which do not compile for an lvalue vector and are used nowhere.
 The `std::execution` adapter under `examples/`.
 `beman::optional` and `beman::expected` as typeclass contexts, since no instance is registered for them.
-Polymorphic allocator lifetimes.
+Polymorphic allocator lifetimes, which [resource-holding](rules.md#resource-holding) raises as an open entry.
 The correctness of the trees' algorithms.
