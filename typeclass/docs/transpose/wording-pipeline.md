@@ -17,8 +17,13 @@ make papers          # verify, then build the PDFs
 ```
 
 `make wording` runs [`scripts/gen-wording.sh`](../../scripts/gen-wording.sh),
-which needs `specgen` on `PATH` (or `SPECGEN=` pointing at it) and a Clang 22
-development install. If GCC's C++26 standard library is outside Clang's
+which runs specgen through `uv run`. specgen is a dev dependency in
+`pyproject.toml`: the PyPI package `beman-specgen`, pinned to one version and
+fetched from PyPI itself whatever index uv is otherwise configured with, since
+a mirror can lag the release. `make wording` depends on `make venv`, which
+installs it. The package is a native executable and its only wheel is x86_64
+Linux; to run some other build, set `SPECGEN=` to its path. specgen parses
+against the host's own standard library: if GCC's C++26 library is outside the
 default search path, set `GCC_TOOLCHAIN=` to its installation prefix. The
 generated fragments are checked in, so the paper builds without either.
 
@@ -62,8 +67,10 @@ fragment is drift by definition, and the September 2026 round of them took a
 pass of its own to carry back. Keep the normative text in `//!` and the
 rationale beside it in `///`, which is stripped.
 
-Generating needs specgen 0.58 or later; `transpose.generator` records the
-version that produced the checked-in fragments. One specgen gap remains
+To move to a new specgen, change the pin in `pyproject.toml`, run
+`make wording`, and commit the pin and the regenerated fragments together;
+`transpose.generator` records the version that produced the checked-in
+fragments. One specgen gap remains
 unreported: a description on a data member in a class body that routes it
 nowhere is dropped, without the routing error a member function gets. Put
 such wording in the class's own docblock instead, as `vector_traversable_impl`
