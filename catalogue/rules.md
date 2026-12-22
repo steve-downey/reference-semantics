@@ -231,7 +231,7 @@ With that caveat, the cases the review has met, placed on the author's scale by 
 | `and_then` or `or_else` returning an `expected` of a view ([wrapped-lender-result](#wrapped-lender-result)) | the view is into the argument and is kept | return an owning type | occasionally |
 | A pointer result ([value-result-lender](#value-result-lender)) | rarely | not needed | the author's line already: left to convention |
 
-Each "unsafe when" was run; the placement in the last column is a judgement.
+Each "unsafe when" but the pointer row's has a probe that was run; "rarely" there, and the whole of the last column, are judgements.
 
 ## refusal-form
 
