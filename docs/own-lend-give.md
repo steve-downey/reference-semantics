@@ -358,7 +358,8 @@ The two refusals in the table are the two ends of this.
 Lisa Lippincott's *Balancing the Books* (C++Now 2025 keynote) keeps a ledger for the same things.
 Steve was at the talk.
 The account here is taken from the slides, which Steve trusts over recollection and handwritten notes, and there is no recording.
-The correspondence below is a reading that has not been checked with her or confirmed by Steve.
+The correspondence below is a reading that has not been checked with her.
+Its account of a right and of an immunity, and its row for a loan passed on, are Steve's reading; the rest of the table has not been confirmed by Steve.
 
 An object has three tokens, for its value, its lifetime and its storage.
 A token is held in one of two ways.
@@ -370,11 +371,15 @@ A function interface says which tokens cross the call, and a path whose ledger d
 | --- | --- |
 | an owned alternative | the wrapper holds the right |
 | Lend, read-only | an immunity is issued |
-| a loan passed on | the holder of an immunity issues a further one |
+| a loan passed on | another name for the one immunity; no further one is issued |
 | Give | the value token is transferred; lifetime and storage stay |
 | may it be moved from | who holds the value token |
 | may a reference outlive the wrapper | the lifetime token |
 | the declaration, per type | `transfer_reference result = a`, per function |
+
+A loan is passed on by copying the handle.
+The talk lets the holder of an immunity issue a further one, and an earlier reading here booked the copy that way.
+It put an order on the copies that C++ does not have, and Steve dropped it on 4 December 2026 for the reading of [Values and places](#values-and-places): one immunity for the loan, and each copy a name for it.
 
 Give leaves the lifetime and storage tokens with the owner, who still destroys the object.
 The [`boost::optional<T&>` defect](#appendix-the-stolen-referent) is a debit with no credit: a value token spent by something that held only an immunity.
@@ -451,7 +456,7 @@ Phase 18 of the Lean plan, built on 6 December 2026, takes the term from the run
 ### Values and places
 
 Steve, thinking aloud, 4 December 2026, on why a copied handle sits badly in the ledger.
-Not a settled position.
+Not a settled position, but for one thing drawn from it: the reading of a copied immunity, which Steve took the same day and which is marked below.
 
 Copy is the strange operation.
 The value 5 is never created or destroyed.
@@ -482,7 +487,7 @@ What follows was drawn from that in the same session and has not been confirmed.
   The three words apply where a value denotes a place, which is what [Which types need the model](#which-types-need-the-model) says from the other side.
 - **An immunity is a fact and a right is a capability.** That a place keeps denoting its value is a fact, and a fact has any number of holders, in no order.
   The leave to change what a place denotes is a resource, and resources are what cannot be duplicated.
-  So a copied read-only handle would be no entry in the books, and a copied mutable handle stays a real disagreement, since C++ duplicates a capability there.
+  So a copied read-only handle issues nothing in the books, where it is one more name for the loan, and a copied mutable handle stays a real disagreement, since C++ duplicates a capability there.
   Steve took this reading for the Lean ledger on 4 December 2026: one immunity for the loan, any number of handles that name it, and the loan out until the last is given back.
 - **What the lowering loses.** Who owns, which code shows only in a destructor and only if it is right.
   That a pointer is a loan, which is why the warrant is declared.
@@ -1547,3 +1552,6 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
   [Two facts, kept apart](#two-facts-kept-apart) had a reference template argument as a declaration, and it is not one.
 - 2026-12-10. [For a typeclass](#for-a-typeclass) follows Steve's rulings of 7 to 10 December: the plain verbs decay a reference result and a named form keeps it, the warrant of a function is assumed, a member `transform` is refused on an rvalue owner that does not lend, and a value result that declares it lends is refused from an rvalue that does not.
   The open points on a reference result from `fmap` and on a value result that is itself a lender are settled.
+- 2026-12-22. [The accounting](#the-accounting) follows the reading of a copied immunity taken on 4 December.
+  Its table had a loan passed on as a further immunity issued by the holder, which is the reading that was dropped.
+  The account of a right and of an immunity is marked as Steve's reading, and [Values and places](#values-and-places) says which of its points is settled.
