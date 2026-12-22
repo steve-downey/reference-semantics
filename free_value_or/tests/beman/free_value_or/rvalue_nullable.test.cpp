@@ -130,6 +130,39 @@ static_assert(std::is_same_v<decltype(fvo::value_or(std::declval<int*>(), std::d
 static_assert(std::is_same_v<decltype(fvo::value_or(std::declval<std::string*>(), std::declval<std::string_view>())),
                              std::string_view>);
 
+// or_construct names its result type, so the same mandate applies to Ret (see
+// or_construct_rvalue_view_fail.test.cpp). A decltype does not instantiate the
+// body, so these are run in the test case below.
+TEST_CASE("a result that lends keeps a fallback that cannot expire", "[rvalue][fallback]") {
+    using namespace std::literals;
+    static const std::string              named{"a named string, not in the small buffer"};
+    const std::optional<std::string_view> none;
+    // An lvalue fallback is an object the caller named.
+    CHECK(fvo::value_or(none, named) == named);
+    CHECK(fvo::or_invoke(none, []() -> const std::string& { return named; }) == named);
+    CHECK(fvo::or_construct<std::string_view>(none, named) == named);
+    // A temporary that itself lends leaves its referent alone.
+    CHECK(fvo::value_or(none, "lit"sv) == "lit"sv);
+    CHECK(fvo::or_invoke(none, [] { return "lit"sv; }) == "lit"sv);
+    // A temporary of a non-class type owns nothing a view could be made into.
+    CHECK(fvo::or_construct<std::string_view>(none, named.data(), std::size_t{7}) == "a named"sv);
+    CHECK(fvo::value_or(none, "lit") == "lit"sv);
+}
+
+TEST_CASE("or_construct keeps an explicit Ret where the payload cannot expire", "[rvalue][or_construct]") {
+    using namespace std::literals;
+    // An rvalue owning nullable, with Ret the payload type.
+    CHECK(fvo::or_construct<std::string>(std::optional<std::string>{}, "x") == "x");
+    // An lvalue nullable: the view is into an object the caller named.
+    const std::optional<std::string> named{"a long string, not in the small buffer"};
+    CHECK(fvo::or_construct<std::string_view>(named, "x") == "a long string, not in the small buffer"sv);
+    // A borrowed rvalue does not own its referent.
+    int i = 4;
+    CHECK(fvo::or_construct<long>(&i, 0L) == 4L);
+    std::string s{"another string, also not in the small buffer"};
+    CHECK(fvo::or_construct<std::string_view>(&s, "x") == "another string, also not in the small buffer"sv);
+}
+
 // ==========================================================================
 // Bootstrap
 // ==========================================================================

@@ -304,23 +304,28 @@ foreach(fn IN ITEMS value_or or_invoke or_construct)
     )
 endforeach()
 fvo_add_compile_fail_test(
-    fvo.fail.value_or_fallback_temporary
-    value_or_fallback_temporary_fail.test.cpp
+    fvo.fail.or_construct_initlist_rvalue_view
+    or_construct_initlist_rvalue_view_fail.test.cpp
+    "or_construct: a result that lends may not be made from an rvalue nullable"
+)
+fvo_add_compile_fail_test(
+    fvo.fail.value_or_temporary_alternative
+    value_or_temporary_alternative_fail.test.cpp
     "value_or: a result that lends may not be made from a fallback"
 )
 fvo_add_compile_fail_test(
-    fvo.fail.or_invoke_fallback_temporary
-    or_invoke_fallback_temporary_fail.test.cpp
+    fvo.fail.or_invoke_temporary_alternative
+    or_invoke_temporary_alternative_fail.test.cpp
     "or_invoke: a result that lends may not be made from an invocable"
 )
 fvo_add_compile_fail_test(
-    fvo.fail.or_construct_fallback_temporary
-    or_construct_fallback_temporary_fail.test.cpp
+    fvo.fail.or_construct_temporary_argument
+    or_construct_temporary_argument_fail.test.cpp
     "or_construct: a result that lends may not be made from an argument"
 )
 fvo_add_compile_fail_test(
-    fvo.fail.or_construct_initlist_view
-    or_construct_initlist_view_fail.test.cpp
+    fvo.fail.or_construct_initlist_lender
+    or_construct_initlist_lender_fail.test.cpp
     "or_construct: a result that lends may not be made from an initializer_list"
 )
 
