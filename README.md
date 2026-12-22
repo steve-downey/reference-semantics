@@ -14,7 +14,7 @@ The commit that imported it records the upstream commit in a `git-subtree-split`
 | Prefix | Upstream | Imported at | Now at |
 |---|---|---|---|
 | `overload/` | steve-downey/overload, `main` | `986a22e`, on `term-of-a-loan` | `da85c06` |
-| `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `bbd5a8e` |
+| `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `d78a85e` |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `5dc79f6` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` | `ed9937f` |
 | `optional/` | bemanproject/optional, `main` | `a3cfc75` | `1023211` |

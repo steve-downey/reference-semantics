@@ -17,7 +17,7 @@ Each library took one pull request, landed by merge commit.
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `ed9937f` | pull request 22 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `5dc79f6`, which holds `main` at `ebcdb0a` | pull request 67, to `main` |
-| `expected/` | steve-downey/expected, `main` | `bbd5a8e` | pull request 43 |
+| `expected/` | steve-downey/expected, `main` | `d78a85e` | pull requests 43 and 44 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
 
 For every prefix the workspace's tree is the tree of the commit named, and a `git subtree pull` brings no change.
