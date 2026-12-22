@@ -17,7 +17,6 @@ struct emp {
     std::string name;
 };
 std::optional<emp> find_emp() { return emp{std::string(64, 'x')}; }
-std::optional<const std::string &> name(const emp &e) { return e.name; }
 } // namespace
 
 void check() {

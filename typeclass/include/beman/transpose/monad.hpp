@@ -359,6 +359,9 @@ struct derive_monad : protected Impl {
                      detail::keep(std::forward<REST>(rest))...)](this auto &&me,
                                                                  auto &&head) {
                     auto &monad = detail::use_kept<decltype(me) &>(s);
+                    // Empty, and not read, when there are no further
+                    // operands.
+                    static_cast<void>(rs);
                     if constexpr (sizeof...(REST) == 0) {
                         return monad.pure(
                             std::invoke(detail::use_kept<decltype(me)>(fn),

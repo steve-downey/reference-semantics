@@ -64,7 +64,10 @@ struct emp {
     std::string name;
 };
 std::optional<emp> find_emp() { return emp{s('x')}; }
+#if defined(__cpp_lib_optional) && __cpp_lib_optional >= 202506L
+// A handle: a context of a reference, where the library has one.
 std::optional<const std::string &> name(const emp &e) { return e.name; }
+#endif
 
 } // namespace
 
@@ -136,8 +139,10 @@ TEST_CASE("a result that lends from an operand that lends",
           "[reference][lends]") {
     auto o = find_emp();
     SECTION("an lvalue owner") {
+#if defined(__cpp_lib_optional) && __cpp_lib_optional >= 202506L
         auto r = bt::bind(o, name);
         CHECK(&*r == &o->name);
+#endif
         auto v =
             bt::fmap([](const emp &e) { return std::string_view(e.name); }, o);
         CHECK(v->data() == o->name.data());
