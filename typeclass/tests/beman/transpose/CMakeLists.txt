@@ -196,8 +196,7 @@ target_link_libraries(
 catch_discover_tests(beman.transpose.tests.detail.canonical_set)
 
 # Compile-fail tests: each source must not compile, and the diagnostic must
-# match. A result that lends may not be made from an rvalue that does not
-# lend.
+# match.
 function(transpose_add_compile_fail_test name regex)
     set(tgt beman.transpose.tests.fail.${name})
     add_library(${tgt} OBJECT fail/${name}.test.cpp)
@@ -215,13 +214,16 @@ function(transpose_add_compile_fail_test name regex)
     set_tests_properties(${tgt} PROPERTIES PASS_REGULAR_EXPRESSION "${regex}")
 endfunction()
 
-transpose_add_compile_fail_test(fmap_view_rvalue "fmap: a result that lends may not be made from an rvalue")
-
-# The other three return a handle, std::optional<T&>, and are refused because
-# that type declares that it lends, by enable_borrowed_range. A standard
-# library without P2988 has no such type, and one that has the type and not
-# yet the declaration, as libc++ 23, lets the handle through; in neither does
-# the source fail for the reason tested.
+# kleisli binds the result of its first function, a temporary that ends
+# inside the composition, so a second function that returns a handle into it
+# is refused. fmap and bind do not refuse a result that lends from an rvalue
+# operand: reference_rules.test.cpp has what they accept.
+#
+# The handle in the test is std::optional<T&>, refused because that type
+# declares that it lends, by enable_borrowed_range. A standard library without
+# P2988 has no such type, and one that has the type and not yet the
+# declaration, as libc++ 23, lets the handle through; in neither does the
+# source fail for the reason tested.
 include(CheckCXXSourceCompiles)
 check_cxx_source_compiles(
     "
@@ -237,7 +239,5 @@ int main() {}
     BEMAN_TRANSPOSE_TESTS_HAS_OPTIONAL_REFERENCE
 )
 if(BEMAN_TRANSPOSE_TESTS_HAS_OPTIONAL_REFERENCE)
-    transpose_add_compile_fail_test(bind_handle_rvalue "bind: a result that lends may not be made from an rvalue")
-    transpose_add_compile_fail_test(fmap_handle_rvalue "fmap: a result that lends may not be made from an rvalue")
     transpose_add_compile_fail_test(kleisli_handle_rvalue "kleisli: a result that lends may not be made from an rvalue")
 endif()

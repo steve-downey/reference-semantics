@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -167,4 +168,42 @@ TEST_CASE("a result that lends from an operand that lends",
         static_assert(std::is_same_v<decltype(r), std::optional<std::string>>);
         CHECK(*r == s('x'));
     }
+}
+
+TEST_CASE("a result that lends from an rvalue owner is the caller's to keep",
+          "[reference][lends]") {
+    // fmap and bind do not refuse these. A result that refers into the
+    // function's argument is good until the operand is destroyed, at the end
+    // of the full-expression; one that refers elsewhere outlives it.
+    const auto view_of = [](const emp &e) { return std::string_view(e.name); };
+    static_assert(std::is_same_v<decltype(bt::fmap(view_of, find_emp())),
+                                 std::optional<std::string_view>>);
+
+    SECTION("a view into the argument, used within the full-expression") {
+        const std::size_t size = bt::fmap(view_of, find_emp())->size();
+        CHECK(size == s('x').size());
+        const std::string copy(*bt::fmap(view_of, find_emp()));
+        CHECK(copy == s('x'));
+    }
+    SECTION("a view of something that outlives the operand") {
+        const std::string table = s('t');
+        auto r = bt::fmap([&](const emp &) { return std::string_view(table); },
+                          find_emp());
+        CHECK(r->data() == table.data());
+    }
+#if defined(__cpp_lib_optional) && __cpp_lib_optional >= 202506L
+    SECTION("a handle into the argument, used within the full-expression") {
+        static_assert(std::is_same_v<decltype(bt::bind(find_emp(), name)),
+                                     std::optional<const std::string &>>);
+        const std::size_t size = bt::bind(find_emp(), name)->size();
+        CHECK(size == s('x').size());
+    }
+    SECTION("a handle to something that outlives the operand") {
+        const std::string table = s('t');
+        auto r = bt::bind(find_emp(), [&](const emp &) {
+            return std::optional<const std::string &>(table);
+        });
+        CHECK(&*r == &table);
+    }
+#endif
 }

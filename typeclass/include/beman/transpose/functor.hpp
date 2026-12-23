@@ -241,10 +241,9 @@ inline constexpr bool context_lends_v = [] {
     }
 }();
 
-/** Whether a result keeps a loan the operation refuses from an rvalue: a
- * context that lends, or that holds an element that lends. A pointer lends,
- * but a pointer result is left to convention: pointers are too common to
- * refuse.
+/** Whether a result keeps a loan: a context that lends, or that holds an
+ * element that lends. A pointer lends, but a pointer result is left to
+ * convention: pointers are too common to refuse.
  */
 template <class C>
 inline constexpr bool keeps_loan_v = [] {
@@ -268,6 +267,24 @@ inline constexpr bool operand_lends_v =
 
 } // namespace detail
 
+// Results that refer into an rvalue operand
+//
+// `fmap` and `bind` hand the function an element of their operand, and when
+// the operand is an rvalue that element expires with it. The function may
+// return a result that lends, a `string_view` or an `optional<T&>`, and
+// neither verb refuses it: what the function returns need not refer into its
+// argument, and the result type does not say which it does. So the
+// obligation is the caller's. A result that refers into the function's
+// argument is used before the operand is destroyed, within the
+// full-expression, and is not kept in a variable. To keep it, name the
+// operand and call the verb on the lvalue, or have the function return an
+// owner.
+//
+// `kleisli` is different, and does refuse. The operand it binds is the result
+// of its first function, a temporary made and destroyed inside the
+// composition, so a result that refers into it is dead before the caller has
+// it. The traits above are what it tests.
+
 /** Operation object for Functor's `fmap`.
  *
  * The container type keys the lookup and is deduced from the second
@@ -285,12 +302,8 @@ struct fmap_fn {
     [[nodiscard]] constexpr auto operator()(F &&function, T &&value) const
         noexcept(noexcept(TC.fmap(std::forward<F>(function),
                                   std::forward<T>(value)))) {
-        static_assert(
-            !detail::keeps_loan_v<decltype(TC.fmap(std::forward<F>(function),
-                                                   std::forward<T>(value)))> ||
-                detail::operand_lends_v<T>,
-            "fmap: a result that lends may not be made from an rvalue that "
-            "does not lend; call fmap on an lvalue");
+        // A result that lends is not refused from an rvalue operand: see
+        // "Results that refer into an rvalue operand" above.
         return TC.fmap(std::forward<F>(function), std::forward<T>(value));
     }
 };

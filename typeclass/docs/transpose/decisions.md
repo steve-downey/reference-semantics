@@ -5447,6 +5447,15 @@ not exist, so `sequence` and `array` have to decay whatever is decided here.
   form. Not a ruling.
 - 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
   Decision above.
+- 2026-12-23 — Ruling (Steve), in an interview: `fmap` and `bind` do not refuse a result that lends from an rvalue operand that does not.
+  The decay above is unchanged, so this is about a value result that is itself a lender, a `string_view` or an `optional<T&>` returned by the function.
+  Both verbs had refused it since 9 December, as a `static_assert` on the type of the result and the value category of the operand.
+  The ground for withdrawing it is that value category is not lifetime: what the function returns need not refer into its argument, and the type of the result does not say which it does, so the test refused sound calls with the ones that dangle.
+  The obligation is stated at the verbs in `functor.hpp` in place of the refusal: a result that refers into the function's argument is used before the operand is destroyed, and is not kept.
+  The same ruling was made the same day for the member operations of `beman::expected`.
+  `kleisli` still refuses, and was not ruled on.
+  Its operand is the result of its first function, a temporary that ends inside the composition, so a result that refers into it is dead before the caller has it, and the caller has no expression in which to use it.
+  Tests: `reference_rules.test.cpp`, "a result that lends from an rvalue owner is the caller's to keep"; the compile-fail tests for `fmap` and `bind` are removed and the one for `kleisli` stays.
 
 ---
 
