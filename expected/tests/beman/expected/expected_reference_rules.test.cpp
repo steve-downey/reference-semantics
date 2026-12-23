@@ -228,8 +228,9 @@ TEST_CASE("R3 and R4: an owner on its way out does not lend", "[rules][R3][R4]")
 }
 
 TEST_CASE("R3 and R4: a monadic operation keeps a reference result where the side it reads lends", "[rules][R3][R4]") {
-    // On an rvalue whose read side is owned the same calls are ill-formed: the
-    // ..._reference_result_fail and and_then_rvalue_lent_result_fail tests.
+    // On an rvalue whose read side is owned the same calls are accepted, and
+    // the result is the caller's to use before the expected is destroyed:
+    // expected_rvalue_result.test.cpp.
     std::string                 s = "a";
     expected<std::string, int>  owner(s);
     expected<std::string&, int> handle(s);
