@@ -90,6 +90,23 @@ function(refusal_test name source defs labels pattern)
     set_tests_properties("${name}" "${name}-control" PROPERTIES LABELS "${labels}")
 endfunction()
 
+# An acceptance: a call a rule says the operation accepts from an rvalue.  It
+# must compile, and so must its control, the same call from an lvalue.
+function(acceptance_test name source defs labels)
+    set(cmd ${CMAKE_CXX_COMPILER} -std=c++26 -fsyntax-only ${defs} ${include_flags} "${source}")
+    add_test(NAME "${name}" COMMAND ${cmd})
+    add_test(NAME "${name}-control" COMMAND ${cmd} -DCONTROL)
+    set_tests_properties("${name}" "${name}-control" PROPERTIES LABELS "${labels}")
+endfunction()
+
+# An acceptance for each of the wrapper rows named.
+function(acceptance slug case)
+    foreach(row ${ARGN})
+        acceptance_test("${slug}/${row_${row}}/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/refusal/refusal.cpp"
+                        "-DROW=${row};-DCASE_${case}" "${slug};${row_${row}};acceptance")
+    endforeach()
+endfunction()
+
 # A refusal for each of the wrapper rows named.
 function(refusal slug case pattern)
     foreach(row ${ARGN})
@@ -108,9 +125,9 @@ set(and_then_rows beman_optional std_optional expected_value expected_error expe
 
 refusal(refusal-form names_deleted "error:[^\n]*deleted" ${all_rows})
 refusal(value-result-lender fallback_temporary - ${monadic_rows})
-refusal(value-result-lender transform_handle - ${monadic_rows})
-refusal(value-result-lender and_then_handle - ${and_then_rows})
-refusal(reference-result-wrapping transform_reference - ${monadic_rows})
+acceptance(value-result-lender transform_handle ${monadic_rows})
+acceptance(value-result-lender and_then_handle ${and_then_rows})
+acceptance(reference-result-wrapping transform_reference ${monadic_rows})
 
 # free_value_or: the functions, over std::optional and the beman handles.
 case_executable(free_value_or free_value_or/runtime.cpp)
@@ -132,9 +149,13 @@ function(typeclass_refusal slug case pattern)
     refusal_test("${slug}/typeclass/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/typeclass/refusal.cpp"
                  "-DCASE_${case}" "${slug};typeclass;refusal" "${pattern}")
 endfunction()
-typeclass_refusal(value-result-lender bind_handle -)
-typeclass_refusal(value-result-lender fmap_view -)
-typeclass_refusal(value-result-lender fmap_handle -)
+function(typeclass_acceptance slug case)
+    acceptance_test("${slug}/typeclass/${case}" "${CMAKE_CURRENT_SOURCE_DIR}/typeclass/refusal.cpp"
+                    "-DCASE_${case}" "${slug};typeclass;acceptance")
+endfunction()
+typeclass_acceptance(value-result-lender bind_handle)
+typeclass_acceptance(value-result-lender fmap_view)
+typeclass_acceptance(value-result-lender fmap_handle)
 
 # transcode: the views.
 case_executable(transcode transcode/runtime.cpp)

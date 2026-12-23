@@ -1,8 +1,10 @@
 // conformance/refusal/refusal.cpp                                     -*-C++-*-
-// Calls a rule says are ill-formed, one per compilation, selected by
-// -DROW=<row struct> and -DCASE_<name>.  With -DCONTROL the same call is made
-// from an lvalue, and must compile: that is what shows the case fails for the
-// reason the rule gives and not for another.
+// Calls a rule says are ill-formed, and calls a rule says an operation accepts
+// from an rvalue, one per compilation, selected by -DROW=<row struct> and
+// -DCASE_<name>.  With -DCONTROL the same call is made from an lvalue, and must
+// compile: for a refusal that is what shows the case fails for the reason the
+// rule gives and not for another.  Which a case is, a refusal or an
+// acceptance, is said where it is registered, in ../CMakeLists.txt.
 // catalogue/rules.md#refusal-form, #value-result-lender, #reference-result-wrapping.
 
 #include <conformance/rows.hpp>
@@ -63,15 +65,18 @@ template <class Rw> [[maybe_unused]] void run() {
     else
         (void)o.error_or(OPERAND(fallback));
 #elif defined(CASE_transform_handle)
-    // value-result-lender: a borrowed result made from an rvalue owner.
+    // value-result-lender, "What a function returns": a borrowed result made
+    // from an rvalue owner is accepted, and is the caller's to keep.
     auto o = R::own(S{"o"});
     (void)side_transform(OPERAND(o), [](const S& s) { return std::string_view(s.s); });
 #elif defined(CASE_and_then_handle)
-    // value-result-lender: a lent handle returned from an rvalue owner's continuation.
+    // value-result-lender, "What a function returns": a lent handle returned
+    // from an rvalue owner's continuation is accepted.
     auto o = R::own(S{"o"});
     (void)side_and_then(OPERAND(o), [](const S& s) { return make_lent<const std::string>(s.s); });
 #elif defined(CASE_transform_reference)
-    // reference-result-wrapping: a reference result on an rvalue owner is refused.
+    // reference-result-wrapping: a reference result on an rvalue owner is
+    // wrapped, as on an lvalue.
     auto o = R::own(S{"o"});
     (void)side_transform(OPERAND(o), [](const S& s) -> const std::string& { return s.s; });
 #else

@@ -1,0 +1,171 @@
+--- a/include/beman/expected/expected.hpp	2026-12-23 11:11:19.637970040 -0500
++++ b/include/beman/expected/expected.hpp	2026-12-23 11:11:19.960241866 -0500
+@@ -880,52 +880,52 @@
+     constexpr auto and_then(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto and_then(F&& f) &&;
++    constexpr auto and_then(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto and_then(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto and_then(F&& f) const&&;
++    constexpr auto and_then(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+         requires std::is_constructible_v<T, T&>
+     constexpr auto or_else(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<T, T&&>
+-    constexpr auto or_else(F&& f) &&;
++    constexpr auto or_else(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<T, const T&>
+     constexpr auto or_else(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<T, const T&&>
+-    constexpr auto or_else(F&& f) const&&;
++    constexpr auto or_else(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+         requires std::is_constructible_v<E, E&>
+     constexpr auto transform(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto transform(F&& f) &&;
++    constexpr auto transform(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto transform(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto transform(F&& f) const&&;
++    constexpr auto transform(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+         requires std::is_constructible_v<T, T&>
+     constexpr auto transform_error(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<T, T&&>
+-    constexpr auto transform_error(F&& f) &&;
++    constexpr auto transform_error(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<T, const T&>
+     constexpr auto transform_error(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<T, const T&&>
+-    constexpr auto transform_error(F&& f) const&&;
++    constexpr auto transform_error(F&& f) const&& [[clang::lifetimebound]];
+ 
+     // \ref{expected.object.eq}, equality operators
+ 
+@@ -2771,44 +2771,44 @@
+     constexpr auto and_then(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto and_then(F&& f) &&;
++    constexpr auto and_then(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto and_then(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto and_then(F&& f) const&&;
++    constexpr auto and_then(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+     constexpr auto or_else(F&& f) &;
+     template <class F>
+-    constexpr auto or_else(F&& f) &&;
++    constexpr auto or_else(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+     constexpr auto or_else(F&& f) const&;
+     template <class F>
+-    constexpr auto or_else(F&& f) const&&;
++    constexpr auto or_else(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+         requires std::is_constructible_v<E, E&>
+     constexpr auto transform(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto transform(F&& f) &&;
++    constexpr auto transform(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto transform(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto transform(F&& f) const&&;
++    constexpr auto transform(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+     constexpr auto transform_error(F&& f) &;
+     template <class F>
+-    constexpr auto transform_error(F&& f) &&;
++    constexpr auto transform_error(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+     constexpr auto transform_error(F&& f) const&;
+     template <class F>
+-    constexpr auto transform_error(F&& f) const&&;
++    constexpr auto transform_error(F&& f) const&& [[clang::lifetimebound]];
+ 
+     // \ref{expected.void.eq}, equality operators
+ 
+@@ -4326,22 +4326,22 @@
+     constexpr auto and_then(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto and_then(F&& f) &&;
++    constexpr auto and_then(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto and_then(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto and_then(F&& f) const&&;
++    constexpr auto and_then(F&& f) const&& [[clang::lifetimebound]];
+ 
+     template <class F>
+     constexpr auto or_else(F&& f) &;
+     template <class F>
+-    constexpr auto or_else(F&& f) &&;
++    constexpr auto or_else(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+     constexpr auto or_else(F&& f) const&;
+     template <class F>
+-    constexpr auto or_else(F&& f) const&&;
++    constexpr auto or_else(F&& f) const&& [[clang::lifetimebound]];
+ 
+     // transform: f receives T& (value); error propagates as E; result is expected<U, E>
+     template <class F>
+@@ -4349,23 +4349,23 @@
+     constexpr auto transform(F&& f) &;
+     template <class F>
+         requires std::is_constructible_v<E, E&&>
+-    constexpr auto transform(F&& f) &&;
++    constexpr auto transform(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+         requires std::is_constructible_v<E, const E&>
+     constexpr auto transform(F&& f) const&;
+     template <class F>
+         requires std::is_constructible_v<E, const E&&>
+-    constexpr auto transform(F&& f) const&&;
++    constexpr auto transform(F&& f) const&& [[clang::lifetimebound]];
+ 
+     // transform_error: f receives E; value propagates as T&; result is expected<T&, G>
+     template <class F>
+     constexpr auto transform_error(F&& f) &;
+     template <class F>
+-    constexpr auto transform_error(F&& f) &&;
++    constexpr auto transform_error(F&& f) && [[clang::lifetimebound]];
+     template <class F>
+     constexpr auto transform_error(F&& f) const&;
+     template <class F>
+-    constexpr auto transform_error(F&& f) const&&;
++    constexpr auto transform_error(F&& f) const&& [[clang::lifetimebound]];
+ 
+     // \ref{expected.ref.eq}, equality operators
+ 
