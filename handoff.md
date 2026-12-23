@@ -77,6 +77,8 @@ Found since, and not fixed:
    `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are pulled by each library's own script from `bemanproject/optional` and `bemanproject/expected`, not from the `steve-downey` repositories, and `free_value_or` carries patches on its copy.
    `steve-downey/expected`'s `main` is 96 commits ahead of `bemanproject/expected`'s and two behind, so the vendored `expected` cannot take the review until that goes to Beman.
    Nothing was done: see [vendored-copies](resync.md#vendored-copies).
+   The author ruled on 23 December 2026 that pull requests go to the `steve-downey` forks and nothing goes to the Beman repositories yet: "I'm not ready to publish, yet."
+   So the vendored copies stay as they are until the author publishes.
 4. **The papers changed.**
    `free_value_or/papers/free_value_or.tex` now states the one lending rule throughout, the Mandates included, in place of the payload-type rule; its PDF was not regenerated.
    `expected/papers/D4280R0.tex` now says the reference implementation refuses, in the primary template, calls that `std::expected` accepts, and does not decide whether the proposal should.

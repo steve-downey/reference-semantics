@@ -179,6 +179,10 @@ The nested copies are pulled by each library's own script (`typeclass/scripts/ve
 `free_value_or` also carries patches on its vendored `optional`, so its copy was never going to equal the top-level one; a trial pull of it conflicts in two places over the spacing of a `requires` clause, and moves a `vendor-base` tag that is published.
 What a pull of `optional` alone would bring is workflow files in `typeclass` and eight lines in `free_value_or`, none of it from the review, so it was left for the same decision.
 
+**Decided, 23 December 2026, by the author.**
+Pull requests go to the `steve-downey` forks, and nothing goes to the Beman repositories yet: "I'm not ready to publish, yet."
+The stage stays not done until the author publishes; the nested copies are not pulled from anywhere else in the meantime.
+
 ### library-mirrors
 
 For each of the five `steve-downey` libraries, push `main` and every live branch to `mimir` and `ceridwen`, and delete there what was deleted on GitHub.
