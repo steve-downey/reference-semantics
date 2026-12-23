@@ -230,8 +230,9 @@ struct kleisli_composition {
     [[nodiscard]] constexpr auto operator()(ARGUMENT &&argument) const
         noexcept(noexcept(use_kept<const kleisli_composition &>(self).bind(
             f(std::forward<ARGUMENT>(argument)), g))) {
-        // f's result is an rvalue, so g may not return a result that lends
-        // unless that result, or its element, lends.
+        // f's result is a temporary that ends inside this call, so g may not
+        // return a result that lends unless that result, or its element,
+        // lends: the caller could not use it before it dangled.
         static_assert(
             !keeps_loan_v<
                 decltype(use_kept<const kleisli_composition &>(self).bind(
@@ -742,12 +743,8 @@ struct bind_fn {
         requires requires { TC.bind(std::declval<MA>(), std::declval<F>()); }
     [[nodiscard]] constexpr auto operator()(MA &&ma, F &&f) const
         noexcept(noexcept(TC.bind(std::forward<MA>(ma), std::forward<F>(f)))) {
-        static_assert(
-            !detail::keeps_loan_v<decltype(TC.bind(std::forward<MA>(ma),
-                                                   std::forward<F>(f)))> ||
-                detail::operand_lends_v<MA>,
-            "bind: a result that lends may not be made from an rvalue that "
-            "does not lend; call bind on an lvalue");
+        // A result that lends is not refused from an rvalue operand: see
+        // "Results that refer into an rvalue operand" in functor.hpp.
         return TC.bind(std::forward<MA>(ma), std::forward<F>(f));
     }
 };

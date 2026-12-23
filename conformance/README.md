@@ -16,7 +16,7 @@ A test is named `slug/row/case`.
 The slug is the rule's section in [the catalogue](../catalogue/rules.md), the row is the wrapper, and the case is what is checked.
 Each test carries the slug and the row as CTest labels, so `ctest -L <slug>` runs one rule and `ctest -L <row>` one wrapper.
 
-There are three kinds.
+There are four kinds.
 
 - **Static.** A property decided at compile time and reported at run time: a refusal by a deleted overload or a constraint, the category of every read, triviality.
   A failing static check fails its own test and leaves the rest to run.
@@ -26,6 +26,10 @@ There are three kinds.
   It holds when it does not compile.
   Each has a control, `<case>-control`, the same call from an lvalue, which must compile; a refusal whose control also fails shows a broken test, not a rule held.
   Where the rule names the refusal form, the diagnostic must match too: `refusal-form` requires the word "deleted".
+- **Acceptance.** A call a rule says an operation accepts from an rvalue, compiled on its own.
+  It holds when it compiles, and so must its control from an lvalue.
+  These are the calls that were refusals until the ruling of 23 December 2026: the result of a function handed to a monadic operation, `fmap` or `bind`.
+  Compiling them says nothing of whether a use of the result dangles; that is the caller's to see to, and the catalogue's probes run the uses.
 
 `optional` has shipped and will not change.
 Its rows carry the label `do-not-repeat`, and a cell of theirs that fails is recorded in the catalogue as a thing not to repeat or a library issue.
@@ -63,8 +67,8 @@ Cases that need an operation a row does not offer hold vacuously for it: `unexpe
 | [temporary-refusal](../catalogue/rules.md#temporary-refusal) | prvalue and xvalue referents and rvalue owners refused; lvalues bind; `reference_or` refuses an rvalue owner and a temporary fallback |
 | [loan-passes-on](../catalogue/rules.md#loan-passes-on) | a handle lends on in all four categories; no conversion adds a right |
 | [refusal-form](../catalogue/rules.md#refusal-form) | a temporary referent names a deleted function |
-| [value-result-lender](../catalogue/rules.md#value-result-lender) | a temporary fallback, a borrowed result from `transform`, a lent handle from `and_then` or `or_else`, each from an rvalue; for `typeclass`, `bind` and `fmap` returning a handle or a view from an rvalue `optional`; for `free-value-or`, temporary fallbacks to `value_or`, `or_invoke` and `or_construct`, and both `or_construct` overloads on an rvalue owner |
-| [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) | an lvalue owner wraps the reference; an rvalue owner refuses it |
+| [value-result-lender](../catalogue/rules.md#value-result-lender) | refused: a temporary fallback from an rvalue; for `free-value-or`, temporary fallbacks to `value_or`, `or_invoke` and `or_construct`, and both `or_construct` overloads on an rvalue owner. Accepted: a borrowed result from `transform`, a lent handle from `and_then` or `or_else`, each from an rvalue; for `typeclass`, `bind` and `fmap` returning a handle or a view from an rvalue `optional` |
+| [reference-result-wrapping](../catalogue/rules.md#reference-result-wrapping) | an lvalue owner wraps the reference, and so does an rvalue owner |
 | [lending-declaration](../catalogue/rules.md#lending-declaration) | `free-value-or`: the handles declare, in every category; owners do not; `transcode`: a view lends exactly when its base does |
 | [mutable-loan-sharing](../catalogue/rules.md#mutable-loan-sharing) | `transcode`: two iconv views from one adaptor, iterated in step, each give their own input |
 | [element-handover](../catalogue/rules.md#element-handover) | `typeclass`: `fold_left` and `fold_right` over a `vector`, and `fold_map` over `vector`, `FingerTree`, the rope, `BinaryTree`, `FringeTree` and a rose tree, each with a state that views an element |
@@ -73,6 +77,12 @@ Cases that need an operation a row does not offer hold vacuously for it: `unexpe
 | [consumer-conduct](../catalogue/rules.md#consumer-conduct) | `free-value-or`: `value_or`, `or_invoke` and `or_construct` take nothing from a lender's referent |
 
 Not yet covered: the typeclass verbs over other instances, and `variant`, which is not built.
+
+## State on 23 December 2026
+
+254 tests; GCC 16 and Clang 23 fail the same 2.
+Both are `value-result-lender/fallback_temporary`, in the two `optional` rows: `optional`'s `value_or` converts a temporary fallback to a result that lends, and `optional` will not change.
+Six cases that were refusals are acceptances since the ruling of 23 December 2026, and the `optional` rows hold them as the `expected` rows do.
 
 ## State on 12 December 2026
 

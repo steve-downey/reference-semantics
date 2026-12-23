@@ -261,6 +261,10 @@ So the two extensions the author names are not alike: the range-`for` makes the 
 Neither is visible to the operation; whether a temporary's life is extended is a fact of the place it is used, known to the compiler and to no type.
 The compilers know a little of it already: GCC warns on the second and fourth rows and Clang on the fourth, and neither warns when the result is kept in an `auto` variable or tested in an `if`, which dangle the same way.
 
+2026-12-23 — Four rows of the scale table above were ruled on: the reference to an owned `string_view`, `transform` returning a reference on an rvalue owner, `or_else` pointing the value into the owned error, and `and_then` or `or_else` returning an `expected` of a view.
+Each is accepted, with the callable's obligation stated; see [reference-result-wrapping](#reference-result-wrapping).
+The refusals that stand are the ones the author's statement of 22 December places at a construction or conversion.
+
 ## refusal-form
 
 **Question.** How is a refusal written: as a deleted overload, or as a candidate that is not there?
@@ -471,6 +475,10 @@ The libc++ that clang 23 uses here (`_LIBCPP_VERSION` 240000) has `optional<T&>`
 The probe `handle-declared-lender` shows it: stack-use-after-scope for `expected` and `typeclass` with libc++, ill-formed everywhere for `free_value_or`.
 `typeclass` builds its three handle refusal tests only where the library makes that declaration, so its test suite does not cover the gap.
 **Agent's recommendation, unconfirmed.** Until the declaration sits beside the types, each library that refuses on it declares `optional<T&>` for itself, as `free_value_or` does.
+2026-12-23 — The author ruled, in an interview, that `expected` declares `optional<T&>` a lender for itself.
+It is a specialization of the exposition-only trait in `expected.hpp`, which now includes `<optional>`.
+Since the same day only `value_or` and `error_or` read the declaration in `expected`, so the gap it closes there is a fallback or a result of type `optional<T&>`.
+`typeclass` was not ruled on: its `kleisli` still reads `ranges::enable_borrowed_range` alone, and under libc++ lets an `optional<T&>` through.
 
 ## lending-default
 
@@ -703,6 +711,22 @@ If it were ruled, that refusal and the four entries opened on 22 December would 
 The argument is the border the second rule here speaks to, an argument good for the call and nothing longer, and what the function is handed is [element-handover](#element-handover)'s question.
 It is also where the function stands as the receiver does in [parameter-loan](#parameter-loan): it is handed a reference, and nothing shows it that the element is on its way out.
 The return type says only that a reference comes back, not what it refers to, which is the objection LWG made.
+2026-12-23 — The direction of 22 December is now a ruling, made in an interview: the member operations of `expected` and `fmap` and `bind` in `typeclass` state the obligation and do not refuse.
+It is recorded in [reference-result-wrapping](#reference-result-wrapping) and in [value-result-lender](#value-result-lender).
+Asked where the obligation should be stated, the author chose prose in the documents and the paper, and a trial of compiler warnings, nothing from which lands until the author has seen it.
+
+**The trial, 23 December 2026.** Thirteen uses of the four operations on an rvalue `beman::expected`, compiled against three copies of the header with Clang 23 (`-Wall -Wextra -Wdangling`) and GCC 16 (`-Wall -Wextra -Wdangling-reference`).
+The files are in [`probes/lifetimebound-trial/`](probes/lifetimebound-trial).
+
+| Header | A result into the argument, kept (variable, `const&`, returned) | Used within the full-expression, as an argument, or as a range-`for` initializer | A value result, kept | A reference to another object, kept |
+|---|---|---|---|---|
+| As landed, no annotation | silent, both compilers | silent | silent | silent |
+| `[[clang::lifetimebound]]` on every rvalue overload | Clang warns | silent | Clang warns, wrongly | Clang warns, wrongly |
+| The annotation only on an overload chosen when the result keeps a loan | Clang warns | silent | silent | Clang warns, wrongly |
+
+GCC has no such attribute: it warns that the attribute is ignored, 24 times a translation unit, and gives no lifetime warning in any row.
+So the best a warning does is what the refusal did, on one compiler, as a warning: it is silent on the three uses that are sound by where they are used, and it warns on the reference to another object, which is the case the refusal was withdrawn for.
+The third row was tried on the primary template's `transform` only, with the operation split into two constrained overloads that forward to one implementation.
 
 ## nothrow-pointer-operations
 
@@ -919,12 +943,13 @@ That a derived operation own everything it uses, which copies each element and t
 
 **Question.** When an operation returns by value and the value is itself a handle, has the loan ended?
 
-**Status.** SETTLED, 9 December 2026.
+**Status.** SETTLED, 9 December 2026, and narrowed on 23 December 2026 to a fallback and a conversion: see [What a function returns](#what-a-function-returns).
 
 **Decided by.** The author, 9 December 2026.
 
 **Rule.** A value result whose type declares that it lends may not be made from an rvalue that does not declare that it lends.
-That holds for what a function given to an algorithm returns, for a fallback, and for what an observer such as `value_or` returns.
+That holds for a fallback, and for what an observer such as `value_or` returns.
+Until 23 December 2026 it held for what a function given to an algorithm or to a monadic operation returns as well.
 The declaration asked of the result type is the one of [lending-declaration](#lending-declaration): for the types that exist today, `enable_borrowed_range` and `enable_borrowed_nullable`.
 A view type that declares nothing is not refused, as in Ranges.
 A pointer lends, but a pointer result is not refused: see [Pointers](#pointers-as-results) below.
@@ -962,6 +987,22 @@ The [audit](audit.md#value-handle-results) found the same case on the function's
 **What settled it.** Whether the declaration of [lending-declaration](#lending-declaration), asked of the result type, is enough to refuse it, or whether the rule has to be on the pair of the source's category and the result type, as `free_value_or` has it.
 The first.
 
+### What a function returns
+
+**Question.** Does the rule reach the result of a function handed to `fmap`, `bind` or a member monadic operation?
+
+**Decided by.** The author, 23 December 2026, in an interview.
+
+**Decision.** No.
+`and_then`, `or_else`, `transform` and `transform_error` in `expected`, and `fmap` and `bind` in `typeclass`, accept a result that lends from an rvalue that does not, and state the obligation: a result that refers into the function's argument is used before the operand is destroyed, and is not kept.
+The rule stands where a conversion is made: a temporary fallback in `value_or`, `error_or` and the `free_value_or` functions, and the owned element of an rvalue nullable converted to a result that lends.
+
+**Why.** The author's statement of 22 December 2026, in the log of [temporary-refusal](#temporary-refusal).
+The result of a function need not refer into its argument, and neither its type nor the operand's value category says whether it does.
+At a conversion the source of the binding is the argument itself, and another spelling is usually on hand.
+
+**Not ruled.** `kleisli` in `typeclass`, which still refuses: [composition-operand-loan](#composition-operand-loan).
+
 ### The error side
 
 **Question.** Does the rule hold for an `expected`'s error as it does for its value?
@@ -973,6 +1014,9 @@ On an rvalue `expected` whose error is neither a reference nor a lender, `or_els
 `error_or` refuses a temporary fallback as `value_or` does.
 
 **Why.** An error held by reference dangles as a value does, and `expected` already treats its two sides alike in its constructors and assignment.
+
+**Since 23 December 2026.** The `or_else` and `transform_error` half went with [What a function returns](#what-a-function-returns), for the error side as for the value side.
+`error_or` still refuses a temporary fallback.
 
 ### Pointers as results
 
@@ -999,22 +1043,30 @@ No compiler or library check tells those apart; the second is for review and sta
 2026-12-13 — The author ruled that a pointer result is left to convention.
 2026-12-13 — The author ruled that the error side follows the same rule.
 2026-12-22 — A result of `std::optional<T&>` is not refused by `expected` or `typeclass` under a standard library that does not declare it a borrowed range; see the log of [lending-declaration](#lending-declaration).
+2026-12-23 — The author ruled that the rule does not reach what a function handed to a monadic operation returns; it stands for a fallback and a conversion.
 
 ## reference-result-wrapping
 
 **Question.** When a callable given to `transform` or `fmap` returns an lvalue reference, is the result a wrapper over the reference or over a value?
 
-**Status.** SETTLED.
+**Status.** SETTLED, and ruled again on 23 December 2026.
 For the typeclass verbs, in [callable-warrant](#callable-warrant): they decay, and a reference result needs a named form.
-For the member operations, `transform` and `transform_error`, by the ruling below.
-`optional` differs and is marked for closer examination.
+For the member operations, by the ruling below.
+`optional` and `expected` now agree.
 
-**Decision.** A member `transform` or `transform_error` whose callable returns an lvalue reference wraps the reference when the owner is an lvalue or a declared lender.
-On an rvalue owner that does not lend, the call is ill-formed, with a diagnostic.
-This is [value-result-lender](#value-result-lender) applied to the member operations, with its refusal form: the wrapped result, `expected<U&, E>` or `optional<U&>`, is a type that declares it lends.
-A caller who wants a copy writes a callable that returns by value.
+**Decision.** A member `transform` or `transform_error` whose callable returns an lvalue reference wraps the reference, whatever the value category of the owner.
+On an rvalue owner that does not lend, a result that refers into the callable's argument is the caller's to use before the owner is destroyed.
+The operation does not refuse it, and the library states the obligation in place of the refusal.
+The same holds for `and_then` and `or_else` whose callable returns an `expected` that lends.
+A caller who wants to keep the result names the owner, or writes a callable that returns by value.
 
-**Decided by.** Steve Downey, 10 December 2026, choosing to refuse over decaying on an rvalue and over keeping the reference as `optional` does.
+**Decided by.** Steve Downey, 23 December 2026, in an interview, withdrawing the ruling of 10 December 2026 in full: none of the four monadic operations refuses on lending grounds, in any of `expected`'s three templates.
+Asked how far back the ruling went, the author chose all of it over keeping the refusal of a bare reference result that `expected`'s `main` had on 12 December.
+The ground is the author's statement of 22 December 2026, in the log of [temporary-refusal](#temporary-refusal): value category is not lifetime, the value category of what a function returns cannot tell what is needed to make the judgement, and a construction or conversion from a temporary is a place where it can.
+
+**The ruling of 10 December 2026, withdrawn.** From 10 to 23 December the decision was that on an rvalue owner that does not lend the call is ill-formed, with a diagnostic, as [value-result-lender](#value-result-lender) applied to the member operations.
+What follows, down to **Cost**, is the record of that ruling and its reasons.
+The author chose then to refuse over decaying on an rvalue and over keeping the reference as `optional` does.
 The author's points, in the author's terms:
 
 - Note the difference from `optional`, and that it may need closer examination.
@@ -1026,6 +1078,8 @@ By [callable-warrant](#callable-warrant) the function warranted only that its re
 Not taken: decaying on an rvalue, which makes the result type depend on the operand's value category, the reason the same choice was rejected for the typeclass verbs; keeping the reference as `optional` does, which would make `expected` an exception to [value-result-lender](#value-result-lender).
 
 **Cost.** A callable returning a reference to something outside its argument, such as a global, is refused on an rvalue though it is safe; the operation cannot tell the two apart, and the workaround is to call it on a named object.
+This cost is what the ruling of 23 December 2026 declined to pay.
+The cost of that ruling is the opposite one: a result that refers into the argument and is kept compiles, and dangles.
 
 **Agent's inferences, not confirmed by the author.**
 
@@ -1059,9 +1113,9 @@ The model document's is open with a leaning, and the leaning is the opposite of 
 **What would have settled it.** A rule for the member operation on an rvalue owner, where by [callable-warrant](#callable-warrant) the function has warranted only that its result lasts as long as its argument: refuse a reference result there, as the constructors would, or state it as the caller's term to keep.
 For `optional` the behaviour is fixed, so the entry will carry a **Not to repeat** or a stated acceptance, whichever the ruling is.
 
-**Not to repeat.** `optional`'s `transform` and `and_then` on an rvalue owner keep a reference or handle into it, and the working draft requires it ([audit](audit.md#optional-not-to-repeat)).
-`expected` does not follow it.
-The difference is recorded for closer examination, which the author asked for, and not settled as an acceptance.
+**A stated acceptance.** `optional`'s `transform` and `and_then` on an rvalue owner keep a reference or handle into it, and the working draft requires it ([audit](audit.md#optional-not-to-repeat)).
+From 10 to 23 December 2026 this entry carried it as a thing not to repeat, and `expected` did not follow it.
+By the ruling of 23 December 2026 `expected` does the same, and it is accepted with the obligation stated.
 
 **Log.**
 2026-12-10 — The author ruled that the member operations refuse a reference result on an rvalue owner that does not lend.
@@ -1079,6 +1133,16 @@ The range-`for` makes `for (int x : make_map().lookup(key))` safe too, so whethe
 It is the question of whether value category stands for lifetime again; modifying an rvalue can be valid, and the library still has many `&& = delete` overloads.
 What it needs is a paper for LEWG that sets out the uses a change would prohibit.
 [`lookup-lifetime-examples.md`](lookup-lifetime-examples.md) has the start of that list: of its nine correct programs, five call `lookup` on a temporary map.
+2026-12-23 — The author ruled, in an interview, that the four monadic operations of `expected` state the callable's obligation and do not refuse, and that the ruling reaches all of what was refused, the part `expected`'s `main` had before the reconcile included.
+The same ruling was made for `fmap` and `bind` in `typeclass`.
+The obligation is stated in prose: R3 of `expected/docs/reference-semantics.md`, the model document, D4280R0, and a comment in each header.
+The author also asked for a trial of compiler warnings in place of the refusal; its result is in the log of [callable-warrant](#callable-warrant), and nothing from it has landed.
+[fixed-result-side](#fixed-result-side), [wrapped-lender-result](#wrapped-lender-result) and [owned-lender-reference](#owned-lender-reference) are decided by this ruling.
+2026-12-23 — The probes, run on GCC 16 and Clang 23 after the change, show what the ruling accepts.
+Eleven cases that were ill-formed on 22 December compile, and ten of them are a use-after-scope or a use-after-free under AddressSanitizer, each of them a result into the argument kept in a variable: `handle-by-value` cases 1, 3 and 6, `expected-cases` cases 5 to 9, and `handle-declared-lender` cases 1 and 2.
+The eleventh, `result-side-loans` case 6, runs clean: it is the reference out of a `tuple<S&>`, which was refused though nothing dangled.
+No other probe changed.
+The conformance suite holds 252 of 254 on both compilers, the two that fail being `optional`'s `value_or` with a temporary fallback.
 
 ## parameter-loan
 
@@ -1366,7 +1430,13 @@ For a conversion that makes an owner from a handle: that the new owner's resourc
 
 **Question.** When an operation fixes one side of its result as a reference, may the callback point that side into the side the rvalue owns?
 
-**Status.** OPEN.
+**Status.** DECIDED, 23 December 2026.
+
+**Decided by.** The author, 23 December 2026, in an interview: by the ruling in [reference-result-wrapping](#reference-result-wrapping) that the monadic operations state the callable's obligation and do not refuse, and by the answer that the three cases close as accepted.
+
+**Decision.** Accepted, as the entry recommended.
+It is an instance of the callable's obligation, and the one with no other spelling, since the operation fixes the type of the result.
+The probe stays as the example of the obligation.
 Raised 21 December 2026, and by [expected-open-cases](../resync.md#expected-open-cases) left open while `expected` was reconciled with its `main`.
 
 **The case.** `or_else` must return an `expected` with the same value type, and `and_then` one with the same error type.
@@ -1388,12 +1458,20 @@ The types cannot tell the two calls apart.
 **Log.**
 2026-12-21 — Found while checking a reader's note on `or_else`, with a table of the four monadic operations against eight input shapes.
 2026-12-22 — Entered as open, with the probe.
+2026-12-23 — Decided: accepted, with the obligation stated.
 
 ## wrapped-lender-result
 
 **Question.** Does a lender inside the `expected` a callback returns make that result one that lends?
 
-**Status.** OPEN.
+**Status.** DECIDED, 23 December 2026.
+
+**Decided by.** The author, 23 December 2026, in an interview: by the ruling in [reference-result-wrapping](#reference-result-wrapping) that the monadic operations state the callable's obligation and do not refuse, and by the answer that the three cases close as accepted.
+
+**Decision.** Accepted, against the entry's recommendation to refuse.
+The question was whether a lender inside a returned `expected` makes the result one that the operation refuses, and no result is refused now.
+`transform` and `transform_error` accept the same view returned bare, so the member operations agree with each other again.
+The probe stays as the example of the obligation.
 
 **The case.** `and_then` and `or_else` return what the callback returns, an `expected`.
 By [value-result-lender](#value-result-lender) that result is refused from an rvalue owner when it is `expected<U&, E>`, or `expected<T, G&>` on the error side.
@@ -1411,12 +1489,19 @@ The input side already looks through the wrapper: an rvalue `expected<string_vie
 **Log.**
 2026-12-21 — Found with the same table.
 2026-12-22 — Entered as open, with the probe.
+2026-12-23 — Decided: accepted, with the obligation stated.
 
 ## owned-lender-reference
 
 **Question.** From an rvalue that owns a lender, is a reference result kept?
 
-**Status.** OPEN.
+**Status.** DECIDED, 23 December 2026.
+
+**Decided by.** The author, 23 December 2026, in an interview: by the ruling in [reference-result-wrapping](#reference-result-wrapping) that the monadic operations state the callable's obligation and do not refuse, and by the answer that the three cases close as accepted.
+
+**Decision.** Accepted, against the entry's recommendation to refuse a reference result from an owned lender.
+It is the highest of these cases on the author's scale, unsafe whenever the result is kept and with another spelling on hand, and it is accepted with the rest because the operation cannot tell a reference to the owned view from a reference to anything else.
+The probe stays as the example of the obligation.
 
 **The case.** An rvalue `expected<string_view, int>` owns a `string_view` and does not own what it views.
 [value-result-lender](#value-result-lender) lets a result that keeps a loan through, because the element lends.
@@ -1435,12 +1520,15 @@ In the header that is one more term in `may-keep-from-rvalue`: whether the resul
 **Log.**
 2026-12-21 — Found with the same table, where the cell had first been marked safe.
 2026-12-22 — Entered as open, with the probe.
+2026-12-23 — Decided: accepted, with the obligation stated.
 
 ## reference-product-element
 
 **Question.** Is a product of references an element that lends?
 
 **Status.** OPEN.
+Kept open by the author on 23 December 2026, when the three entries beside it were decided.
+Since that day nothing refuses a result from a monadic operation, so the question now bears only on the refusals that stand, at a fallback and a conversion: whether a `tuple<T&...>` counts as a lender there.
 [alternative-kinds](#alternative-kinds) puts a product such as `tuple<T&...>` outside the catalogue.
 
 **The case.** A reader of the pattern took "a product of references is a reference to a product" to mean that an rvalue wrapper over `tuple<S&>` is a handle, so a callback handed `S&` out of it may return a reference.
@@ -1458,6 +1546,31 @@ It is the author's to rule on, and no library here holds a product.
 **Log.**
 2026-12-21 — Asked in a reader's note.
 2026-12-22 — Entered as open, with the probe.
+2026-12-23 — Kept open by the author; its scope is now the refusals at a fallback and a conversion.
+2026-12-23 — `transform` on an rvalue `expected<tuple<S&>, int>` returning `S&` now compiles and runs clean (`result-side-loans`, case 6), since no result is refused.
+
+## composition-operand-loan
+
+**Question.** When an operation binds a temporary it made itself, may the function it applies return a result that refers into that temporary?
+
+**Status.** OPEN.
+
+**The case.** `kleisli(f, g)` in `typeclass` returns a function that calls `bind(f(x), g)`.
+The operand of that `bind` is the result of `f`, a temporary that ends inside the composition's call operator.
+A `g` that returns an `optional<T&>` or a `string_view` into its argument gives a result that is dead before the caller has it.
+`kleisli` refuses it, by the test `fmap` and `bind` used until 23 December 2026.
+Refusal test: `typeclass/tests/beman/transpose/fail/kleisli_handle_rvalue.test.cpp`.
+
+**Why it was not decided with the rest.** The ruling of 23 December 2026 in [reference-result-wrapping](#reference-result-wrapping) named `fmap` and `bind`.
+Its obligation is one the caller can meet: use the result before the operand is destroyed, within the full-expression.
+Here the caller never holds the operand and has no expression in which to use the result, so a result into the argument is unsafe always, not when kept.
+What a ruling for `kleisli` has in common with the other is the ground for withdrawing: a `g` whose result refers to something else is refused too, though it is sound.
+
+**Recommendation, the agent's, unconfirmed.** Keep the refusal.
+It is the "always unsafe when it is into the argument" end of the author's scale, and the other spelling is on hand: bind `f`'s result as an lvalue and call `bind`.
+
+**Log.**
+2026-12-23 — Entered as open when `fmap` and `bind` stopped refusing and `kleisli` was left as it was.
 
 ## What no source states
 

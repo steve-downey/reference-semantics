@@ -1,8 +1,10 @@
 // conformance/typeclass/refusal.cpp                                   -*-C++-*-
-// Calls to the typeclass verbs that a rule says are ill-formed, one per
+// Calls to the typeclass verbs with a function whose result lends, one per
 // compilation, selected by -DCASE_<name>.  With -DCONTROL the operand is an
-// lvalue, and the call must compile.
-// catalogue/rules.md#value-result-lender.
+// lvalue.  Since 23 December 2026 the rule is that fmap and bind accept each
+// of these from an rvalue as from an lvalue, so both compilations must
+// succeed; until then the rvalue one was a refusal.
+// catalogue/rules.md#value-result-lender, "What a function returns".
 
 #include <beman/transpose/optional.hpp>
 

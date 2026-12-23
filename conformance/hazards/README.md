@@ -38,6 +38,14 @@ The other four cases are unchanged.
 Clang 23 skips the four cases that need `std::reference_constructs_from_temporary_v`.
 The section below describes the libraries as they were on 8 December.
 
+## Run after the ruling of 23 December 2026
+
+GCC 16 and Clang 23, `-std=c++23`.
+`transform_reference_from_rvalue_owner` is accepted again, and its `READ` form is rejected: the lend compiles and a read after the owner is gone dangles, as on 8 December.
+That is now the rule and not a defect: [reference-result-wrapping](../../catalogue/rules.md#reference-result-wrapping) was ruled again on 23 December, and the monadic operations state the caller's obligation in place of refusing.
+`or_construct_view_of_rvalue_owner` is still refused, since it is a conversion of the owner's element.
+All six cases give the outcome stated in their headers on both compilers.
+
 ## What the runs say
 
 - `or_construct` with an explicit result type lets a handle out of an rvalue owner, where `value_or` and `or_invoke` refuse the same thing.
