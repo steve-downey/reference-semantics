@@ -1134,6 +1134,50 @@ That "resource" is a debt here, a block or a frame or an operation, and that "fa
 Read so, each remark is already a rule of the books, and [resource-books][od-resource] records which.
 They bear on the proposition: what an owner owns came from a factory and goes back to it, and the allocator is the owner's name for that factory.
 
+**The effects reading.** The author asked, 24 December 2026, whether the allocator model could, or should, be described and modelled by an effect system of the kind Oleg Kiselyov discusses in [Haskell Interlude 91][hi-91].
+The answer here is this draft's, and nothing in it is ruled on.
+It could be described so, and more closely than expected.
+It should not be derived so, because by Kiselyov's own account resource control is the part that work has not solved.
+
+In [Having an Effect][ok-effect] an effect is an interaction with the context: a program phrase sends a request to an authority, which answers and resumes it.
+The idea is Cartwright and Felleisen's, and Kiselyov's change to it is that the handlers are part of the program and form a chain: "What one cannot handle gets sent to a superior."
+
+| The effects account | The allocator model |
+|---|---|
+| a global authority "in charge of all the resources (files, memory, etc.)", in [Extensible Effects][ok-exteff] | global `new` |
+| a handler that relays what it cannot answer to an "upstream" handler | a memory resource and its upstream resource |
+| a request | `allocate`, `deallocate`, `schedule` |
+| evidence passed down explicitly, in Xie and Leijen | the allocator passed as an argument |
+| evidence passed statically, which may "no longer match the handlers in the current dynamic evaluation context", the limit of the earlier translation that Xie and Leijen lift | allocators that are not equal, which the books refuse as `wrongResource` |
+| a resumption, "movable but not copyable", in [the C++ paper][cpp-effects] | a debt |
+
+The closest fit is the section of Having an Effect on lexical scope.
+Making a closure is itself an effect, since it "does have to interact with the context and does have to allocate space for the environment".
+Once made, the closure answers the requests of its body and asks nothing more.
+Read so, an allocator-aware object is a closure over its allocator.
+Its construction asks the context once, by an argument or by the default allocator, and the object holds the answer for its life.
+BDE's allocator, fixed at construction, is lexical binding, and the default allocator is the dynamic binding, consulted only when an object is made.
+The proposition under "Allocator awareness" follows in these words: only what is constructed closes over anything, and an `optional<T&>` constructs nothing.
+
+What the account lacks is the debt.
+An effect describes what a computation does within its extent, and a debt outlives the computation that was issued it.
+Kiselyov says as much in the interview, quoted here from a machine transcript corrected by reading.
+Filinski's result, that continuations can represent any monad, was proved in a semantics "oblivious to all their resources and management concerns".
+Delimited continuations help "because that you can kind of associate resource regions with delimited continuations", and "it's not automatic": each resource needs a `reset` boundary of its own, put there by hand.
+BDE's rule, that an allocator outlives what is allocated from it by the nesting of scopes, is that discipline.
+
+The C++ paper meets the hazard of [resource-books][od-resource] from the other side.
+A handler has to outlive every frame and every stored resumption that can refer to it, which is the books' `endedWhileNamed`.
+The authors could not determine statically where such frames live, so a handler is held by `shared_ptr`, with a `NoManage` modifier for a clause that does not let its resumption out.
+The same paper says resumptions are "more akin to mutable linear resources", in accord with RAII and move semantics, which is the first of the three remarks above, reached from continuations.
+
+What to take from it: the words, and a way to derive the books from a run, which [resource-books][od-resource] has open.
+The books' `audit` is already a fold over a list of requests, which is a handler with no program, and a small language of requests would supply the program.
+Effect typing is not a claim to make about C++, which checks none of it.
+
+Read for this: Having an Effect in full; the interview's passages on resources and on handlers; and the sections named of Extensible Effects, of Xie and Leijen, "Generalized Evidence Passing for Effect Handlers" (2021), and of Ghica, Lindley, Maroñas Bravo and Piróg, "High-Level Effect Handlers in C++" (2022).
+Not read, and each bears on it: Kiselyov and Shan, [Lightweight Monadic Regions][ok-regions], which is about a resource that leaves its scope; Brachthäuser, Schuster and Ostermann, "Effects as Capabilities" (2020), the work on resource safety that Kiselyov singles out; and Combette and Munch-Maccagnoni, "A resource modality for RAII" (2018), which the C++ paper cites for linear resources and move semantics.
+
 **Standing.** proved, on books written by hand, in [`Resource.lean`][lean-resource]: `give_out_of_arena_is_owed`, `sender_out_of_scope_is_named`, `unequal_give_is_an_own`, `name_changes_after_debts`, `scheduler_rebinds`, `work_is_settled_first`; and of every state of the books, `rebind_without_debts` and `finish_leaves_nothing`.
 No run of the machine stands beside the entries, so the theorems say what these books do and nothing about a program.
 The books are a first cut and a proposal: [resource-books][od-resource].
@@ -1233,6 +1277,11 @@ Found while assembling the entries, and not yet entries of their own because not
 [od-shared]: ../overload/docs/decisions.md#shared-owners
 [od-resource]: ../overload/docs/decisions.md#resource-books
 [bde-allocator-awareness]: https://github.com/steve-downey/bde/blob/d484fc44a1b0e09198dc9d1d6d1945cf0c9e186a/docs/optional-reference/decisions.md#reference-allocator-awareness
+[hi-91]: https://haskell.foundation/podcast/91/
+[ok-effect]: https://okmij.org/ftp/Computation/having-effect.html
+[ok-exteff]: https://okmij.org/ftp/Haskell/extensible/exteff.pdf
+[ok-regions]: https://homes.luddy.indiana.edu/ccshan/capability/region-io.pdf
+[cpp-effects]: https://blogs.ed.ac.uk/he-lab/wp-content/uploads/sites/2073/2022/07/cppeff-draft-april2022.pdf
 [od-special]: ../overload/docs/decisions.md#reference-special-cases
 [od-obligations]: ../overload/docs/obligations.md
 [lean-owning]: ../overload/Overload/Lending/Owning.lean
