@@ -42,6 +42,7 @@ set(beman_expected_beman_only_tests
     expected_eq_constraints.test.cpp
     expected_reference_rules.test.cpp
     expected_borrow.test.cpp
+    expected_rvalue_result.test.cpp
     expected_smf_regressions.test.cpp
     header_idempotence.test.cpp
     type_name.test.cpp
@@ -571,21 +572,12 @@ beman_add_xfail_compile_test(
     LINK_LIBRARIES beman::expected
 )
 
-# A result that keeps a loan is not made from an rvalue that does not lend: a
-# reference result, or a result of a type that lends, from transform,
-# transform_error, and_then or or_else on an rvalue whose read side is owned,
-# and a value_or or error_or result that lends made from a temporary that does
-# not.
+# A value_or or error_or result that keeps a loan is not made from a temporary
+# fallback that does not lend. The refusal is at the conversion of the
+# fallback. The monadic operations do not refuse a result that refers into an
+# rvalue: expected_rvalue_result.test.cpp has what they accept.
 foreach(
     _refusal
-    transform_rvalue_reference_result_fail
-    transform_const_rvalue_reference_result_fail
-    expected_transform_view_rvalue_fail
-    transform_error_rvalue_reference_result_owned_error_fail
-    expected_void_transform_error_rvalue_reference_result_fail
-    expected_ref_transform_error_rvalue_owned_error_fail
-    and_then_rvalue_lent_result_fail
-    expected_or_else_handle_rvalue_fail
     expected_value_or_fallback_temporary_fail
     expected_error_or_fallback_temporary_fail
     expected_ref_value_or_temporary_alternative_fail

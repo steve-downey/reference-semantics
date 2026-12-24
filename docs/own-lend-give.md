@@ -1076,11 +1076,15 @@ The typeclass work that came before it, and what that work decided differently, 
   The caller asks for the copy by choosing the verb, so the decay is not an Own the caller did not ask for.
   Passing the function makes its warrant, with no mark on it: a returned reference lasts as long as the shortest-lived of its arguments' referents.
   Steve ruled this on 7 and 8 December 2026, and an earlier draft of this section had the plain verb keep the reference.
-- **A member operation is not the algorithm.** `transform` on `expected` keeps a reference result when the owner is an lvalue or a declared lender, and is ill-formed on an rvalue owner that does not lend (10 December 2026).
-  `transform` on `optional` keeps it in both cases, as the working draft requires, and the difference is marked for closer examination.
-- **A handle returned by value is refused the same way.** A function that returns `optional<const Y&>` or `string_view` into its argument is not decayed by anything.
-  A value result whose type declares that it lends may not be made from an rvalue that does not, and the call is ill-formed (9 December 2026).
-  This is how Ranges decides with `borrowed_range`.
+- **A member operation is not the algorithm.** `transform` on `expected` keeps a reference result in every value category of the owner, as `transform` on `optional` does and as the working draft requires.
+  From an rvalue owner that does not lend, a result that refers into the callable's argument is the caller's to use before the owner is destroyed, and the operation does not refuse it.
+  Steve ruled on 10 December 2026 that the call was ill-formed, and withdrew that on 23 December 2026: value category is not lifetime, and the type of the result does not say whether the reference is into the argument.
+  The obligation is stated in place of the refusal, as the warrant of a function is above.
+- **A handle returned by value is the same loan.** A function that returns `optional<const Y&>` or `string_view` into its argument is not decayed by anything.
+  From 9 December 2026 a value result whose type declares that it lends was ill-formed from an rvalue that does not.
+  By the ruling of 23 December 2026 `fmap` and `bind` accept it, as the member operations of `expected` do, and it is the caller's to use before the operand is destroyed.
+  `kleisli` still refuses it: the operand it binds is the result of its first function, a temporary the caller never holds.
+  The declaration is still what a fallback is tested against, where `value_or` converts one, and that is how Ranges decides with `borrowed_range`.
 - **The three operations are `fmap` of the three primitives.** Lend is the one that needs the instance: `lend : F<A>& -> F<A&>`.
   Then Own is `fmap(copy)` after `lend`, and Give is `fmap(move)` on an rvalue.
   So a typeclass needs one new member, and the law that Own factors through Lend is what makes "half a lend" a derived notion and not a primitive.
@@ -1192,6 +1196,8 @@ A difference between `optional<T&>` and `expected<T&, E>` is taken to be an acci
   `reference_constructs_from_temporary_v` does not see it, for the reason it does not see a conversion that returns a reference into its source.
   Settled, 9 December 2026: the declaration of [Two facts](#two-facts-kept-apart), asked of the result type, is enough.
   A value result whose type declares that it lends may not be made from an rvalue that does not, and the call is ill-formed with a diagnostic.
+  For a fallback that stands.
+  For the result of a function handed to `fmap`, `bind` or a member operation it was withdrawn on 23 December 2026: see [For a typeclass](#for-a-typeclass).
 - **A reference result from `fmap`.** Settled, 8 December 2026: decayed by the plain verb, and lent by a second named form, as `value_or` and `reference_or` are; see [For a typeclass](#for-a-typeclass).
 - **What the rules leave to an author.** The count under [Where the model came from](#where-the-model-came-from) is read off two types that predate the rules.
   Nobody has written a type from them.
@@ -1554,4 +1560,6 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
   The open points on a reference result from `fmap` and on a value result that is itself a lender are settled.
 - 2026-12-22. [The accounting](#the-accounting) follows the reading of a copied immunity taken on 4 December.
   Its table had a loan passed on as a further immunity issued by the holder, which is the reading that was dropped.
+- 2026-12-23. [For a typeclass](#for-a-typeclass) follows Steve's ruling of 23 December: a monadic operation does not refuse a result that refers into an rvalue owner, and the obligation is stated.
+  The refusals at a constructor, a conversion and a fallback stand.
   The account of a right and of an immunity is marked as Steve's reading, and [Values and places](#values-and-places) says which of its points is settled.

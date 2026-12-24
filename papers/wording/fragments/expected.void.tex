@@ -871,7 +871,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
+\tcode{G} is a specialization of \tcode{expected} and its \tcode{value_type} is the same type as \tcode{T}.
 
 \pnum
 \effects
@@ -963,7 +963,7 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 
 \pnum
 \mandates
-\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed. \tcode{may-keep-from-rvalue<E, keeps-loan<G>>} is \tcode{true}.
+\tcode{G} is a valid template argument for \tcode{unexpected} and the declaration \tcode{G g(invoke(std::forward<F>(f), std::move(\exposid{unex}).error()));} is well-formed.
 
 \pnum
 \returns

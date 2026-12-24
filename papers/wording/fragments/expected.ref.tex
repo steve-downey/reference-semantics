@@ -895,7 +895,7 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(\ex
 
 \pnum
 \mandates
-\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}. \tcode{may-keep-from-rvalue<E, lends-error<G>>} is \tcode{true}.
+\tcode{G} is \tcode{expected<T\&, X>} for some type \tcode{X}.
 
 \pnum
 \effects
@@ -994,7 +994,6 @@ Let \tcode{G} be \tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(\expos
 \pnum
 \mandates
 \begin{itemize}
-\item \tcode{\exposid{may-keep-from-rvalue}<E, \exposid{keeps-loan}<G>>} is \tcode{true},
 \item \tcode{is_object_v<remove_reference_t<G>>} is \tcode{true},
 \item \tcode{is_rvalue_reference_v<G>} is \tcode{false},
 \item \tcode{is_array_v<remove_reference_t<G>>} is \tcode{false},
