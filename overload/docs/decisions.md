@@ -1443,3 +1443,22 @@ The author asked on 17 December 2026 for the split to be written down as an open
   A holder takes another name once its debts are settled and not before (`name_changes_after_debts`), and one with no debts takes any (`rebind_without_debts`), which is a scheduler's assignment (`scheduler_rebinds`).
   A debt is settled before either side ends (`work_is_settled_first`), and a resource that ends leaves no debt and no name (`finish_leaves_nothing`).
   The C++ behaviour the traces stand for was run outside this repository, on GCC 16.2 and Clang 23 with `beman.execution`, and is not checked here.
+- 2026-12-24 — Recorded from the author, both of 22 December 2026 and neither a ruling.
+  A proposition: allocator awareness in the BDE model is a property of owning.
+  And three remarks made to the author in private communication, which cannot be cited and whose source is for that reason not named: a move-only type models a resource, which is why it cannot be copied; a resource may be shared, and is not enough by itself to make another instance; and disposing of a resource, in the general case, involves returning it to the factory it came from.
+  The reading that follows is this draft's.
+  The remarks say "resource" for what is a debt here, and "factory" for what is a resource here.
+  A move-only type models a resource: a debt has one holder, the books have `hand` and no entry that copies a debt, and issuing one a second time is `debtDuplicated`.
+  A resource cannot make another from itself: `issue` is posted by a holder with a name, and without one it is `notNamed`.
+  Disposal returns it to its factory: `discharge` is with the resource the holder names, which has to be of the kind the debt is owed to (`wrongResource`); a holder may not let go of its name while it holds a debt (`strandedDebt`); and the resource may not end while owed (`endedWhileOwed`).
+  "In the general case" leaves room for the resource that forgives, which is open above.
+  A shared resource is not booked, since a debt here has one holder.
+  The proposition, in these books: an allocator-aware type is a holder that takes one name when it is made and keeps it for every debt it is issued, and a type that is issued no debt has no use for a name.
+  BDE is stricter than the books need: a holder without debts may take another name (`rebind_without_debts`), and a BDE object never does.
+  With one name kept and return to the factory, a move between resources that are not equal has to be a copy, which is `unequal_give_is_an_own`.
+  The third remark may also give a debt the direction it lacks above: a block goes back to the memory resource that made it, and an operation goes back to the client that made it, when the run loop completes it.
+  That is a suggestion and nothing is built on it.
+  On deriving the books from a run, open above: `audit` is a fold of `post` over a list of requests, which in the words of the work on effect handlers is a handler with no program.
+  A small language whose programs make those requests would supply the run, and the books would then be what its handler computes.
+  That too is a suggestion, from reading Kiselyov's "Having an Effect" and Ghica, Lindley, Maroñas Bravo and Piróg, "High-Level Effect Handlers in C++" (2022).
+  No entry and no theorem was added.
