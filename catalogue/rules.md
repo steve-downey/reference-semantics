@@ -1110,6 +1110,30 @@ It can give the kind of resource, as `polymorphic_allocator` or a run loop's sch
 Or it can give nothing, as `task_scheduler` and a `shared_ptr`'s deleter do.
 `allocator_traits<A>::is_always_equal` separates the first from the second.
 
+**Allocator awareness.** The author, 22 December 2026, as a proposition and not a ruling: allocator awareness in the BDE model is a property of owning.
+And with it: if that is true, an `optional<T>` could be allocator-aware, and an `optional<T&>`, which does not own, should not be.
+What follows in this paragraph is this draft's reading of it in the words of the proposal, and is not the author's.
+A type is allocator-aware when it holds one name for all its debts, the second row of the table, and it has debts only on account of what it owns.
+A type with no owned alternative is issued no debt, so a name would have nothing to settle.
+The proposition gives "should not" and not "cannot": such a type can store an allocator, and it would name a resource the type owes nothing.
+Owning is necessary and not sufficient, since an `optional<int>` owns and holds no name.
+Holding a name is not enough either: an allocator and a scheduler, the first row, hold a name and own nothing.
+BDE says so of its own allocator, where `bslma::UsesBslmaAllocator<bsl::allocator<T>>` is `false`.
+The proposition belongs to the owner as a type and not to what it holds at the time: an empty `bsl::optional<T>` keeps its allocator.
+It is recorded, with what follows from it for `bsl::optional<T&>`, in [the notes on the author's fork of BDE][bde-allocator-awareness].
+
+**A resource and its factory.** Three remarks made to the author in private communication, reported by the author on 22 December 2026.
+They cannot be cited, and for that reason their source is not named here.
+
+- A move-only type models a resource, which is why it cannot be copied.
+- A resource may in cases be shared, and is not enough by itself to make another instance of the resource.
+- Disposing of a resource, in the general case, involves returning it to the factory it came from.
+
+The words differ from the proposal's.
+That "resource" is a debt here, a block or a frame or an operation, and that "factory" is the resource here.
+Read so, each remark is already a rule of the books, and [resource-books][od-resource] records which.
+They bear on the proposition: what an owner owns came from a factory and goes back to it, and the allocator is the owner's name for that factory.
+
 **Standing.** proved, on books written by hand, in [`Resource.lean`][lean-resource]: `give_out_of_arena_is_owed`, `sender_out_of_scope_is_named`, `unequal_give_is_an_own`, `name_changes_after_debts`, `scheduler_rebinds`, `work_is_settled_first`; and of every state of the books, `rebind_without_debts` and `finish_leaves_nothing`.
 No run of the machine stands beside the entries, so the theorems say what these books do and nothing about a program.
 The books are a first cut and a proposal: [resource-books][od-resource].
@@ -1126,11 +1150,13 @@ The scheduler's half was run outside this workspace, on 17 December 2026, agains
 **What would settle it.**
 
 - Whether the split is the right one, which the author has not ruled on.
+- Whether the proposition under "Allocator awareness" is true, which the author has proposed and not ruled on.
 - Whether a name is an entry of the ledger or of books of its own, and the other points open in [resource-books][od-resource].
 - What Lend does when the owner holds a name: a handle on an allocator-aware object then depends on two terms, the object's and its resource's.
 - Whether an owning wrapper keeps its name beside the sum, as P2047 does, or inside it, as `std::optional<pmr::string>` does.
 - Whether a wrapper with a lent alternative may ever hold a name.
   The author's account, 17 December 2026: propagation does not apply to `optional<T&>`, which is a restricted pointer as well as a range and a value type, and turning a reference type into an owner for the sake of allocator coherence would change what code means in an allocator context.
+  The proposition under "Allocator awareness" would answer it for an allocator: no, since such a wrapper is issued no debt.
 
 **Check.** For a type that takes an allocator, a scheduler or a deleter: which of a name and a debt it holds, and what its copy, its move and its assignment do to each.
 For a conversion that makes an owner from a handle: that the new owner's resource is the default or the one it was told, and never the referent's.
@@ -1206,6 +1232,7 @@ Found while assembling the entries, and not yet entries of their own because not
 [od-loanterm]: ../overload/docs/decisions.md#loan-term
 [od-shared]: ../overload/docs/decisions.md#shared-owners
 [od-resource]: ../overload/docs/decisions.md#resource-books
+[bde-allocator-awareness]: https://github.com/steve-downey/bde/blob/d484fc44a1b0e09198dc9d1d6d1945cf0c9e186a/docs/optional-reference/decisions.md#reference-allocator-awareness
 [od-special]: ../overload/docs/decisions.md#reference-special-cases
 [od-obligations]: ../overload/docs/obligations.md
 [lean-owning]: ../overload/Overload/Lending/Owning.lean
