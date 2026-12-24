@@ -323,3 +323,12 @@ All of it on 21 and 22 December 2026.
 - `main` is one commit on all three workspace remotes.
 - The branch that is not `main` and not merged is `lwg-optional-rvalue-reference-result`, named in the handoff.
   Seven merged branches are still present; the handoff lists them.
+
+### After the resync, 23 December 2026
+
+The first change to go round the [round trip](#the-round-trip) after it closed.
+The author ruled that the monadic operations state the callable's obligation and do not refuse; the catalogue has the ruling in [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping).
+It was made here on a branch, merged to `main`, and sent to `steve-downey/expected` as pull request 45 and to `steve-downey/typeclass` as pull request 68, each merged by merge commit with every check green.
+`typeclass`'s `main` was then merged into `rebinding-reference-pattern`.
+Both prefixes pulled back with no file change, and each has the tree of the commit it tracks.
+The three of [expected-open-cases](#expected-open-cases) that were decided are closed in the catalogue.
