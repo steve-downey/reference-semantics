@@ -981,7 +981,11 @@ What `variant` has that neither `optional` nor `expected` has.
   `X&` beside a different owned type is fine.
   So `variant<T&, T>` cannot be injected into implicitly from an lvalue, and needs `in_place_type` or `in_place_index`.
   The bias of `expected` is this problem solved by fiat for two alternatives.
-  `variant` has no bias, and needs a rule: R3's deleted twin has to be added to `FUN` so that a temporary does not select `const X&` and dangle.
+  `variant` has no bias, and needs a rule so that a temporary does not select `const X&` and dangle.
+  R3's deleted twin is not that rule.
+  A deleted function stays in `FUN`, so beside an owned alternative it leaves the call ambiguous, and the owned alternative is never chosen: `variant<const long&, long>` from an `int`, or `variant<const string&, string>` from a prvalue `string`.
+  Taking the candidate out of `FUN` lets the owned alternative through.
+  See [How `FUN` refuses a temporary](#open-points).
 - **No conversion between `variant` types.** `variant` has no constructor from a `variant<Us...>`.
   The lend, `variant<A&, B&, C&>` from an lvalue `variant<A, B, C>`, is the first one it would get.
   By position it is the table, once per alternative.
@@ -1213,7 +1217,21 @@ A difference between `optional<T&>` and `expected<T&, E>` is taken to be an acci
   Whether every assignment `expected` declares agrees with that reading has not been checked.
 - **`variant`.** [Looked at](#variant) against `[variant]` as it stands.
   Nothing is built.
-  The rule for injection, a deleted twin in `FUN`, and whether the lend between `variant` types is by position or by type, are not settled.
+  The rule for injection, below, and whether the lend between `variant` types is by position or by type, are not settled.
+- **How `FUN` refuses a temporary.** Open.
+  R3 refuses a lend that would bind a temporary by deleting the overload, and D4280 gives the reason: the dangling call is ill-formed, rather than silently dropping the candidate and letting a worse overload win.
+  That reason assumes fixed positions, as in `expected`, `optional`, `tuple` and `pair`, where a deleted overload has no rival.
+  `variant` chooses an alternative by overload resolution over `FUN`, and a deleted function still takes part in it.
+  The probe in [`probes/variant-fun.cpp`](probes/variant-fun.cpp) builds `FUN` three ways, with the reference candidate bound, deleted, or absent, on GCC 16.2 and Clang 23.1, which agree.
+  Where an owned alternative is also viable, bound and deleted are both ambiguous, and the deleted function's message is not the error; absent selects the owned alternative.
+  Where no owned alternative is viable, bound dangles, deleted refuses with its message, and absent refuses with no matching function.
+  An lvalue of the referenced type is ambiguous under all three, which is the case [`variant`](#variant) already names.
+  So R3's principle carries to `variant` and its mechanism does not: the candidate leaves `FUN`, and the message, if there is one, comes from a constructor declared for the case where no alternative is viable and a reference alternative failed only because it would bind a temporary.
+  Three things are open.
+  Whether an owned alternative should take what cannot be lent, which is the "worse overload wins" that D4280 refuses for `expected`.
+  How the separate constructor is specified.
+  And whether D4280 should say that its mechanism is for types with fixed positions, so that it and a `variant<T&>` paper do not appear to disagree.
+  Raised 3 September 2026 in `papers/D4280-issues.md` on the branch `claude/epic-brown-88rk9y`, which was never merged; probed again 4 December 2026.
 - **A lent unit.** The model says the lent form of a unit alternative is unit.
   No wrapper can say that today except by `void`, and R3 refuses a harmless `const monostate&`.
   Whether to state it as a rule, and for which types, is open.
@@ -1543,6 +1561,8 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
 - 2026-12-04. The reading of a copied immunity is settled: one loan, any number of names, no order among them.
   The Lean ledger follows it.
 - 2026-12-04. [The accounting](#the-accounting): Steve was at the talk; the slides are the source because Steve trusts them over memory.
+- 2026-12-04. [`variant`](#variant): R3's deleted twin does not go in `FUN`; the sentence that said it did is corrected.
+  New open point, how `FUN` refuses a temporary, with the probe in `probes/variant-fun.cpp`.
 - 2026-12-05. [Appendix: the stolen referent](#appendix-the-stolen-referent): the `boost::optional<T&>` defect in words and code, with a program to run, and what `std::move` of an expression warrants.
 - 2026-12-05. [An example away from the language](#an-example-away-from-the-language): a draft email the session owned, gave to a mail service, and now has to be lent, for intuition.
 - 2026-12-05. [Move, copy and regular types](#move-copy-and-regular-types): a copy is a valid move, the moved-from state as a warrant, and Stepanov's regular types.
