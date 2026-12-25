@@ -35,7 +35,6 @@ All six cases give the outcome stated in their headers on all four compilers, an
 GCC 16 and Clang 23, `-std=c++23`, on `main` with the library fixes merged.
 `or_construct_view_of_rvalue_owner` and `transform_reference_from_rvalue_owner` are now refused, by the guards the fixes added, and their headers now expect that.
 The other four cases are unchanged.
-Clang 23 skips the four cases that need `std::reference_constructs_from_temporary_v`.
 The section below describes the libraries as they were on 8 December.
 
 ## Run after the ruling of 23 December 2026
@@ -45,6 +44,16 @@ GCC 16 and Clang 23, `-std=c++23`.
 That is now the rule and not a defect: [reference-result-wrapping](../../catalogue/rules.md#reference-result-wrapping) was ruled again on 23 December, and the monadic operations state the caller's obligation in place of refusing.
 `or_construct_view_of_rvalue_owner` is still refused, since it is a conversion of the owner's element.
 All six cases give the outcome stated in their headers on both compilers.
+
+## Run of 24 December 2026
+
+GCC 16 and Clang 23, `-std=c++23`, by name.
+All six cases give the outcome stated in their headers on both compilers, and none is skipped.
+
+Until this run `run.sh` called `g++` and `clang++` by default.
+On the author's workstation `g++` is GCC 15 and there is no `clang++`, so with the defaults every Clang case read as rejected, or as skipped where it has a `NEEDS` line.
+The run of 18 December was made that way: it said Clang 23 skipped four cases, and Clang did not run.
+`run.sh` now defaults to `g++-16` and `clang++-23` and stops if a compiler is not found.
 
 ## What the runs say
 

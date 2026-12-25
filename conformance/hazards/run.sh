@@ -5,7 +5,7 @@
 # since a case rejected for another reason than the one it is about proves
 # nothing.
 #
-#   conformance/hazards/run.sh            # g++ and clang++
+#   conformance/hazards/run.sh            # g++-16 and clang++-23
 #   COMPILERS="g++-15" conformance/hazards/run.sh
 #
 # A case with a NEEDS line is skipped where the library lacks that trait:
@@ -22,7 +22,10 @@ for src in "$here"/*.cpp; do
         *) lib="-I$root/free_value_or/include" ;;
     esac
     needs=$(sed -n 's|^// NEEDS: ||p' "$src")
-    for cxx in ${COMPILERS:-g++ clang++}; do
+    for cxx in ${COMPILERS:-g++-16 clang++-23}; do
+        # A compiler that is not installed would read as a rejection of every
+        # case, and as a skip of every case with a NEEDS line.
+        command -v "$cxx" >/dev/null || { echo "$cxx: not found" >&2; exit 2; }
         if [ -n "$needs" ] && ! printf \
             '#include <type_traits>\nstatic_assert(!%s<int&, int&>);\n' "$needs" |
             $cxx -std=c++23 -x c++ -fsyntax-only - 2>/dev/null; then
