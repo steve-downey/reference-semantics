@@ -80,8 +80,8 @@ Found since, and not fixed:
    That paragraph is not yet written.
    `[[clang::lifetimebound]]` on an overload chosen when the result keeps a loan warns, on Clang only, on a result into the argument that is kept, and is silent on the uses that are sound by where they are used.
    It also warns on a reference to another object, the case the refusal was withdrawn for.
-   Two smaller things wait with it.
-   The model document still says the typeclass named form that keeps a reference is ill-formed on an rvalue operand; that form is not built, and whether the ruling reaches it was not asked.
+   One smaller thing waits with it.
+   The typeclass named form that keeps a reference follows the member operations: ruled on 25 December 2026, and the model document now says so; the form is not built.
    And [reference-product-element](catalogue/rules.md#reference-product-element) is open, for the refusals that stand.
 3. **The vendored copies.**
    `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are pulled by each library's own script from `bemanproject/optional` and `bemanproject/expected`, not from the `steve-downey` repositories, and `free_value_or` carries patches on its copy.
