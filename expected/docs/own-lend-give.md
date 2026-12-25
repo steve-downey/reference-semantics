@@ -1072,10 +1072,12 @@ The typeclass work that came before it, and what that work decided differently, 
   Mapping over an rvalue handle passes `X&`.
   An instance written as `f(std::move(*w))` has R5's bug.
 - **The plain verb decays a reference result, and a named form keeps it.** `fmap` with a function `X& -> Y&` gives `F<Y>`, a value, whatever the operand.
-  A separate, named form gives `F<Y&>`, so a member access keeps the loan, and it is ill-formed unless the operand is an lvalue or declares that it lends.
+  A separate, named form gives `F<Y&>`, so a member access keeps the loan.
+  From an rvalue operand that does not lend, a result that refers into it is the caller's to use before the operand is destroyed, and the named form does not refuse it, as the member operations below do not.
   The caller asks for the copy by choosing the verb, so the decay is not an Own the caller did not ask for.
   Passing the function makes its warrant, with no mark on it: a returned reference lasts as long as the shortest-lived of its arguments' referents.
   Steve ruled this on 7 and 8 December 2026, and an earlier draft of this section had the plain verb keep the reference.
+  The named form was refused on such an operand until Steve ruled on 25 December 2026 that it follows the member operations.
 - **A member operation is not the algorithm.** `transform` on `expected` keeps a reference result in every value category of the owner, as `transform` on `optional` does and as the working draft requires.
   From an rvalue owner that does not lend, a result that refers into the callable's argument is the caller's to use before the owner is destroyed, and the operation does not refuse it.
   Steve ruled on 10 December 2026 that the call was ill-formed, and withdrew that on 23 December 2026: value category is not lifetime, and the type of the result does not say whether the reference is into the argument.
@@ -1129,6 +1131,7 @@ What is still decided there and not here.
 - **A reference result.** For `invoke` and `fmap` over a function that returns a reference, its entry `reference-result-wrapping` has three options: decay the result, keep the reference, or keep it and be ill-formed when an operand is an owning rvalue.
   Its recommendation was to decay by default and offer the reference result as a second, named and mandated form, as `value_or` and `reference_or` are.
   Steve ruled that way on 8 December 2026, with the named form refused on an rvalue that does not declare that it lends, and [For a typeclass](#for-a-typeclass) now says so.
+  The refusal was withdrawn on 25 December 2026.
 - **Reading the wrapper whole.** Its instances forward the operand and dereference, `*std::forward<Operand>(operand)`, which is "ask the accessor" under another name, and its tests `reference_model`, `reference_current_state` and `reference_shallow_move` assert the properties of the beman types that the table here is read off.
 
 What it was for.
@@ -1563,3 +1566,4 @@ Nothing is reported at the line that moved, at the overload it now selects, or i
 - 2026-12-23. [For a typeclass](#for-a-typeclass) follows Steve's ruling of 23 December: a monadic operation does not refuse a result that refers into an rvalue owner, and the obligation is stated.
   The refusals at a constructor, a conversion and a fallback stand.
   The account of a right and of an immunity is marked as Steve's reading, and [Values and places](#values-and-places) says which of its points is settled.
+- 2026-12-25. [For a typeclass](#for-a-typeclass) follows Steve's ruling of 25 December: the named form that keeps a reference result does not refuse one from an rvalue operand.
