@@ -1001,7 +1001,7 @@ The rule stands where a conversion is made: a temporary fallback in `value_or`, 
 The result of a function need not refer into its argument, and neither its type nor the operand's value category says whether it does.
 At a conversion the source of the binding is the argument itself, and another spelling is usually on hand.
 
-**Not ruled.** `kleisli` in `typeclass`, which still refuses: [composition-operand-loan](#composition-operand-loan).
+**Ruled separately.** `kleisli` in `typeclass` keeps its refusal: [composition-operand-loan](#composition-operand-loan), 25 December 2026.
 
 ### The error side
 
@@ -1553,7 +1553,11 @@ It is the author's to rule on, and no library here holds a product.
 
 **Question.** When an operation binds a temporary it made itself, may the function it applies return a result that refers into that temporary?
 
-**Status.** OPEN.
+**Status.** SETTLED, 25 December 2026.
+
+**Decision.** `kleisli` keeps its refusal.
+
+**Decided by.** Steve Downey, 25 December 2026, in an interview, choosing the first of three options.
 
 **The case.** `kleisli(f, g)` in `typeclass` returns a function that calls `bind(f(x), g)`.
 The operand of that `bind` is the result of `f`, a temporary that ends inside the composition's call operator.
@@ -1566,11 +1570,19 @@ Its obligation is one the caller can meet: use the result before the operand is 
 Here the caller never holds the operand and has no expression in which to use the result, so a result into the argument is unsafe always, not when kept.
 What a ruling for `kleisli` has in common with the other is the ground for withdrawing: a `g` whose result refers to something else is refused too, though it is sound.
 
-**Recommendation, the agent's, unconfirmed.** Keep the refusal.
+**Why.** The agent's recommendation, which the author chose without adding a reason.
 It is the "always unsafe when it is into the argument" end of the author's scale, and the other spelling is on hand: bind `f`'s result as an lvalue and call `bind`.
+
+**The cost.** A `g` whose result refers to something other than its argument, such as a global table, is refused, though it is sound.
+
+**Not chosen, recorded for later.** The other two options put to the author.
+Withdrawing the refusal and stating the obligation, as for `fmap` and `bind`, would document a dangle no caller can avoid.
+Refusing only for an eager monad would be the precise rule, by the agent's reading, unconfirmed: under [deferred-continuation](#deferred-continuation) a deferred `bind` moves its rvalue operand into its result, so a result into `f`'s output lives as long as the composition's result does.
+`typeclass` has no declaration for a monad whose `bind` runs the continuation before it returns, so that refinement waits until a deferred monad needs it.
 
 **Log.**
 2026-12-23 — Entered as open when `fmap` and `bind` stopped refusing and `kleisli` was left as it was.
+2026-12-25 — Decided: the refusal stays.
 
 ## What no source states
 
