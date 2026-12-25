@@ -728,6 +728,11 @@ GCC has no such attribute: it warns that the attribute is ignored, 24 times a tr
 So the best a warning does is what the refusal did, on one compiler, as a warning: it is silent on the three uses that are sound by where they are used, and it warns on the reference to another object, which is the case the refusal was withdrawn for.
 The third row was tried on the primary template's `transform` only, with the operation split into two constrained overloads that forward to one implementation.
 
+**The ruling on the trial, 25 December 2026.** Nothing from the trial lands in a library.
+The narrow form, the third row, is described in D4280's discussion of the monadic operations as implementation experience: what a warning can do, and where it stops.
+Decided by Steve Downey, in an interview, choosing the third of three options; the others were to land nothing anywhere, and to land the narrow form in `expected` behind a `__has_cpp_attribute` guard.
+The recommendation was the agent's: the library then does not warn on a case the ruling accepts, and the paper can answer "why not a warning?" with the trial.
+
 ## nothrow-pointer-operations
 
 **Question.** Which operations on a lent alternative may throw?
