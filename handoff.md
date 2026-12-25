@@ -76,7 +76,8 @@ Found since, and not fixed:
 1. **`kleisli` in `typeclass`** keeps its refusal: the author ruled on 25 December 2026 in [composition-operand-loan](catalogue/rules.md#composition-operand-loan).
    Nothing changes in the code.
 2. **The warning trial**, in the log of [callable-warrant](catalogue/rules.md#callable-warrant).
-   The author asked for it and has not seen it; nothing from it has landed.
+   Ruled on 25 December 2026: nothing lands in a library, and D4280 describes the narrow form as implementation experience.
+   That paragraph is not yet written.
    `[[clang::lifetimebound]]` on an overload chosen when the result keeps a loan warns, on Clang only, on a result into the argument that is kept, and is silent on the uses that are sound by where they are used.
    It also warns on a reference to another object, the case the refusal was withdrawn for.
    Two smaller things wait with it.
@@ -108,7 +109,7 @@ Found since, and not fixed:
 
 ## What comes next
 
-1. **Decide whether anything from the warning trial lands.**
+1. **Write the warning trial into D4280**, as ruled on 25 December, with the other edits to the paper the author has not read.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 2. **The other open entries**: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
    None blocks a fix; they are the theory `variant` needs.
