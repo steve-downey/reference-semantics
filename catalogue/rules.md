@@ -613,7 +613,8 @@ A function that keeps one past its return relies on what its author knows of the
 Returning a reference is not keeping it.
 
 The plain verbs decay a returned reference, so they always produce values.
-A reference result comes only from a separate, named form, which is ill-formed unless the operand is an lvalue or declares that it lends.
+A reference result comes only from a separate, named form.
+From an rvalue operand that does not lend, a result that refers into it is the caller's to use before the operand is destroyed, and the named form does not refuse it, as the member operations do not.
 
 The warrant is assumed and not declared.
 Passing a function to an algorithm makes it, and if it is false the fault is with whoever supplied the function.
@@ -732,6 +733,10 @@ The third row was tried on the primary template's `transform` only, with the ope
 The narrow form, the third row, is described in D4280's discussion of the monadic operations as implementation experience: what a warning can do, and where it stops.
 Decided by Steve Downey, in an interview, choosing the third of three options; the others were to land nothing anywhere, and to land the narrow form in `expected` behind a `__has_cpp_attribute` guard.
 The recommendation was the agent's: the library then does not warn on a case the ruling accepts, and the paper can answer "why not a warning?" with the trial.
+
+2026-12-25 — The author ruled, in an interview, that the ruling of 23 December reaches the named form, which is not yet built: it states the obligation and does not refuse.
+The narrowing of 8 December, that it was refused on an rvalue that does not declare that it lends, is withdrawn, and the rule above now says so.
+The recommendation was the agent's, on the author's ground for 23 December: the named form applies a function, and is neither a construction nor a conversion.
 
 ## nothrow-pointer-operations
 
