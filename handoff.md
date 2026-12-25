@@ -73,10 +73,8 @@ Found since, and not fixed:
 
 ## What waits on the author
 
-1. **`kleisli` in `typeclass`**, which still refuses a result that lends: [composition-operand-loan](catalogue/rules.md#composition-operand-loan).
-   The ruling of 23 December named `fmap` and `bind`.
-   `kleisli` binds a temporary of its own, so the caller cannot meet the obligation the ruling states, and it was left as it was with a recommendation to keep the refusal.
-   With it goes which declaration `typeclass` reads for `optional<T&>`, which now matters only there.
+1. **`kleisli` in `typeclass`** keeps its refusal: the author ruled on 25 December 2026 in [composition-operand-loan](catalogue/rules.md#composition-operand-loan).
+   Nothing changes in the code.
 2. **The warning trial**, in the log of [callable-warrant](catalogue/rules.md#callable-warrant).
    The author asked for it and has not seen it; nothing from it has landed.
    `[[clang::lifetimebound]]` on an overload chosen when the result keeps a loan warns, on Clang only, on a result into the argument that is kept, and is silent on the uses that are sound by where they are used.
@@ -110,7 +108,7 @@ Found since, and not fixed:
 
 ## What comes next
 
-1. **Rule on `kleisli`**, and decide whether anything from the warning trial lands.
+1. **Decide whether anything from the warning trial lands.**
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 2. **The other open entries**: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
    None blocks a fix; they are the theory `variant` needs.
