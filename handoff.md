@@ -3,7 +3,7 @@
 The state of the review at the end of the last session, for the next one to read after [README.md](README.md).
 Rewritten when a stage closes; the dated line says which.
 
-## Where things stand, 24 December 2026
+## Where things stand, 25 December 2026
 
 The review's changes have been pushed back to every library, and the workspace and its upstreams agree again.
 The workspace is a checkpoint, not an archive: review goes on here ([workspace-end](resync.md#workspace-end)).
@@ -104,8 +104,9 @@ Found since, and not fixed:
    On 22 December the author reported that LWG has little appetite for changing the monadic operations, so the route is a paper for LEWG that sets out the uses a change would prohibit; `lookup` on an rvalue map may be an easier case.
    The entry's log has the objections, and [`lookup-lifetime-examples.md`](catalogue/lookup-lifetime-examples.md#what-a-refusal-would-prohibit) the start of that list.
    The draft LWG issue on the branch `lwg-optional-rvalue-reference-result` was written before this.
-7. **Merged branches still present here**: `hazard-cases`, `rule-catalogue`, `rule-catalog`, `transcode-fixes`, `variant-theory`, `resource-holding` and `lending-declaration-wording`, each with a worktree.
-   The author was asked whether to remove them and has not answered.
+7. **`resource-holding`** is three commits of 24 December, not merged: notes from work on BDE allocator models, read against the own and lend model.
+   The author ruled on 25 December 2026 that they are held to the side for now.
+   The other merged branches and their worktrees were removed that day, at the author's direction.
 
 ## What comes next
 
@@ -134,6 +135,7 @@ Checked against GitHub on 24 December 2026.
 - Markdown is one sentence per line.
 - A catalogue entry keeps its slug when its answer changes, and every reference to one is a link.
 - A claim about code is compiled before it is called a finding.
+  Name the compiler: on this workstation `g++` is GCC 15 and there is no `clang++`, so a script that calls them by default does not run the reference compilers, `g++-16` and `clang++-23`.
   The survey that seeded the catalogue read code and did not compile it, and one of its three leading candidates was wrong.
 - A cited Lean theorem is checked to exist under that name.
   The Lean plan's target names are not always the names built: `loan_passes_on` and `not_lent_is_not_movable` are in the plan and not in the model.
