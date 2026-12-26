@@ -735,6 +735,7 @@ The third row was tried on the primary template's `transform` only, with the ope
 **The ruling on the trial, 25 December 2026.** Nothing from the trial lands in a library.
 The narrow form, the third row, is described in D4280's discussion of the monadic operations as implementation experience: what a warning can do, and where it stops.
 Decided by Steve Downey, in an interview, choosing the third of three options; the others were to land nothing anywhere, and to land the narrow form in `expected` behind a `__has_cpp_attribute` guard.
+The paragraph was written the same day, in the paper's section on the monadic operations; the author has not read it.
 The recommendation was the agent's: the library then does not warn on a case the ruling accepts, and the paper can answer "why not a warning?" with the trial.
 
 2026-12-25 — The author ruled, in an interview, that the ruling of 23 December reaches the named form, which is not yet built: it states the obligation and does not refuse.
