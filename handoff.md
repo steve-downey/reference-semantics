@@ -16,7 +16,7 @@ Each library took one pull request, landed by merge commit.
 | `transcode/` | steve-downey/transcode, `main` | `d9a29be` | pull request 195 |
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `ed9937f` | pull request 22 |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `e9880db`, which holds `main` at `4596bec` | pull requests 67 and 68, to `main` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `f0b3155`, which holds `main` at `f534e6d` | pull requests 67, 68 and 69, to `main` |
 | `expected/` | steve-downey/expected, `main` | `7fb9929` | pull requests 43, 44, 45 and 31 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
 
@@ -67,9 +67,8 @@ Each finding has a probe, and [`catalogue/probes/run.sh`](catalogue/probes/run.s
 Found since, and not fixed:
 
 - Three of the four `expected` cases found on 21 December were decided on 23 December as accepted; the fourth, [reference-product-element](catalogue/rules.md#reference-product-element), was closed on 25 December as outside the catalogue.
-- Under libc++ `typeclass`'s `kleisli` lets an `optional<T&>` through, since it reads `ranges::enable_borrowed_range` alone and libc++ does not declare that type a borrowed range.
-  `expected` no longer has the gap: it declares the type itself.
-  The author ruled on 25 December 2026 that `typeclass` declares it too; that is not yet built.
+- Fixed on 25 December 2026: under libc++ `typeclass`'s `kleisli` let an `optional<T&>` through, since it read `ranges::enable_borrowed_range` alone and libc++ does not declare that type a borrowed range.
+  `typeclass` now declares the type itself, as `expected` does, by the author's ruling of that day; pull request 69 on the fork.
   It is in the log of [lending-declaration](catalogue/rules.md#lending-declaration), with the probe `handle-declared-lender`.
 
 ## What waits on the author
@@ -109,8 +108,7 @@ Found since, and not fixed:
 
 ## What comes next
 
-1. **The `typeclass` declaration of `optional<T&>`**, as ruled on 25 December 2026 in the log of [lending-declaration](catalogue/rules.md#lending-declaration), with its round trip to the fork.
-   Then the named-form change in `expected/docs/own-lend-give.md` goes to the `expected` fork.
+1. **The named-form change** in `expected/docs/own-lend-give.md` goes to the `expected` fork: pull request 46.
 2. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included; then it goes to the `expected` fork, and the PDF is rebuilt.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 3. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026.
