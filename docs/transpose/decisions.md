@@ -5456,6 +5456,12 @@ not exist, so `sequence` and `array` have to decay whatever is decided here.
   `kleisli` still refuses, and was not ruled on.
   Its operand is the result of its first function, a temporary that ends inside the composition, so a result that refers into it is dead before the caller has it, and the caller has no expression in which to use it.
   Tests: `reference_rules.test.cpp`, "a result that lends from an rvalue owner is the caller's to keep"; the compile-fail tests for `fmap` and `bind` are removed and the one for `kleisli` stays.
+- 2026-12-25 — Ruling (Steve), in an interview: `kleisli` keeps its refusal.
+  Its operand is a temporary the composition makes and destroys, so no caller can use a result that refers into it.
+- 2026-12-25 — Ruling (Steve), in an interview: the library declares `std::optional<T&>` a lender itself, as `beman::expected` does, and does not leave it to `ranges::enable_borrowed_range`.
+  A standard library may have `optional<T&>` without its range support; libc++ 23 does, and there `kleisli` let the handle through.
+  `detail::lends_v` in `functor.hpp` now reads a class template `detail::lends_impl`, specialized for `optional<V&>`.
+  The configure check that guards the compile-fail test `kleisli_handle_rvalue` now asks only that `optional<T&>` exists, so the test is built under libc++ 23 as well.
 
 ---
 

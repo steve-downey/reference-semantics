@@ -7,6 +7,7 @@
 
 #include <concepts>
 #include <functional>
+#include <optional>
 #include <ranges>
 #include <type_traits>
 #include <utility>
@@ -220,14 +221,23 @@ inline constexpr auto functor = std::false_type{};
 
 namespace detail {
 
-/** Whether `X` declares that it lends: a pointer, or a type for which
- * `ranges::enable_borrowed_range` is `true`, as `string_view`, `span` and
- * `optional<T&>`.
+template <class X>
+struct lends_impl : std::bool_constant<std::is_pointer_v<X> ||
+                                       std::ranges::enable_borrowed_range<X>> {
+};
+
+// `optional<T&>` is declared here, not left to `enable_borrowed_range`: a
+// standard library may have the type without its range support, as libc++ 23
+// does, and the type lends either way.
+template <class V>
+struct lends_impl<std::optional<V &>> : std::true_type {};
+
+/** Whether `X` declares that it lends: a pointer, a type for which
+ * `ranges::enable_borrowed_range` is `true`, as `string_view` and `span`, or
+ * a specialization `optional<V&>`.
  */
 template <class X>
-inline constexpr bool lends_v =
-    std::is_pointer_v<std::remove_cvref_t<X>> ||
-    std::ranges::enable_borrowed_range<std::remove_cvref_t<X>>;
+inline constexpr bool lends_v = lends_impl<std::remove_cvref_t<X>>::value;
 
 /** Whether a context, or the element it holds, declares that it lends. */
 template <class C>
