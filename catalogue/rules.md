@@ -481,7 +481,7 @@ Since the same day only `value_or` and `error_or` read the declaration in `expec
 `typeclass` was not ruled on: its `kleisli` still reads `ranges::enable_borrowed_range` alone, and under libc++ lets an `optional<T&>` through.
 2026-12-25 — The author ruled, in an interview, that `typeclass` declares `optional<T&>` a lender for itself, as `expected` does.
 The trait is `detail::lends_v` in `functor.hpp`, read now only by `kleisli`; the configure check that guards the compile-fail test `kleisli_handle_rvalue` then needs only that `optional<T&>` exists.
-Not yet built.
+Built the same day, `steve-downey/typeclass` pull request 69: 877 tests pass on GCC 16 and 543 on Clang 23 with libc++, `kleisli_handle_rvalue` included, which libc++ had not built before.
 
 ## lending-default
 
