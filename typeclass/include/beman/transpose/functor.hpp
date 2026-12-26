@@ -222,15 +222,15 @@ inline constexpr auto functor = std::false_type{};
 namespace detail {
 
 template <class X>
-struct lends_impl
-    : std::bool_constant<std::is_pointer_v<X> ||
-                         std::ranges::enable_borrowed_range<X>> {};
+struct lends_impl : std::bool_constant<std::is_pointer_v<X> ||
+                                       std::ranges::enable_borrowed_range<X>> {
+};
 
 // `optional<T&>` is declared here, not left to `enable_borrowed_range`: a
 // standard library may have the type without its range support, as libc++ 23
 // does, and the type lends either way.
 template <class V>
-struct lends_impl<std::optional<V&>> : std::true_type {};
+struct lends_impl<std::optional<V &>> : std::true_type {};
 
 /** Whether `X` declares that it lends: a pointer, a type for which
  * `ranges::enable_borrowed_range` is `true`, as `string_view` and `span`, or
