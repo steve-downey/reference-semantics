@@ -78,7 +78,7 @@ Found since, and not fixed:
    Nothing changes in the code.
 2. **The warning trial**, in the log of [callable-warrant](catalogue/rules.md#callable-warrant).
    Ruled on 25 December 2026: nothing lands in a library, and D4280 describes the narrow form as implementation experience.
-   That paragraph is not yet written.
+   The paragraph is written, in the section on the monadic operations, and the author has not read it; it stays in the workspace until then.
    `[[clang::lifetimebound]]` on an overload chosen when the result keeps a loan warns, on Clang only, on a result into the argument that is kept, and is silent on the uses that are sound by where they are used.
    It also warns on a reference to another object, the case the refusal was withdrawn for.
    The typeclass named form that keeps a reference follows the member operations: ruled on 25 December 2026, and the model document now says so; the form is not built.
@@ -111,7 +111,7 @@ Found since, and not fixed:
 
 1. **The `typeclass` declaration of `optional<T&>`**, as ruled on 25 December 2026 in the log of [lending-declaration](catalogue/rules.md#lending-declaration), with its round trip to the fork.
    Then the named-form change in `expected/docs/own-lend-give.md` goes to the `expected` fork.
-2. **Write the warning trial into D4280**, as ruled on 25 December, with the other edits to the paper the author has not read.
+2. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included; then it goes to the `expected` fork, and the PDF is rebuilt.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 3. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026.
    The other open entries: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
