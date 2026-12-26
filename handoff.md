@@ -3,7 +3,7 @@
 The state of the review at the end of the last session, for the next one to read after [README.md](README.md).
 Rewritten when a stage closes; the dated line says which.
 
-## Where things stand, 25 December 2026
+## Where things stand, 26 December 2026
 
 The review's changes have been pushed back to every library, and the workspace and its upstreams agree again.
 The workspace is a checkpoint, not an archive: review goes on here ([workspace-end](resync.md#workspace-end)).
@@ -110,7 +110,7 @@ Found since, and not fixed:
 
 1. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included; then it goes to the `expected` fork, and the PDF is rebuilt.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
-2. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026.
+2. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026, and on 26 December held it until they resume it.
    The other open entries: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
    None blocks a fix; they are the theory `variant` needs.
    [`catalogue/variant.md`](catalogue/variant.md) works through variant-lending one question at a time; its open questions are the author's.
