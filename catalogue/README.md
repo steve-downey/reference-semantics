@@ -50,10 +50,12 @@ What the libraries do against these rules is in [audit.md](audit.md).
 Each entry is headed by a slug named for its question, so the slug survives the answer changing.
 
 - **Question.** What is being asked.
-- **Status.** `SETTLED`, `RECORDED`, `OPEN` or `DEFERRED`.
+- **Status.** `SETTLED`, `DECIDED`, `RECORDED`, `OPEN`, `CLOSED` or `DEFERRED`.
   `SETTLED` means the model or the model document states it, or the author ruled on it there.
   `RECORDED` means a decision made in a library's repository that the model neither states nor checks.
   `OPEN` covers both a question nobody has answered and one the sources answer differently.
+  `DECIDED` marks a case the author ruled on by a ruling made in another entry, which it names.
+  `CLOSED` marks a question the author ruled outside the catalogue.
 - **Rule.** The answer, where there is one.
 - **Standing.** What kind of thing the rule is, from the list below.
 - **Sources.** Where each document states it.
@@ -94,6 +96,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [loan-term](rules.md#loan-term) | SETTLED | proved |
 | [consumer-conduct](rules.md#consumer-conduct) | SETTLED | derived |
 | [callable-warrant](rules.md#callable-warrant) | SETTLED | warranted |
+| [composition-operand-loan](rules.md#composition-operand-loan) | SETTLED | Steve Downey, 25 December 2026 |
 | [nothrow-pointer-operations](rules.md#nothrow-pointer-operations) | RECORDED | chosen |
 | [owning-template-remainder](rules.md#owning-template-remainder) | RECORDED | chosen |
 | [comparison-meaning](rules.md#comparison-meaning) | RECORDED; OPEN for the laws | chosen |
@@ -104,7 +107,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [deferred-continuation](rules.md#deferred-continuation) | SETTLED | chosen |
 | [element-handover](rules.md#element-handover) | SETTLED | chosen |
 | [value-result-lender](rules.md#value-result-lender) | SETTLED | chosen |
-| [reference-result-wrapping](rules.md#reference-result-wrapping) | SETTLED | Steve Downey, 10 December 2026 |
+| [reference-result-wrapping](rules.md#reference-result-wrapping) | SETTLED | Steve Downey, 10 December 2026; ruled again 23 December 2026 |
 | [parameter-loan](rules.md#parameter-loan) | SETTLED as a choice | Steve Downey, 12 December 2026 |
 | [giving-wrapper](rules.md#giving-wrapper) | OPEN | — |
 | [lent-unit](rules.md#lent-unit) | SETTLED | Steve Downey, 12 December 2026 |
@@ -114,7 +117,7 @@ Each entry is headed by a slug named for its question, so the slug survives the 
 | [place-reuse](rules.md#place-reuse) | DEFERRED | — |
 | [borrowed-iteration](rules.md#borrowed-iteration) | OPEN | unstated |
 | [resource-holding](rules.md#resource-holding) | OPEN | proposed; proved on hand-written books |
-| [fixed-result-side](rules.md#fixed-result-side) | OPEN | — |
-| [wrapped-lender-result](rules.md#wrapped-lender-result) | OPEN | — |
-| [owned-lender-reference](rules.md#owned-lender-reference) | OPEN | — |
-| [reference-product-element](rules.md#reference-product-element) | OPEN | — |
+| [fixed-result-side](rules.md#fixed-result-side) | DECIDED | Steve Downey, 23 December 2026 |
+| [wrapped-lender-result](rules.md#wrapped-lender-result) | DECIDED | Steve Downey, 23 December 2026 |
+| [owned-lender-reference](rules.md#owned-lender-reference) | DECIDED | Steve Downey, 23 December 2026 |
+| [reference-product-element](rules.md#reference-product-element) | CLOSED, outside the catalogue | Steve Downey, 25 December 2026 |

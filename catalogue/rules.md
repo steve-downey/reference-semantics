@@ -479,6 +479,9 @@ The probe `handle-declared-lender` shows it: stack-use-after-scope for `expected
 It is a specialization of the exposition-only trait in `expected.hpp`, which now includes `<optional>`.
 Since the same day only `value_or` and `error_or` read the declaration in `expected`, so the gap it closes there is a fallback or a result of type `optional<T&>`.
 `typeclass` was not ruled on: its `kleisli` still reads `ranges::enable_borrowed_range` alone, and under libc++ lets an `optional<T&>` through.
+2026-12-25 — The author ruled, in an interview, that `typeclass` declares `optional<T&>` a lender for itself, as `expected` does.
+The trait is `detail::lends_v` in `functor.hpp`, read now only by `kleisli`; the configure check that guards the compile-fail test `kleisli_handle_rvalue` then needs only that `optional<T&>` exists.
+Not yet built.
 
 ## lending-default
 
@@ -1153,6 +1156,7 @@ Eleven cases that were ill-formed on 22 December compile, and ten of them are a 
 The eleventh, `result-side-loans` case 6, runs clean: it is the reference out of a `tuple<S&>`, which was refused though nothing dangled.
 No other probe changed.
 The conformance suite holds 252 of 254 on both compilers, the two that fail being `optional`'s `value_or` with a temporary fallback.
+2026-12-25 — The author ruled that the workspace branch `lwg-optional-rvalue-reference-result`, a draft LWG issue asking that the monadic operations of an rvalue `optional` refuse a reference into it, is kept as a record and does not go forward: the ruling of 23 December superseded it.
 
 ## parameter-loan
 
@@ -1536,8 +1540,14 @@ In the header that is one more term in `may-keep-from-rvalue`: whether the resul
 
 **Question.** Is a product of references an element that lends?
 
-**Status.** OPEN.
+**Status.** CLOSED as outside the catalogue, 25 December 2026.
 Kept open by the author on 23 December 2026, when the three entries beside it were decided.
+
+**Decision.** A product of references is outside the catalogue, as [alternative-kinds](#alternative-kinds) already puts it.
+It is not ruled a lender, and no library here declares one.
+The reader's reading, that a product of references is a reference to a product, is noted as consistent with the model; the catalogue does not adopt it as a rule.
+
+**Decided by.** Steve Downey, 25 December 2026, in an interview.
 Since that day nothing refuses a result from a monadic operation, so the question now bears only on the refusals that stand, at a fallback and a conversion: whether a `tuple<T&...>` counts as a lender there.
 [alternative-kinds](#alternative-kinds) puts a product such as `tuple<T&...>` outside the catalogue.
 
@@ -1550,14 +1560,16 @@ Probe: `result-side-loans`, case 6.
 The callback handed the elements and not the product: handed the product, it can return a reference to the tuple object, which is the wrapper's and expires, the hole of [owned-lender-reference](#owned-lender-reference).
 And the same type counting as a lender when it is the result, by [lending-declaration](#lending-declaration), where a type declares once.
 
-**Recommendation.** None.
-It is the author's to rule on, and no library here holds a product.
+**Recommendation.** None was made.
+It was the author's to rule on, and no library here holds a product.
 
 **Log.**
 2026-12-21 — Asked in a reader's note.
 2026-12-22 — Entered as open, with the probe.
 2026-12-23 — Kept open by the author; its scope is now the refusals at a fallback and a conversion.
 2026-12-23 — `transform` on an rvalue `expected<tuple<S&>, int>` returning `S&` now compiles and runs clean (`result-side-loans`, case 6), since no result is refused.
+2026-12-25 — Closed by the author as outside the catalogue; the reader's reading is noted as consistent with the model.
+At a fallback or a conversion, where the refusals stand, a `tuple<T&...>` does not count as a lender, since it declares nothing.
 
 ## composition-operand-loan
 
