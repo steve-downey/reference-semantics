@@ -17,7 +17,7 @@ Each library took one pull request, landed by merge commit.
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `ed9937f` | pull request 22 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `e9880db`, which holds `main` at `4596bec` | pull requests 67 and 68, to `main` |
-| `expected/` | steve-downey/expected, `main` | `edce59e` | pull requests 43, 44 and 45 |
+| `expected/` | steve-downey/expected, `main` | `7fb9929` | pull requests 43, 44, 45 and 31 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
 
 For every prefix the workspace's tree is the tree of the commit named, and a `git subtree pull` brings no change.
@@ -121,7 +121,8 @@ Checked against GitHub on 24 December 2026.
 
 - Here: `lwg-optional-rvalue-reference-result`, one commit, a draft LWG issue for references from the monadic operations of an rvalue `optional`.
   It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes.
-- `steve-downey/expected`: pull request 31 is open and not in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
+- `steve-downey/expected`: pull request 31 landed as `7fb9929` and is in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
+- `expected/docs/own-lend-give.md`: the named-form change of 25 December is in the workspace only; it is the one difference between `expected/` and the fork, and goes to the fork by pull request.
 - `steve-downey/typeclass`: `rebinding-reference-pattern`, two commits of documentation that are not on `main`, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
   Its `reintegrate` branch is on `mimir` and `ceridwen` and not on GitHub, and was left alone.
 - `steve-downey/transcode`: its own `dependabot-auto-merge.yml` fails at startup on every pull request.
