@@ -219,20 +219,15 @@ endfunction()
 # is refused. fmap and bind do not refuse a result that lends from an rvalue
 # operand: reference_rules.test.cpp has what they accept.
 #
-# The handle in the test is std::optional<T&>, refused because that type
-# declares that it lends, by enable_borrowed_range. A standard library without
-# P2988 has no such type, and one that has the type and not yet the
-# declaration, as libc++ 23, lets the handle through; in neither does the
-# source fail for the reason tested.
+# The handle in the test is std::optional<T&>, refused because the library
+# declares that type a lender itself. A standard library without P2988 has no
+# such type, and there the source does not fail for the reason tested.
 include(CheckCXXSourceCompiles)
 check_cxx_source_compiles(
     "
 #include <optional>
-#include <ranges>
 #if !defined(__cpp_lib_optional) || __cpp_lib_optional < 202506L
 #error \"no optional<T&>\"
-#else
-static_assert(std::ranges::enable_borrowed_range<std::optional<int&>>);
 #endif
 int main() {}
 "
