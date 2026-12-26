@@ -108,7 +108,7 @@ Found since, and not fixed:
 
 ## What comes next
 
-1. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included; then it goes to the `expected` fork, and the PDF is rebuilt.
+1. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included, in `steve-downey/expected` pull request 47; then the pull request lands and the PDF is rebuilt.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 2. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026, and on 26 December held it until they resume it.
    The other open entries: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
@@ -123,7 +123,7 @@ Checked against GitHub on 24 December 2026.
   It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes, kept as a record: the ruling of 23 December superseded it.
 - `steve-downey/expected`: pull request 31 landed as `7fb9929` and is in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
 - `expected/docs/own-lend-give.md`: the named-form change of 25 December landed as pull request 46.
-- `expected/papers/D4280R0.tex`: the warning paragraph of 25 December is in the workspace only, and is the one difference between `expected/` and the fork; it waits on the author's reading.
+- `expected/papers/D4280R0.tex`: the warning paragraph of 25 December is the one difference between `expected/` and the fork's `main`; it is open for the author's review as `steve-downey/expected` pull request 47.
 - `steve-downey/typeclass`: `rebinding-reference-pattern`, two commits of documentation that are not on `main`, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
   Its `reintegrate` branch is on `mimir` and `ceridwen` and not on GitHub, and was left alone.
 - `steve-downey/transcode`: its own `dependabot-auto-merge.yml` fails at startup on every pull request.
