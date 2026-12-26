@@ -15,7 +15,7 @@ Each library took one pull request, landed by merge commit.
 |---|---|---|---|
 | `transcode/` | steve-downey/transcode, `main` | `d9a29be` | pull request 195 |
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
-| `free_value_or/` | steve-downey/free_value_or, `main` | `ed9937f` | pull request 22 |
+| `free_value_or/` | steve-downey/free_value_or, `main` | `d06fc00` | pull requests 22 and 23 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `f0b3155`, which holds `main` at `f534e6d` | pull requests 67, 68 and 69, to `main` |
 | `expected/` | steve-downey/expected, `main` | `98f6615` | pull requests 43, 44, 45, 31 and 46 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
@@ -89,7 +89,7 @@ Found since, and not fixed:
    The author ruled on 23 December 2026 that pull requests go to the `steve-downey` forks and nothing goes to the Beman repositories yet: "I'm not ready to publish, yet."
    So the vendored copies stay as they are until the author publishes.
 4. **The papers changed.**
-   `free_value_or/papers/free_value_or.tex` now states the one lending rule throughout, the Mandates included, in place of the payload-type rule; its PDF was not regenerated.
+   `free_value_or/papers/free_value_or.tex` now states the one lending rule throughout, the Mandates included, in place of the payload-type rule; its PDF was rebuilt on 25 December 2026, pull request 23.
    `expected/papers/D4280R0.tex` no longer says a reference result from an rvalue is ill-formed: its section on the monadic operations states the obligation, with the dangling and the sound uses side by side.
    It still says the reference implementation refuses a temporary fallback in the primary template, where `std::expected` accepts it.
    The edit to the paper is the agent's, in the author's register, and has not been read by the author.
