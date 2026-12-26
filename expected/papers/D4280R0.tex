@@ -772,6 +772,14 @@ The same holds for \tcode{transform_error} on an owned error, for \tcode{and_the
 It holds for a value result that is itself a handle: \tcode{transform} on an rvalue \tcode{std::expected<std::string, int>}, with a callable that returns a \tcode{std::string_view} into its argument, dangles today, and this paper does not change that.
 Where the side the callable reads is lent, as the value of \tcode{expected<T\&, E>} or the error of \tcode{expected<T, E\&>}, the referent is not the wrapper's, and there is nothing to outlive.
 
+A compiler warning can do part of what a refusal did, and no more.
+We tried \tcode{[[clang::lifetimebound]]} on the reference implementation, with Clang 23 and GCC 16.
+On every rvalue overload, Clang warns when a result into the argument is kept, and also, wrongly, when a value result is kept and when the result refers to another object.
+On an overload chosen only when the result keeps a loan, Clang warns when a result into the argument is kept, and is silent on a value result and on the uses within the full-expression.
+It still warns on the last line of the example above, a reference to an object that outlives the temporary.
+GCC has no such attribute; it says the attribute is ignored, and gives no lifetime warning.
+So the best a warning does is what the refusal did, on one compiler, as a warning, and the reference implementation carries none.
+
 \section{An rvalue \tcode{expected} must not let its referent be stolen}
 
 Converting a reference-holding \tcode{expected}, whether the reference is in the value or the error position, to a value-holding one copies the referent; it never moves out of it, even from an rvalue source.
