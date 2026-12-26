@@ -66,9 +66,10 @@ Each finding has a probe, and [`catalogue/probes/run.sh`](catalogue/probes/run.s
 
 Found since, and not fixed:
 
-- Three of the four `expected` cases found on 21 December were decided on 23 December as accepted; [reference-product-element](catalogue/rules.md#reference-product-element) is still open.
+- Three of the four `expected` cases found on 21 December were decided on 23 December as accepted; the fourth, [reference-product-element](catalogue/rules.md#reference-product-element), was closed on 25 December as outside the catalogue.
 - Under libc++ `typeclass`'s `kleisli` lets an `optional<T&>` through, since it reads `ranges::enable_borrowed_range` alone and libc++ does not declare that type a borrowed range.
   `expected` no longer has the gap: it declares the type itself.
+  The author ruled on 25 December 2026 that `typeclass` declares it too; that is not yet built.
   It is in the log of [lending-declaration](catalogue/rules.md#lending-declaration), with the probe `handle-declared-lender`.
 
 ## What waits on the author
@@ -80,9 +81,8 @@ Found since, and not fixed:
    That paragraph is not yet written.
    `[[clang::lifetimebound]]` on an overload chosen when the result keeps a loan warns, on Clang only, on a result into the argument that is kept, and is silent on the uses that are sound by where they are used.
    It also warns on a reference to another object, the case the refusal was withdrawn for.
-   One smaller thing waits with it.
    The typeclass named form that keeps a reference follows the member operations: ruled on 25 December 2026, and the model document now says so; the form is not built.
-   And [reference-product-element](catalogue/rules.md#reference-product-element) is open, for the refusals that stand.
+   [reference-product-element](catalogue/rules.md#reference-product-element) was closed the same day as outside the catalogue.
 3. **The vendored copies.**
    `typeclass/vendor/` and `free_value_or/include/beman/{optional,expected}` are pulled by each library's own script from `bemanproject/optional` and `bemanproject/expected`, not from the `steve-downey` repositories, and `free_value_or` carries patches on its copy.
    `steve-downey/expected`'s `main` is 96 commits ahead of `bemanproject/expected`'s and two behind, so the vendored `expected` cannot take the review until that goes to Beman.
@@ -102,16 +102,19 @@ Found since, and not fixed:
    Still open: the closer look at `optional`'s `transform` that [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) asks for.
    On 22 December the author reported that LWG has little appetite for changing the monadic operations, so the route is a paper for LEWG that sets out the uses a change would prohibit; `lookup` on an rvalue map may be an easier case.
    The entry's log has the objections, and [`lookup-lifetime-examples.md`](catalogue/lookup-lifetime-examples.md#what-a-refusal-would-prohibit) the start of that list.
-   The draft LWG issue on the branch `lwg-optional-rvalue-reference-result` was written before this.
+   The draft LWG issue on the branch `lwg-optional-rvalue-reference-result` was written before this; the author ruled on 25 December 2026 that it is kept as a record, superseded by the ruling of 23 December, as the log of [reference-result-wrapping](catalogue/rules.md#reference-result-wrapping) says.
 7. **`resource-holding`** is three commits of 24 December, not merged: notes from work on BDE allocator models, read against the own and lend model.
    The author ruled on 25 December 2026 that they are held to the side for now.
    The other merged branches and their worktrees were removed that day, at the author's direction.
 
 ## What comes next
 
-1. **Write the warning trial into D4280**, as ruled on 25 December, with the other edits to the paper the author has not read.
+1. **The `typeclass` declaration of `optional<T&>`**, as ruled on 25 December 2026 in the log of [lending-declaration](catalogue/rules.md#lending-declaration), with its round trip to the fork.
+   Then the named-form change in `expected/docs/own-lend-give.md` goes to the `expected` fork.
+2. **Write the warning trial into D4280**, as ruled on 25 December, with the other edits to the paper the author has not read.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
-2. **The other open entries**: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
+3. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026.
+   The other open entries: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
    None blocks a fix; they are the theory `variant` needs.
    [`catalogue/variant.md`](catalogue/variant.md) works through variant-lending one question at a time; its open questions are the author's.
 
@@ -120,7 +123,7 @@ Found since, and not fixed:
 Checked against GitHub on 24 December 2026.
 
 - Here: `lwg-optional-rvalue-reference-result`, one commit, a draft LWG issue for references from the monadic operations of an rvalue `optional`.
-  It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes.
+  It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes, kept as a record: the ruling of 23 December superseded it.
 - `steve-downey/expected`: pull request 31 landed as `7fb9929` and is in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
 - `expected/docs/own-lend-give.md`: the named-form change of 25 December is in the workspace only; it is the one difference between `expected/` and the fork, and goes to the fork by pull request.
 - `steve-downey/typeclass`: `rebinding-reference-pattern`, two commits of documentation that are not on `main`, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
