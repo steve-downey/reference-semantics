@@ -184,4 +184,48 @@ borrowed-iteration-fingertree c++26 -DCASE=1
 borrowed-iteration-fingertree c++26 -DCASE=2
 borrowed-iteration-fingertree c++26 -DCASE=3
 borrowed-iteration-fingertree c++26 -DCASE=4
+literal-reference-expansion-temporaries c++26 -DCASE=1
+literal-reference-expansion-temporaries c++26 -DCASE=2
+literal-reference-expansion-temporaries c++26 -DCASE=3
+literal-reference-binding-validity c++26 -DCASE=1
+literal-reference-binding-validity c++26 -DCASE=2
+literal-reference-binding-validity c++26 -DCASE=3
+literal-reference-binding-validity c++26 -DCASE=4
+literal-reference-bit-field-binding c++26 -DCASE=1
+literal-reference-bit-field-binding c++26 -DCASE=2
+literal-reference-rvalue-converted-lvalue c++26 -DCASE=1
+literal-reference-rvalue-converted-lvalue c++26 -DCASE=2
+literal-reference-temporary-cv c++26 -DCASE=1
+literal-reference-temporary-cv c++26 -DCASE=2
+literal-reference-extended-constant c++26 -DCASE=1
+literal-reference-extended-constant c++26 -DCASE=2
+literal-reference-extended-constant c++26 -DCASE=3
+literal-reference-type-operand c++26
+literal-reference-contract-constification c++26 -DCASE=1
+literal-reference-contract-constification c++26 -DCASE=2
+literal-reference-contract-constification c++26 -DCASE=3
+literal-reference-copy-capture c++26
+literal-reference-reference-capture c++26 -DCASE=1
+literal-reference-reference-capture c++26 -DCASE=2
+literal-reference-union-member c++26 -DCASE=1
+literal-reference-union-member c++26 -DCASE=2
+literal-reference-member-standard-layout c++26
+literal-reference-member-default-construction c++26 -DCASE=1
+literal-reference-member-default-construction c++26 -DCASE=2
+literal-reference-member-default-construction c++26 -DCASE=3
+literal-reference-rvalue-member-copy c++26 -DCASE=1
+literal-reference-rvalue-member-copy c++26 -DCASE=2
+literal-reference-member-trivially-copyable c++26
+literal-reference-implicit-object-rvalue c++26 -DCASE=1
+literal-reference-implicit-object-rvalue c++26 -DCASE=2
+literal-reference-rvalue-handler c++26 -DCASE=1
+literal-reference-rvalue-handler c++26 -DCASE=2
+literal-reference-rvalue-template-parameter c++26 -DCASE=1
+literal-reference-rvalue-template-parameter c++26 -DCASE=2
+literal-reference-unknown-reference-constant c++26 -DCASE=1
+literal-reference-unknown-reference-constant c++26 -DCASE=2
+literal-reference-rvalue-function-reference c++26
+literal-reference-rvalue-binding-preference c++26
+literal-reference-partial-ordering c++26
+literal-reference-structured-binding-decltype c++26
 CASES

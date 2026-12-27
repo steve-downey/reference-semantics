@@ -1333,6 +1333,11 @@ The Lean model, [reference-special-cases][od-special].
 **Check.** It bears on a type only where the type holds a literal reference member or returns one into a temporary.
 The paths the model cannot name, subscripting, `.*`, the conditional and the comma, are where an audit has to reason by hand.
 
+**Log.**
+2026-12-27 — An agent's observation, not a ruling: a sweep of the draft for rules specific to references, in [literal-reference-sweep.md](literal-reference-sweep.md), with a probe for each candidate whose behaviour is observable.
+Of forty-one candidates not already constructors of `Special`, one is a special case by the author's definition (the expansion statements of [class.temporary]/8 and /9, already named as missing), twenty-two are unclear and carry the argument both ways, and eighteen follow from the rebinding-reference account.
+GCC 16 does not extend the temporaries of an enumerating expansion statement, and Clang 23 crashes on the same case.
+
 ## place-reuse
 
 **Question.** What does a handle refer to when the storage it points to holds a different object than it did?
