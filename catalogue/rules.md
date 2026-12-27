@@ -1363,6 +1363,39 @@ The Lean model names `enable_borrowed_range` as a lending declaration and has no
 By [lending-declaration](#lending-declaration), `enable_borrowed_range` is then the range type's one declaration, for the read that yields iterators.
 The first sentence is a proposal of this draft and is in no source.
 
+**Log.**
+2026-12-27 — Probed, GCC 16 and Clang 23, both with ASan and UBSan; the agent's observation, not a ruling.
+"Borrowed" below is what `ranges::find` on an rvalue returns, checked by `static_assert`; "kept" is `begin()` of an rvalue held past the full-expression and then used.
+
+| Case | Declared borrowed | `find` on an rvalue | ASan |
+|---|---|---|---|
+| `optional<T&>`, beman and libstdc++ 16, referent alive | yes | iterator | clean, also for `begin()` and `end()` kept |
+| `optional<T&>`, built from a temporary referent | — | ill-formed: the constructor is deleted, all three libraries | — |
+| `optional<T&>`, referent a temporary's member reached through a function | yes | iterator | stack-use-after-scope |
+| `optional<T>`, beman and libstdc++ 16 | no | `dangling` | kept: stack-use-after-scope |
+| `std::optional`, libc++ with Clang 23 | — | ill-formed: no range support, for `T&` or `T` | — |
+| beman `expected<T&, E>` and `expected<T, E>` | — | not ranges | — |
+| `decode_view`, UTF-8 and single-byte, over `string_view` | yes | iterator, advanced to the end after the view is gone | clean |
+| `decode_view` over a `string` rvalue (`owning_view`) | no | `dangling` | kept: heap-use-after-free |
+| `encode_view` over `u32string_view` | yes | iterator, advanced to the end | clean |
+| `encode_view` over a `u32string` rvalue | no | `dangling` | kept: heap-use-after-free |
+| iconv view over `string_view` | no | `dangling` | kept and advanced 4096 bytes: clean |
+| iconv view over a `string` rvalue | no | `dangling` | kept: heap-use-after-free |
+| `fingertree`, vendored in `typeclass/include` | no | `dangling` | kept: clean |
+| `fingertree`, a reference read from a temporary iterator of a temporary tree | no | — | heap-use-after-free |
+
+Where a library declares a type borrowed, ASan agrees in every case whose referent is alive.
+The `optional<T&>` case that fails is one where the referent died, which [lender-warrant](#lender-warrant) does not certify.
+Neither optional guards `begin()` on an owning rvalue: it is not ref-qualified, so the iterator of a temporary `optional<T>` is kept without a diagnostic.
+`transcode` agrees with itself: its views are borrowed when the base is, and its iterators copy the codec, so none reaches into the view.
+The iconv view declares nothing, yet its iterator over a borrowed base outlives the view cleanly: it owns its conversion descriptor and its output buffer.
+Its declaration is more conservative than its iterator.
+The `fingertree` iterator keeps the tree alive by a count on a copy of it, so it outlives the tree; a reference read from an rvalue iterator does not outlive the iterator.
+That is [shared-owner-lending](#shared-owner-lending) one level down: the iterator owns when it is the last.
+This entry's account of the iconv views is out of date.
+Since this workspace's commit `cb1a08761`, "Give each iconv iterator its own output buffer", there is no caller's `span`, and [iconv-shared-buffer](probes/iconv-shared-buffer.cpp) is ill-formed on both compilers.
+Probes: [optional](probes/borrowed-iteration-optional.cpp), [expected](probes/borrowed-iteration-expected.cpp), [transcode](probes/borrowed-iteration-transcode.cpp), [iconv](probes/borrowed-iteration-iconv.cpp), [fingertree](probes/borrowed-iteration-fingertree.cpp).
+
 ## resource-holding
 
 **Question.** What does an object hold when it uses a resource, a memory resource or an execution context, and what do Own, Give and Lend do to it?
