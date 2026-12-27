@@ -1361,7 +1361,8 @@ The Lean model names `enable_borrowed_range` as a lending declaration and has no
 - `optional<T&>` specializes `enable_borrowed_range`, and its iterators hold a `T*`; the justification is one comment in the header.
 - `transcode`'s `decode_view` and `encode_view` are borrowed when their base is, and their iterators hold `current_`, `end_` and a copy of the codec, with no pointer back into the view.
   That is sound only while every codec is self-contained.
-  Its iconv views keep a caller's `span` buffer under a precondition written in prose.
+  Its iconv views once kept a caller's `span` buffer under a precondition written in prose.
+  Since the ruling of 16 December 2026 in [mutable-loan-sharing](#mutable-loan-sharing), each iterator owns its output buffer, sized by a template parameter, and the views declare nothing for `enable_borrowed_range`.
 - `fingertree`'s iterator keeps its tree alive by a count: [shared-owner-lending](#shared-owner-lending).
 
 **What a rule would say.** Probably that a borrowed range is the first fact of [lender-warrant](#lender-warrant) asked of the range and its iterators.
@@ -1399,6 +1400,7 @@ The `fingertree` iterator keeps the tree alive by a count on a copy of it, so it
 That is [shared-owner-lending](#shared-owner-lending) one level down: the iterator owns when it is the last.
 This entry's account of the iconv views is out of date.
 Since this workspace's commit `cb1a08761`, "Give each iconv iterator its own output buffer", there is no caller's `span`, and [iconv-shared-buffer](probes/iconv-shared-buffer.cpp) is ill-formed on both compilers.
+2026-12-27 — The iconv paragraph above is brought up to the ruling of 16 December 2026, and `run.sh` no longer runs `iconv-shared-buffer`, which is kept as the record of the interface before the fix.
 Probes: [optional](probes/borrowed-iteration-optional.cpp), [expected](probes/borrowed-iteration-expected.cpp), [transcode](probes/borrowed-iteration-transcode.cpp), [iconv](probes/borrowed-iteration-iconv.cpp), [fingertree](probes/borrowed-iteration-fingertree.cpp).
 
 ## resource-holding

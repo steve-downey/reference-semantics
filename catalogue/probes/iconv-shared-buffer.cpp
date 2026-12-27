@@ -1,4 +1,7 @@
 // two views from one closure share the caller's buffer
+// A record of the interface before each iterator owned its buffer, the
+// ruling of 16 December 2026: it no longer compiles, and run.sh does not
+// run it. See audit.md#iconv-shared-buffer.
 #include <beman/transcode/transcode.hpp>
 #include <cstdio>
 #include <string>

@@ -310,6 +310,7 @@ Ruling, 16 December 2026, by the author: each iterator owns its output buffer, s
 
 Where: `transcode/include/beman/transcode/iconv_transcode_view.hpp:102`, `:116`.
 Probe: `iconv-shared-buffer`.
+The probe is written against the interface before the ruling, which took the buffer away; it no longer compiles, and since 27 December 2026 `run.sh` does not run it.
 
 The rest of `transcode` holds: its views are borrowed exactly when their base is, an rvalue base goes through `views::all`, and no eager function returns anything into its source.
 `null_term_view` could declare itself borrowed and does not, which is the safe direction.
