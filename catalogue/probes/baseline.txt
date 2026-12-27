@@ -1,0 +1,385 @@
+or-construct                                              g++-16      ill-formed: error: static assertion failed: or_construct: a result that lends may not be made from 
+or-construct                                              clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+or-construct-list                                         g++-16      AddressSanitizer: heap-use-after-free
+or-construct-list                                         clang++-23  AddressSanitizer: heap-use-after-free
+fallback-value-or                                         g++-16      ill-formed: error: static assertion failed: value_or: a result that lends may not be made from a fa
+fallback-value-or                                         clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+fallback-value-or-member                                  g++-16      AddressSanitizer: heap-use-after-free
+fallback-value-or-member                                  clang++-23  AddressSanitizer: heap-use-after-free
+fallback-or-invoke                                        g++-16      ill-formed: error: static assertion failed: or_invoke: a result that lends may not be made from an 
+fallback-or-invoke                                        clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+lender-adapter-missing                                    g++-16      ill-formed: error: static assertion failed: reference_or requires an lvalue or borrowed nullable; n
+lender-adapter-missing                                    clang++-23  ill-formed: error: static assertion failed: reference_or requires an lvalue or borrowed nullable; n
+lender-adapter-missing     -DADAPT                        g++-16      ok: 
+lender-adapter-missing     -DADAPT                        clang++-23  ok: 
+fallback-or-construct                                     g++-16      ill-formed: error: static assertion failed: or_construct: a result that lends may not be made from 
+fallback-or-construct                                     clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+view-of-self                                              g++-16      AddressSanitizer: heap-use-after-free
+view-of-self                                              clang++-23  AddressSanitizer: heap-use-after-free
+control-steal                                             g++-16      ok: referent 64
+control-steal                                             clang++-23  ok: referent 64
+error-set-visit                                           g++-16      ok: x 
+error-set-visit                                           clang++-23  ok: x 
+lifted-monoid                                             g++-16      ok: 5 (want 5) 
+lifted-monoid                                             clang++-23  ok: 5 (want 5) 
+fold-element-copy                                         g++-16      ok: std x x 
+fold-element-copy                                         clang++-23  ok: std x x 
+fold-element-copy          -DPTR                          g++-16      ok: std x x 
+fold-element-copy          -DPTR                          clang++-23  ok: std x x 
+fold-element-copy          -DFRIGHT                       g++-16      ok: std x x 
+fold-element-copy          -DFRIGHT                       clang++-23  ok: std x x 
+sender-reference                                          g++-16      AddressSanitizer: heap-use-after-free
+sender-reference                                          clang++-23  AddressSanitizer: heap-use-after-free
+zip-list-bool                                             g++-16      runtime error: reference binding to null pointer of type 'const bool'
+zip-list-bool                                             clang++-23  AddressSanitizer: stack-use-after-return
+deferred-bind              -DOP=1                         g++-16      ok: 128 
+deferred-bind              -DOP=1                         clang++-23  ok: 128 
+deferred-bind              -DOP=2                         g++-16      ok: 192 
+deferred-bind              -DOP=2                         clang++-23  ok: 192 
+deferred-bind              -DOP=3                         g++-16      ok: 128 
+deferred-bind              -DOP=3                         clang++-23  ok: 128 
+handle-by-value            -DOP=1                         g++-16      AddressSanitizer: stack-use-after-scope
+handle-by-value            -DOP=1                         clang++-23  AddressSanitizer: stack-use-after-scope
+handle-by-value            -DOP=2                         g++-16      ill-formed: error: static assertion failed: kleisli: a result that lends may not be made from an rv
+handle-by-value            -DOP=2                         clang++-23  ill-formed: error: static assertion failed due to requirement '!keeps_loan_v<std::optional<const st
+handle-by-value            -DOP=3                         g++-16      AddressSanitizer: heap-use-after-free
+handle-by-value            -DOP=3                         clang++-23  AddressSanitizer: heap-use-after-free
+handle-by-value            -DOP=4                         g++-16      AddressSanitizer: stack-use-after-scope
+handle-by-value            -DOP=4                         clang++-23  AddressSanitizer: stack-use-after-scope
+handle-by-value            -DOP=5                         g++-16      ok: x 
+handle-by-value            -DOP=5                         clang++-23  ok: x 
+handle-by-value            -DOP=6                         g++-16      AddressSanitizer: stack-use-after-scope
+handle-by-value            -DOP=6                         clang++-23  AddressSanitizer: stack-use-after-scope
+kleisli-object                                            g++-16      ok: t 
+kleisli-object                                            clang++-23  ok: t 
+ap-only-invoke             -DOP=1                         g++-16      ok: x=1 y=12 first-is-referent=0 second-is-referent=1 
+ap-only-invoke             -DOP=1                         clang++-23  ok: x=1 y=12 first-is-referent=0 second-is-referent=1 
+box-assign                                                g++-16      ok: 2 
+box-assign                                                clang++-23  ok: 2 
+box-assign                 -DCOPY                         g++-16      ok: 2 
+box-assign                 -DCOPY                         clang++-23  ok: 2 
+box-assign-binary                                         g++-16      AddressSanitizer: heap-use-after-free
+box-assign-binary                                         clang++-23  AddressSanitizer: heap-use-after-free
+box-assign-throw                                          g++-16      ok: caught 
+box-assign-throw                                          clang++-23  ok: caught 
+combine-alias              -DMAX=std::ranges::max         g++-16      ok: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz 
+combine-alias              -DMAX=std::ranges::max         clang++-23  ok: zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz 
+fold-map-copy                                             g++-16      ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy                                             clang++-23  ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DFTREE                        g++-16      ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DFTREE                        clang++-23  ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DBT                           g++-16      ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DBT                           clang++-23  ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DFR                           g++-16      ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DFR                           clang++-23  ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DRO                           g++-16      ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy              -DRO                           clang++-23  ok: cccccccccccccccccccccccccccccccccccccccc 
+fold-map-copy-rope                                        g++-16      ok: 40 c 
+fold-map-copy-rope                                        clang++-23  ok: 40 c 
+named-reference-result                                    g++-16      AddressSanitizer: stack-use-after-return
+named-reference-result                                    clang++-23  AddressSanitizer: stack-use-after-return
+reference-payload          -DBT                           g++-16      AddressSanitizer: stack-use-after-scope
+reference-payload          -DBT                           clang++-23  AddressSanitizer: stack-use-after-scope
+moved-from-tree                                           g++-16      runtime error: member access within null pointer of type 'const struct elem
+moved-from-tree                                           clang++-23  runtime error: member access within null pointer of type 'element_type' (ak
+box-const                                                 g++-16      ok: const tree now 1 
+box-const                                                 clang++-23  ok: const tree now 1 
+expected-cases             -DCASE=3                       g++-16      ill-formed: error: static assertion failed: value_or: a result that lends may not be made from a fa
+expected-cases             -DCASE=3                       clang++-23  ill-formed: error: static assertion failed due to requirement 'detail::may_return_fallback<std::bas
+expected-cases             -DCASE=4                       g++-16      ill-formed: error: static assertion failed: error_or: a result that lends may not be made from a fa
+expected-cases             -DCASE=4                       clang++-23  ill-formed: error: static assertion failed due to requirement 'detail::may_return_fallback<std::bas
+expected-cases             -DCASE=5                       g++-16      AddressSanitizer: heap-use-after-free
+expected-cases             -DCASE=5                       clang++-23  AddressSanitizer: heap-use-after-free
+expected-cases             -DCASE=6                       g++-16      AddressSanitizer: stack-use-after-scope
+expected-cases             -DCASE=6                       clang++-23  AddressSanitizer: stack-use-after-scope
+expected-cases             -DCASE=7                       g++-16      AddressSanitizer: heap-use-after-free
+expected-cases             -DCASE=7                       clang++-23  AddressSanitizer: heap-use-after-free
+expected-cases             -DCASE=8                       g++-16      AddressSanitizer: stack-use-after-scope
+expected-cases             -DCASE=8                       clang++-23  AddressSanitizer: stack-use-after-scope
+expected-cases             -DCASE=9                       g++-16      AddressSanitizer: stack-use-after-scope
+expected-cases             -DCASE=9                       clang++-23  AddressSanitizer: stack-use-after-scope
+expected-triviality                                       g++-16      ok: expected<S&,int>           copyable=1 cc=1 mc=1 ca=1 ma=1 d=1 size=16 
+expected-triviality                                       clang++-23  ok: expected<S&,int>           copyable=1 cc=1 mc=1 ca=1 ma=1 d=1 size=16 
+result-side-loans          -DCASE=1                       g++-16      AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=1                       clang++-23  AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=2                       g++-16      AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=2                       clang++-23  AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=3                       g++-16      AddressSanitizer: heap-use-after-free
+result-side-loans          -DCASE=3                       clang++-23  AddressSanitizer: heap-use-after-free
+result-side-loans          -DCASE=4                       g++-16      AddressSanitizer: heap-use-after-free
+result-side-loans          -DCASE=4                       clang++-23  AddressSanitizer: heap-use-after-free
+result-side-loans          -DCASE=5                       g++-16      AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=5                       clang++-23  AddressSanitizer: stack-use-after-scope
+result-side-loans          -DCASE=6                       g++-16      ok: a 
+result-side-loans          -DCASE=6                       clang++-23  ok: a 
+handle-declared-lender     -DCASE=0                       g++-16      ok: optional<T&> 202506, borrowed range 1 
+handle-declared-lender     -DCASE=0                       clang++-23  ok: optional<T&> 202506, borrowed range 1 
+handle-declared-lender     -DCASE=0 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+handle-declared-lender     -DCASE=0 @libc++               clang++-23  ok: optional<T&> 202506, borrowed range 0 
+handle-declared-lender     -DCASE=1                       g++-16      AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=1                       clang++-23  AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=1 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+handle-declared-lender     -DCASE=1 @libc++               clang++-23  AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=2                       g++-16      AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=2                       clang++-23  AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=2 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+handle-declared-lender     -DCASE=2 @libc++               clang++-23  AddressSanitizer: stack-use-after-scope
+handle-declared-lender     -DCASE=3                       g++-16      ill-formed: error: static assertion failed: or_construct: a result that lends may not be made from 
+handle-declared-lender     -DCASE=3                       clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+handle-declared-lender     -DCASE=3 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+handle-declared-lender     -DCASE=3 @libc++               clang++-23  ill-formed: error: static assertion failed due to requirement '!beman::free_value_or::detail::keeps
+iconv-name                                                g++-16      ill-formed: error: too many initializers for ‘beman::transcoding::iconv_transcode_closure<beman::tr
+iconv-name                                                clang++-23  ill-formed: error: excess elements in struct initializer
+variant-same-alternative                                  g++-16      ok: in place 1 value 2 
+variant-same-alternative                                  clang++-23  ok: in place 1 value 2 
+visit-reference                                           g++-16      AddressSanitizer: stack-use-after-scope
+visit-reference                                           clang++-23  AddressSanitizer: stack-use-after-scope
+optional-static                                           g++-16      ok: static ok 
+optional-static                                           clang++-23  ok: static ok 
+optional-static            @beman-optional                g++-16      ill-formed: error: static assertion failed: optional(optional<U>&&) noexcept
+optional-static            @beman-optional                clang++-23  ill-formed: error: static assertion failed due to requirement '!std::is_nothrow_constructible_v<bem
+optional-noexcept-throw                                   g++-16      catalogue/probes/run.sh: Aborted                    (core dumped) timeout 60 "$out/x" > "$out/res" 2>&1
+terminate called after throwing an instance of 'std::run
+optional-noexcept-throw                                   clang++-23  catalogue/probes/run.sh: Aborted                    (core dumped) timeout 60 "$out/x" > "$out/res" 2>&1
+terminate called after throwing an instance of 'std::run
+optional-noexcept-throw    @beman-optional                g++-16      catalogue/probes/run.sh: Aborted                    (core dumped) timeout 60 "$out/x" > "$out/res" 2>&1
+terminate called after throwing an instance of 'std::run
+optional-noexcept-throw    @beman-optional                clang++-23  catalogue/probes/run.sh: Aborted                    (core dumped) timeout 60 "$out/x" > "$out/res" 2>&1
+terminate called after throwing an instance of 'std::run
+optional-lvalue-conversion                                g++-16      ok: s 
+optional-lvalue-conversion                                clang++-23  ok: s 
+optional-lvalue-conversion @beman-optional                g++-16      AddressSanitizer: stack-use-after-scope
+optional-lvalue-conversion @beman-optional                clang++-23  AddressSanitizer: stack-use-after-scope
+optional-polyfill-run      @beman-optional                g++-16      ill-formed: error: use of deleted function ‘constexpr beman::optional::optional<T&>::optional(U&&) 
+optional-polyfill-run      @beman-optional                clang++-23  AddressSanitizer: stack-use-after-return
+optional-const-rvalue                                     g++-16      ill-formed: error: call of overloaded ‘optional(std::remove_reference<const std::optional<S>&>::typ
+optional-const-rvalue                                     clang++-23  ill-formed: error: call to constructor of 'opt::optional<const int &>' is ambiguous
+optional-const-rvalue      @beman-optional                g++-16      ill-formed: error: use of deleted function ‘constexpr beman::optional::optional<T&>::optional(const
+optional-const-rvalue      @beman-optional                clang++-23  ill-formed: error: call to deleted constructor of 'opt::optional<const int &>'
+optional-value-or-view                                    g++-16      AddressSanitizer: heap-use-after-free
+optional-value-or-view                                    clang++-23  AddressSanitizer: heap-use-after-free
+optional-value-or-view     @beman-optional                g++-16      AddressSanitizer: heap-use-after-free
+optional-value-or-view     @beman-optional                clang++-23  AddressSanitizer: heap-use-after-free
+optional-transform-owner                                  g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-owner                                  clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=1                       g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=1                       clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=2                       g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=2                       clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=3                       g++-16      ok: m 
+optional-transform-kept-safe -DCASE=3                       clang++-23  ok: m 
+optional-transform-kept-safe -DCASE=4                       g++-16      ok: v 
+optional-transform-kept-safe -DCASE=4                       clang++-23  ok: v 
+optional-transform-kept-safe -DCASE=5                       g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=5                       clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=6                       g++-16      ok: v 
+optional-transform-kept-safe -DCASE=6                       clang++-23  ok: v 
+optional-transform-kept-safe -DCASE=7                       g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-kept-safe -DCASE=7                       clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-owner   @beman-optional                g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-owner   @beman-optional                clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-owner   -DAND_THEN                     g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-owner   -DAND_THEN                     clang++-23  AddressSanitizer: stack-use-after-scope
+optional-transform-owner   -DAND_THEN @beman-optional     g++-16      AddressSanitizer: stack-use-after-scope
+optional-transform-owner   -DAND_THEN @beman-optional     clang++-23  AddressSanitizer: stack-use-after-scope
+parameter-only-handle      -DNONE                         g++-16      ok: 
+parameter-only-handle      -DNONE                         clang++-23  ok: 
+parameter-only-handle      -DSTASH                        g++-16      ok: 
+parameter-only-handle      -DSTASH                        clang++-23  ok: 
+parameter-only-handle      -DCOPY                         g++-16      ill-formed: error: use of deleted function ‘arg_ref<T>::arg_ref(const arg_ref<T>&) [with T = std::_
+parameter-only-handle      -DCOPY                         clang++-23  ill-formed: error: call to deleted constructor of 'arg_ref<std::string>' (aka 'arg_ref<basic_string
+parameter-only-handle      -DVAR                          g++-16      AddressSanitizer: stack-use-after-scope
+parameter-only-handle      -DVAR                          clang++-23  AddressSanitizer: stack-use-after-scope
+variant-fun-twin           -DC1 -DBASE                    g++-16      ok: 
+variant-fun-twin           -DC1 -DBASE                    clang++-23  ok: 
+variant-fun-twin           -DC1 -DTWIN                    g++-16      ill-formed: error: use of deleted function ‘static void fun2<A0, A1>::F(std::remove_reference_t<_Tp
+variant-fun-twin           -DC1 -DTWIN                    clang++-23  ill-formed: error: call to deleted function 'F'
+variant-fun-twin           -DC2 -DBASE                    g++-16      ok: 
+variant-fun-twin           -DC2 -DBASE                    clang++-23  ok: 
+variant-fun-twin           -DC2 -DTWIN                    g++-16      ill-formed: error: use of deleted function ‘static void fun2<A0, A1>::F(std::remove_reference_t<_Tp
+variant-fun-twin           -DC2 -DTWIN                    clang++-23  ill-formed: error: call to deleted function 'F'
+variant-fun-twin           -DC3 -DBASE                    g++-16      ill-formed: error: call of overloaded ‘F(int)’ is ambiguous
+variant-fun-twin           -DC3 -DBASE                    clang++-23  ill-formed: error: call to 'F' is ambiguous
+variant-fun-twin           -DC3 -DTWIN                    g++-16      ill-formed: error: call of overloaded ‘F(int)’ is ambiguous
+variant-fun-twin           -DC3 -DTWIN                    clang++-23  ill-formed: error: call to 'F' is ambiguous
+variant-fun-twin           -DC4 -DBASE                    g++-16      ok: 
+variant-fun-twin           -DC4 -DBASE                    clang++-23  ok: 
+variant-fun-twin           -DC4 -DTWIN                    g++-16      ok: 
+variant-fun-twin           -DC4 -DTWIN                    clang++-23  ok: 
+variant-fun-twin           -DC5 -DBASE                    g++-16      ok: 
+variant-fun-twin           -DC5 -DBASE                    clang++-23  ok: 
+variant-fun-twin           -DC5 -DTWIN                    g++-16      ill-formed: error: use of deleted function ‘static void fun2<A0, A1>::F(std::remove_reference_t<_Tp
+variant-fun-twin           -DC5 -DTWIN                    clang++-23  ill-formed: error: call to deleted function 'F'
+variant-fun-select                                        g++-16      ok: -- lent candidate in FUN, no twin C1 <const int&, double> from int    
+variant-fun-select                                        clang++-23  ok: -- lent candidate in FUN, no twin C1 <const int&, double> from int    
+resource-holding           -DOP=1                         g++-16      AddressSanitizer: heap-use-after-free
+resource-holding           -DOP=1                         clang++-23  AddressSanitizer: heap-use-after-free
+resource-holding           -DOP=2                         g++-16      ok: default=1 x 
+resource-holding           -DOP=2                         clang++-23  ok: default=1 x 
+resource-holding           -DOP=3                         g++-16      ok: kept-its-resource=1 took-the-block=0 
+resource-holding           -DOP=3                         clang++-23  ok: kept-its-resource=1 took-the-block=0 
+resource-holding           -DOP=4                         g++-16      ok: kept-its-resource=1 took-the-block=1 
+resource-holding           -DOP=4                         clang++-23  ok: kept-its-resource=1 took-the-block=1 
+borrowed-iteration-optional -DCASE=0                       g++-16      ok: range 1, borrowed 1 
+borrowed-iteration-optional -DCASE=0                       clang++-23  ok: range 1, borrowed 1 
+borrowed-iteration-optional -DCASE=0 @beman-optional       g++-16      ok: range 1, borrowed 1 
+borrowed-iteration-optional -DCASE=0 @beman-optional       clang++-23  ok: range 1, borrowed 1 
+borrowed-iteration-optional -DCASE=0 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=0 @libc++               clang++-23  ok: range 0, borrowed 0 
+borrowed-iteration-optional -DCASE=1                       g++-16      ok: find: iterator, x 
+borrowed-iteration-optional -DCASE=1                       clang++-23  ok: find: iterator, x 
+borrowed-iteration-optional -DCASE=1 @beman-optional       g++-16      ok: find: iterator, x 
+borrowed-iteration-optional -DCASE=1 @beman-optional       clang++-23  ok: find: iterator, x 
+borrowed-iteration-optional -DCASE=1 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=1 @libc++               clang++-23  ill-formed: error: no matching function for call to object of type 'const __find'
+borrowed-iteration-optional -DCASE=2                       g++-16      ok: distance 1, x 
+borrowed-iteration-optional -DCASE=2                       clang++-23  ok: distance 1, x 
+borrowed-iteration-optional -DCASE=2 @beman-optional       g++-16      ok: distance 1, x 
+borrowed-iteration-optional -DCASE=2 @beman-optional       clang++-23  ok: distance 1, x 
+borrowed-iteration-optional -DCASE=2 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=2 @libc++               clang++-23  ill-formed: error: no member named 'begin' in 'std::optional<std::string &>'; did you mean to use '
+borrowed-iteration-optional -DCASE=3                       g++-16      ill-formed: error: use of deleted function ‘constexpr std::optional<_Tp&>::optional(_Up&&) [with _U
+borrowed-iteration-optional -DCASE=3                       clang++-23  ill-formed: error: functional-style cast from 'S' (aka 'basic_string<char>') to 'opt::optional<cons
+borrowed-iteration-optional -DCASE=3 @beman-optional       g++-16      ill-formed: error: use of deleted function ‘constexpr beman::optional::optional<T&>::optional(U&&) 
+borrowed-iteration-optional -DCASE=3 @beman-optional       clang++-23  ill-formed: error: functional-style cast from 'S' (aka 'basic_string<char>') to 'opt::optional<cons
+borrowed-iteration-optional -DCASE=3 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=3 @libc++               clang++-23  ill-formed: error: functional-style cast from 'S' (aka 'basic_string<char>') to 'opt::optional<cons
+borrowed-iteration-optional -DCASE=4                       g++-16      AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=4                       clang++-23  AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=4 @beman-optional       g++-16      AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=4 @beman-optional       clang++-23  AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=4 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=4 @libc++               clang++-23  ill-formed: error: no matching function for call to object of type 'const __find'
+borrowed-iteration-optional -DCASE=5                       g++-16      ok: find: dangling 
+borrowed-iteration-optional -DCASE=5                       clang++-23  ok: find: dangling 
+borrowed-iteration-optional -DCASE=5 @beman-optional       g++-16      ok: find: dangling 
+borrowed-iteration-optional -DCASE=5 @beman-optional       clang++-23  ok: find: dangling 
+borrowed-iteration-optional -DCASE=5 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=5 @libc++               clang++-23  ill-formed: error: no matching function for call to object of type 'const __find'
+borrowed-iteration-optional -DCASE=6                       g++-16      AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=6                       clang++-23  AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=6 @beman-optional       g++-16      AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=6 @beman-optional       clang++-23  AddressSanitizer: stack-use-after-scope
+borrowed-iteration-optional -DCASE=6 @libc++               g++-16      skipped: libc++ is asked for and this is not clang
+borrowed-iteration-optional -DCASE=6 @libc++               clang++-23  ill-formed: error: no member named 'begin' in 'std::optional<std::string>'; did you mean to use '->
+borrowed-iteration-expected                                g++-16      ok: expected<S&, int>: range 0, borrowed 0 expected<S, int>: range 0, borr
+borrowed-iteration-expected                                clang++-23  ok: expected<S&, int>: range 0, borrowed 0 expected<S, int>: range 0, borr
+borrowed-iteration-transcode -DCASE=1                       g++-16      ok: find: iterator, 64 
+borrowed-iteration-transcode -DCASE=1                       clang++-23  ok: find: iterator, 64 
+borrowed-iteration-transcode -DCASE=2                       g++-16      ok: find: dangling 
+borrowed-iteration-transcode -DCASE=2                       clang++-23  ok: find: dangling 
+borrowed-iteration-transcode -DCASE=3                       g++-16      AddressSanitizer: heap-use-after-free
+borrowed-iteration-transcode -DCASE=3                       clang++-23  AddressSanitizer: heap-use-after-free
+borrowed-iteration-transcode -DCASE=4                       g++-16      ok: find: iterator, a 
+borrowed-iteration-transcode -DCASE=4                       clang++-23  ok: find: iterator, a 
+borrowed-iteration-transcode -DCASE=5                       g++-16      ok: find: dangling 
+borrowed-iteration-transcode -DCASE=5                       clang++-23  ok: find: dangling 
+borrowed-iteration-transcode -DCASE=6                       g++-16      ok: find: iterator, 64 
+borrowed-iteration-transcode -DCASE=6                       clang++-23  ok: find: iterator, 64 
+borrowed-iteration-transcode -DCASE=7                       g++-16      ok: find: dangling 
+borrowed-iteration-transcode -DCASE=7                       clang++-23  ok: find: dangling 
+borrowed-iteration-transcode -DCASE=8                       g++-16      AddressSanitizer: heap-use-after-free
+borrowed-iteration-transcode -DCASE=8                       clang++-23  AddressSanitizer: heap-use-after-free
+borrowed-iteration-iconv   -DCASE=1                       g++-16      ok: borrowed 0, find: dangling 
+borrowed-iteration-iconv   -DCASE=1                       clang++-23  ok: borrowed 0, find: dangling 
+borrowed-iteration-iconv   -DCASE=2                       g++-16      ok: 4096 
+borrowed-iteration-iconv   -DCASE=2                       clang++-23  ok: 4096 
+borrowed-iteration-iconv   -DCASE=3                       g++-16      AddressSanitizer: heap-use-after-free
+borrowed-iteration-iconv   -DCASE=3                       clang++-23  AddressSanitizer: heap-use-after-free
+borrowed-iteration-fingertree -DCASE=1                       g++-16      ok: range 1, borrowed 0, find: dangling 
+borrowed-iteration-fingertree -DCASE=1                       clang++-23  ok: range 1, borrowed 0, find: dangling 
+borrowed-iteration-fingertree -DCASE=2                       g++-16      ok: 7 h 
+borrowed-iteration-fingertree -DCASE=2                       clang++-23  ok: 7 h 
+borrowed-iteration-fingertree -DCASE=3                       g++-16      AddressSanitizer: heap-use-after-free
+borrowed-iteration-fingertree -DCASE=3                       clang++-23  AddressSanitizer: heap-use-after-free
+borrowed-iteration-fingertree -DCASE=4                       g++-16      ok: a 
+borrowed-iteration-fingertree -DCASE=4                       clang++-23  ok: a 
+literal-reference-expansion-temporaries -DCASE=1                       g++-16      AddressSanitizer: stack-use-after-scope
+literal-reference-expansion-temporaries -DCASE=1                       clang++-23  catalogue/probes/run.sh: Aborted                    (core dumped) timeout 300 "$cxx" "-std=$std" ${libcxx:+-stdlib=libc++} -g -fsanitize=address,undefined "${flags[@]}" -I"$out/gen" -I"$top/expected/include" -I"$top/transcode/include" -I"$top/typeclass/include" -I"$top/free_value_or/include" "$here/$f.cpp" -o "$out/x" > "$out/log" 2>&1
+ill-formed: error: unable to execute command: Segmentation fault (core dumped)
+literal-reference-expansion-temporaries -DCASE=2                       g++-16      ok: body1:live body2:live ~X2 ~X1  
+literal-reference-expansion-temporaries -DCASE=2                       clang++-23  ok: body1:live body2:live ~X2 ~X1  
+literal-reference-expansion-temporaries -DCASE=3                       g++-16      AddressSanitizer: stack-use-after-scope
+literal-reference-expansion-temporaries -DCASE=3                       clang++-23  AddressSanitizer: stack-use-after-scope
+literal-reference-binding-validity -DCASE=1                       g++-16      runtime error: reference binding to null pointer of type 'int'
+literal-reference-binding-validity -DCASE=1                       clang++-23  runtime error: reference binding to null pointer of type 'int'
+literal-reference-binding-validity -DCASE=2                       g++-16      ok: formed (nil) 
+literal-reference-binding-validity -DCASE=2                       clang++-23  ok: formed (nil) 
+literal-reference-binding-validity -DCASE=3                       g++-16      runtime error: reference binding to misaligned address 0xADDR for t
+literal-reference-binding-validity -DCASE=3                       clang++-23  runtime error: reference binding to misaligned address 0xADDR for t
+literal-reference-binding-validity -DCASE=4                       g++-16      ok: formed 0xADDR 
+literal-reference-binding-validity -DCASE=4                       clang++-23  ok: formed 0xADDR 
+literal-reference-bit-field-binding -DCASE=1                       g++-16      ok: bit-field 2 reference 1 
+literal-reference-bit-field-binding -DCASE=1                       clang++-23  ok: bit-field 2 reference 1 
+literal-reference-bit-field-binding -DCASE=2                       g++-16      ill-formed: error: cannot bind bit-field ‘s.S::b’ to ‘int&’
+literal-reference-bit-field-binding -DCASE=2                       clang++-23  ill-formed: error: non-const reference cannot bind to bit-field 'b'
+literal-reference-rvalue-converted-lvalue -DCASE=1                       g++-16      ok: i 1 r 5 
+literal-reference-rvalue-converted-lvalue -DCASE=1                       clang++-23  ok: i 1 r 5 
+literal-reference-rvalue-converted-lvalue -DCASE=2                       g++-16      ill-formed: error: cannot bind rvalue reference of type ‘int&&’ to lvalue of type ‘int’
+literal-reference-rvalue-converted-lvalue -DCASE=2                       clang++-23  ill-formed: error: rvalue reference to type 'int' cannot bind to lvalue of type 'int'
+literal-reference-temporary-cv -DCASE=1                       g++-16      ill-formed: error: modifying a const object ‘(int&)(& x)’ is not allowed in a constant expression
+literal-reference-temporary-cv -DCASE=1                       clang++-23  ill-formed: error: constexpr variable 'z' must be initialized by a constant expression
+literal-reference-temporary-cv -DCASE=2                       g++-16      ok: z 1 
+literal-reference-temporary-cv -DCASE=2                       clang++-23  ok: z 1 
+literal-reference-extended-constant -DCASE=1                       g++-16      ok: r 42 
+literal-reference-extended-constant -DCASE=1                       clang++-23  ok: r 42 
+literal-reference-extended-constant -DCASE=2                       g++-16      ill-formed: error: ‘<anonymous>’ is not a constant expression
+literal-reference-extended-constant -DCASE=2                       clang++-23  ill-formed: error: constexpr variable 'r' must be initialized by a constant expression
+literal-reference-extended-constant -DCASE=3                       g++-16      ill-formed: error: ‘&<anonymous>’ is not a constant expression
+literal-reference-extended-constant -DCASE=3                       clang++-23  ill-formed: error: constexpr variable 'p' must be initialized by a constant expression
+literal-reference-type-operand                                g++-16      ok: char&: sizeof 1 alignof 1; M: sizeof 8 alignof 8; typeid same 1 
+literal-reference-type-operand                                clang++-23  ok: char&: sizeof 1 alignof 1; M: sizeof 8 alignof 8; typeid same 1 
+literal-reference-contract-constification -DCASE=1                       g++-16      ill-formed: error: increment of read-only location ‘(const int)r’
+literal-reference-contract-constification -DCASE=1                       clang++-23  ill-formed: error: expected function body after function declarator
+literal-reference-contract-constification -DCASE=2                       g++-16      ok: compiled 
+literal-reference-contract-constification -DCASE=2                       clang++-23  ill-formed: error: expected function body after function declarator
+literal-reference-contract-constification -DCASE=3                       g++-16      ill-formed: error: increment of read-only location ‘(const int)r’
+literal-reference-contract-constification -DCASE=3                       clang++-23  ill-formed: error: expected function body after function declarator
+literal-reference-copy-capture                                g++-16      ok: referent 2 closure 1 sizeof closure over char& 1 
+literal-reference-copy-capture                                clang++-23  ok: referent 2 closure 1 sizeof closure over char& 1 
+literal-reference-reference-capture -DCASE=1                       g++-16      ok: 2 
+literal-reference-reference-capture -DCASE=1                       clang++-23  ok: 2 
+literal-reference-reference-capture -DCASE=2                       g++-16      AddressSanitizer: stack-use-after-return
+literal-reference-reference-capture -DCASE=2                       clang++-23  AddressSanitizer: stack-use-after-return
+literal-reference-union-member -DCASE=1                       g++-16      ill-formed: error: non-static data member ‘U::r’ in a union may not have reference type ‘int&’
+literal-reference-union-member -DCASE=1                       clang++-23  ill-formed: error: union member 'r' has reference type 'int &'
+literal-reference-union-member -DCASE=2                       g++-16      ok: sizeof(U) 8 
+literal-reference-union-member -DCASE=2                       clang++-23  ok: sizeof(U) 8 
+literal-reference-member-standard-layout                                g++-16      ok: standard-layout R 0 P 1 sizeof R 16 P 16 
+literal-reference-member-standard-layout                                clang++-23  ok: standard-layout R 0 P 1 sizeof R 16 P 16 
+literal-reference-member-default-construction -DCASE=1                       g++-16      ok: default-constructible R 0 C 0 P 1 
+literal-reference-member-default-construction -DCASE=1                       clang++-23  ok: default-constructible R 0 C 0 P 1 
+literal-reference-member-default-construction -DCASE=2                       g++-16      ill-formed: error: member ‘R::m’ is uninitialized reference
+literal-reference-member-default-construction -DCASE=2                       clang++-23  ill-formed: error: reference member of type 'int &' uninitialized
+literal-reference-member-default-construction -DCASE=3                       g++-16      ok: null 1 
+literal-reference-member-default-construction -DCASE=3                       clang++-23  ok: null 1 
+literal-reference-rvalue-member-copy -DCASE=1                       g++-16      ok: copy-constructible 0 move-constructible 1 same referent 1 
+literal-reference-rvalue-member-copy -DCASE=1                       clang++-23  ok: copy-constructible 0 move-constructible 1 same referent 1 
+literal-reference-rvalue-member-copy -DCASE=2                       g++-16      ill-formed: error: use of deleted function ‘S::S(const S&)’
+literal-reference-rvalue-member-copy -DCASE=2                       clang++-23  ill-formed: error: call to implicitly-deleted copy constructor of 'S'
+literal-reference-member-trivially-copyable                                g++-16      ok: trivially-copyable 1 copy-assignable 0 a.r 2 refers-to-y 1 
+literal-reference-member-trivially-copyable                                clang++-23  ok: trivially-copyable 1 copy-assignable 0 a.r 2 refers-to-y 1 
+literal-reference-implicit-object-rvalue -DCASE=1                       g++-16      ok: 1 
+literal-reference-implicit-object-rvalue -DCASE=1                       clang++-23  ok: 1 
+literal-reference-implicit-object-rvalue -DCASE=2                       g++-16      ill-formed: error: passing ‘S’ as ‘this’ argument discards qualifiers [-fpermissive]
+literal-reference-implicit-object-rvalue -DCASE=2                       clang++-23  ill-formed: error: 'this' argument to member function 'g' is an rvalue, but function has non-const 
+literal-reference-rvalue-handler -DCASE=1                       g++-16      ill-formed: error: cannot declare ‘catch’ parameter to be of rvalue reference type ‘int&&’
+literal-reference-rvalue-handler -DCASE=1                       clang++-23  ill-formed: error: cannot catch exceptions by rvalue reference
+literal-reference-rvalue-handler -DCASE=2                       g++-16      ok: 1 
+literal-reference-rvalue-handler -DCASE=2                       clang++-23  ok: 1 
+literal-reference-rvalue-template-parameter -DCASE=1                       g++-16      ill-formed: error: ‘int&&’ is not a valid type for a template non-type parameter because it is not 
+literal-reference-rvalue-template-parameter -DCASE=1                       clang++-23  ill-formed: error: non-type template parameter has rvalue reference type 'int &&'
+literal-reference-rvalue-template-parameter -DCASE=2                       g++-16      ok: 1 
+literal-reference-rvalue-template-parameter -DCASE=2                       clang++-23  ok: 1 
+literal-reference-unknown-reference-constant -DCASE=1                       g++-16      ok: compiled 
+literal-reference-unknown-reference-constant -DCASE=1                       clang++-23  ok: compiled 
+literal-reference-unknown-reference-constant -DCASE=2                       g++-16      ill-formed: error: non-constant condition for static assertion
+literal-reference-unknown-reference-constant -DCASE=2                       clang++-23  ill-formed: error: static assertion expression is not an integral constant expression
+literal-reference-rvalue-function-reference                                g++-16      ok: rf is g 1 
+literal-reference-rvalue-function-reference                                clang++-23  ok: rf is g 1 
+literal-reference-rvalue-binding-preference                                g++-16      ok: object rvalue 2 function lvalue 1 
+literal-reference-rvalue-binding-preference                                clang++-23  ok: object rvalue 2 function lvalue 1 
+literal-reference-partial-ordering                                g++-16      ok: lvalue 1 rvalue 2 
+literal-reference-partial-ordering                                clang++-23  ok: lvalue 1 rvalue 2 
+literal-reference-structured-binding-decltype                                g++-16      ok: a 1 m 2 
+literal-reference-structured-binding-decltype                                clang++-23  ok: a 1 m 2 

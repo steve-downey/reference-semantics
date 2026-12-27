@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Run the audit's probes: run.sh [compiler...]. Prints one line a case.
+# baseline.txt is the run of 27 December 2026 on g++-16 and clang++-23, with
+# addresses and process ids normalized. To compare a new run:
+#   run.sh | sed -E 's/0x[0-9a-f]+/0xADDR/g; s/line [0-9]+: [0-9]+ Aborted/Aborted/g' \
+#     | diff catalogue/probes/baseline.txt -
 # A case is a file, a standard, and the macros that select it.
 here=$(cd "$(dirname "$0")" && pwd); top=$(cd "$here/../.." && pwd)
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
