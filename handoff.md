@@ -3,7 +3,7 @@
 The state of the review at the end of the last session, for the next one to read after [README.md](README.md).
 Rewritten when a stage closes; the dated line says which.
 
-## Where things stand, 26 December 2026
+## Where things stand, 28 December 2026
 
 The review's changes have been pushed back to every library, and the workspace and its upstreams agree again.
 The workspace is a checkpoint, not an archive: review goes on here ([workspace-end](resync.md#workspace-end)).
@@ -17,7 +17,7 @@ Each library took one pull request, landed by merge commit.
 | `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `d06fc00` | pull requests 22 and 23 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `f0b3155`, which holds `main` at `f534e6d` | pull requests 67, 68 and 69, to `main` |
-| `expected/` | steve-downey/expected, `main` | `98f6615` | pull requests 43, 44, 45, 31 and 46 |
+| `expected/` | steve-downey/expected, `main` | `908c061` | pull requests 43, 44, 45, 31, 46 and 47, and the author's template update, 48 |
 | `optional/` | bemanproject/optional, `main` | `1023211` | nothing; it is not ours to change |
 
 For every prefix the workspace's tree is the tree of the commit named, and a `git subtree pull` brings no change.
@@ -108,7 +108,11 @@ Found since, and not fixed:
 
 ## What comes next
 
-1. **The author reads D4280's section on the monadic operations**, the warning paragraph of 25 December included, in `steve-downey/expected` pull request 47; then the pull request lands and the PDF is rebuilt.
+1. **The sweeps of 27 December wait on the author.**
+   [`catalogue/literal-reference-sweep.md`](catalogue/literal-reference-sweep.md) classes forty-one reference rules not in `Special`: one a special case, eighteen that follow from the account, and twenty-two unclear, for an interview one at a time.
+   The probes under [borrowed-iteration](catalogue/rules.md#borrowed-iteration) found no borrowed range that faults while its referent lives.
+   [`catalogue/probes/baseline.txt`](catalogue/probes/baseline.txt) is the full probe run of 27 December; `run.sh` says how to diff a later run against it.
+   D4280's monadic section, with the warning paragraph, landed as `steve-downey/expected` pull request 47.
    `steve-downey/expected` issue 40 stays a candidate library issue, for the fallback; issue 41 is reworded as a record of the obligation and marked as not going forward.
 2. **Variant theory**, by interview, is the next line of work: the author ruled so on 25 December 2026, and on 26 December held it until they resume it.
    The other open entries: [giving-wrapper](catalogue/rules.md#giving-wrapper), [variant-lending](catalogue/rules.md#variant-lending), [reference-read-accounting](catalogue/rules.md#reference-read-accounting), [literal-reference-cases](catalogue/rules.md#literal-reference-cases), [borrowed-iteration](catalogue/rules.md#borrowed-iteration) and [resource-holding](catalogue/rules.md#resource-holding).
@@ -123,7 +127,7 @@ Checked against GitHub on 24 December 2026.
   It stays a branch by [unlanded-branch-fate](resync.md#unlanded-branch-fate), and is on all three remotes, kept as a record: the ruling of 23 December superseded it.
 - `steve-downey/expected`: pull request 31 landed as `7fb9929` and is in the workspace; it corrects the model document's `variant` section: a deleted twin in `FUN` makes the call ambiguous.
 - `expected/docs/own-lend-give.md`: the named-form change of 25 December landed as pull request 46.
-- `expected/papers/D4280R0.tex`: the warning paragraph of 25 December is the one difference between `expected/` and the fork's `main`; it is open for the author's review as `steve-downey/expected` pull request 47.
+- `expected/papers/D4280R0.tex`: the warning paragraph of 25 December landed as pull request 47, after the author's review; `expected/` equals the fork's `main` at `908c061`.
 - `steve-downey/typeclass`: `rebinding-reference-pattern`, two commits of documentation that are not on `main`, and `reference-move-stealing`, which is in a worktree on the author's workstation and which the author asked to have left alone.
   Its `reintegrate` branch is on `mimir` and `ceridwen` and not on GitHub, and was left alone.
 - `steve-downey/transcode`: its own `dependabot-auto-merge.yml` fails at startup on every pull request.
