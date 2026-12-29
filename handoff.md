@@ -16,7 +16,7 @@ Each library took one pull request, landed by merge commit.
 | `transcode/` | steve-downey/transcode, `main` | `afb0cf1` | pull request 195; the workspace has changed nothing since |
 | `overload/` | steve-downey/overload, `main` | `bd0fe7f` | pull request 44, which landed `term-of-a-loan`, and pull request 48, the special cases of literal references |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `7fe7276` | pull requests 22 and 23, and the author's template updates, 24 and 25 |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `f0b3155`, which holds `main` at `f534e6d` | pull requests 67, 68 and 69, to `main` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `dbfa352`, which holds `main` at `ce4dee8` | pull requests 67, 68 and 69, to `main`, and the author's template updates, 70 and 71 |
 | `expected/` | steve-downey/expected, `main` | `51419eb` | pull requests 43, 44, 45, 31, 46 and 47, and the author's template updates, 48 and 49 |
 | `optional/` | bemanproject/optional, `main` | `d213e09` | nothing; it is not ours to change |
 
