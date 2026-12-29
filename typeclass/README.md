@@ -9,6 +9,7 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 [![Continuous Integration Tests](https://github.com/bemanproject/typeclass/actions/workflows/ci_tests.yml/badge.svg)](https://github.com/bemanproject/typeclass/actions/workflows/ci_tests.yml)
 [![Lint Check (pre-commit)](https://github.com/bemanproject/typeclass/actions/workflows/pre-commit-check.yml/badge.svg)](https://github.com/bemanproject/typeclass/actions/workflows/pre-commit-check.yml)
 ![Standard Target](https://github.com/bemanproject/beman/blob/main/images/badges/cpp29.svg)
+
 <!-- markdownlint-restore -->
 
 Three libraries that share one design: typeclass objects as the customization mechanism, and the Functor / Applicative / Foldable / Traversable vocabulary built on it.
