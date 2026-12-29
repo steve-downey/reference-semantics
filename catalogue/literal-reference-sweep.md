@@ -236,6 +236,8 @@ Clang 23 does not parse contract assertions, so it refuses all three for that re
 
 **Class.** (c).
 
+**Ruling.** Follows from the binding, by the author, 28 December 2026: a binding is no object, so there is nothing to copy but the referent, as with `auto x = r;`. Class (b).
+
 **For (a).** Under the rebinding account, copying the reference copies the pointer.
 The language copies the referent instead, and treats references to functions the other way.
 
@@ -250,6 +252,8 @@ Both: after the referent is changed, the closure still returns the old value, an
 The note: validity depends on the referent's lifetime, not the reference's.
 
 **Class.** (c).
+
+**Ruling.** A special case, by the author, 28 December 2026: [basic.life]/3 gives the reference a lifetime as a pointer has, and this rule lets the closure outlive it; two accounts at once mark an exception. To be a cited constructor of `Special`.
 
 **For (a).** basic.life#3 ends a reference's lifetime as if it were a scalar object requiring storage, which is the pointer account, and the model cites it for `State.endRefs`.
 This rule says a closure may outlive the reference it captured, which the pointer account forbids.
@@ -267,6 +271,8 @@ Case 2, the same with a pointer parameter: ASan reports a stack use after return
 
 **Class.** (c).
 
+**Ruling.** Follows from the binding, by the author, 28 December 2026: an inactive member would be a reference that is not bound, and a literal reference is always bound, as reference-must-be-bound says. Class (b).
+
 **For (a).** A union may hold a pointer member, even a const one, and the default constructor rule alone would handle an unbound member.
 The outright ban is beyond what either account needs.
 
@@ -283,6 +289,8 @@ Against it, class.mem.general#7: a reference member has the size, alignment and 
 
 **Class.** (c).
 
+**Ruling.** A special case, by the author, 28 December 2026: the member has a pointer's layout and the class is denied the guarantees a pointer member keeps; two accounts at once mark an exception. To be a cited constructor of `Special`.
+
 **For (a).** The Standard gives the member a pointer's layout and then denies the class the layout guarantees that a pointer member would keep.
 
 **For (b).** A binding has no layout of its own to guarantee; class.mem.general#7 is the pointer account and class.prop#2.1 is the binding account, and each holds where it is stated.
@@ -296,6 +304,8 @@ Both: `struct { int& m; int n; }` is not standard-layout, `struct { int* m; int 
 dcl.init.aggr#6.3: an aggregate element of reference type with neither an initializer nor a default member initializer is ill-formed.
 
 **Class.** (c).
+
+**Ruling.** A special case, by the author, 28 December 2026: it sits beside `referenceMemberDeletesAssignment`, on the same footing, and aggregate initialization parts from a const pointer. To be a cited constructor of `Special`.
 
 **For (a).** `referenceMemberDeletesAssignment` is already in `Special`, though class.copy.assign#7 treats a const member the same.
 By the same reasoning this one belongs beside it.
