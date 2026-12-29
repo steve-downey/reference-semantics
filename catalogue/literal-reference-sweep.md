@@ -108,6 +108,8 @@ The note there: a reference in a well-defined program cannot refer to a null poi
 
 **Class.** (c).
 
+**Ruling.** A special case, by the author, 28 December 2026: the language makes the binding undefined where a pointer store would be defined. To be a cited constructor of `Special`.
+
 **For (a).** Under the rebinding account the binding is a pointer store, and forming a pointer to the wrong type, to a misaligned place or from a null value is defined; only the read is undefined.
 The language makes the binding itself the undefined act.
 A pointer with static storage duration also reads as null before its dynamic initialization, where a reference has no such state.
@@ -126,6 +128,8 @@ The note after it, and dcl.init.ref#5: a `const T&` initialized from a bit-field
 
 **Class.** (c).
 
+**Ruling.** Not a new case, by the author, 28 December 2026: it is `convertedTemporary`, the reference binding a materialized copy and not its initializer. That constructor's description is to be widened to cover bit-fields and rvalue references.
+
 **For (a).** The types are the same, so this is not `convertedTemporary` as its docstring states it ("an expression of another type").
 A pointer to a bit-field is ill-formed; the language instead makes the reference refer to a hidden copy.
 
@@ -141,6 +145,8 @@ Case 2: `int&` to the bit-field is refused by both.
 **Citation.** dcl.init.ref#5.4.2: when the referenced type is not reference-related to the initializer's, the initializer is converted to a prvalue and the reference binds the materialized result.
 
 **Class.** (c).
+
+**Ruling.** Not a new case, by the author, 28 December 2026: it is `convertedTemporary`, the reference binding a materialized copy and not its initializer. That constructor's description is to be widened to cover bit-fields and rvalue references.
 
 **For (a).** It lets an lvalue initialize an rvalue reference when the types differ, which dcl.init.ref#5 refuses when they are the same.
 The temporary is not const, so a write through the reference changes a copy and not the named variable.
@@ -159,6 +165,8 @@ dcl.init.ref#5.4.2 says the same for the converted case.
 
 **Class.** (c).
 
+**Ruling.** Follows from ownership, by the author, 28 December 2026: `lifetimeExtension` makes the reference the temporary's owner, and an owner declared `const T` owns a const object, as `const int x = 42;` does. Class (b).
+
 **For (a).** The type of the object comes from the reference that binds it, not from the expression that made it.
 The same prvalue is a const object under `const int&` and a modifiable one under `int&&`.
 
@@ -175,6 +183,8 @@ expr.const.init#8.2: such a temporary of const literal type is potentially usabl
 
 **Class.** (c).
 
+**Ruling.** Follows from ownership, by the author, 28 December 2026: a temporary the reference owns by `lifetimeExtension` is part of the variable's value, and these rules say no more than that. Class (b).
+
 **For (a).** These rules give the extended temporary a status no pointer can reach: there is no way to make a `constexpr` pointer to a temporary.
 
 **For (b).** If the reference owns the temporary, as `lifetimeExtension` already says, the temporary is part of the variable's value, and these rules say no more than that.
@@ -189,6 +199,8 @@ Case 3, `constexpr const int* p = &static_cast<const int&>(42);`: both refuse.
 **Citation.** expr.sizeof#2.sentence-1, expr.alignof#3.sentence-1 and expr.typeid#5.sentence-2: applied to a reference type, `sizeof`, `alignof` and `typeid` answer for the referenced type.
 
 **Class.** (c).
+
+**Ruling.** A special case, by the author, 28 December 2026: the type measures the referent while a member of that type takes a pointer's storage, and no one account gives both. To be a cited constructor of `Special`.
 
 **For (a).** These are rules about the type-id, not about an expression, so expr.type#1 does not explain them.
 A pointer type has its own size; a binding has none, and the language chose the referent's.
@@ -206,6 +218,8 @@ Both: `sizeof(char&)` 1, `alignof(char&)` 1, a struct holding one `char&` has si
 expr.prim.id.unqual#6.1: a result binding of a function returning reference to `T` has type `const T`.
 
 **Class.** (c).
+
+**Ruling.** Follows from the binding, by the author, 28 December 2026: a reference is a name for its referent, so making the name const makes the referent const; there is no reference object to be const instead. Class (b).
 
 **For (a).** A pointer variable becomes `T* const`: the pointer is const and the pointee is not.
 The reference's referent becomes const, so the rule is deep for references and shallow for pointers, and it lists references on their own.
