@@ -326,6 +326,8 @@ class.copy.ctor#15.2: the implicitly-defined copy or move constructor initialize
 
 **Class.** (c).
 
+**Ruling.** Follows from an existing case, by the author, 28 December 2026: `x.m` is an lvalue by `referenceMemberIsLvalue`, and an rvalue reference cannot bind an lvalue; the deleted copy and the cast in the move are that fact. Class (b).
+
 **For (a).** A pointer member is copied whatever the read it is authored with.
 The rule is stated outright for rvalue references.
 
@@ -344,6 +346,8 @@ Against both, dcl.init.ref#2.sentence-1: a reference cannot be changed to refer 
 
 **Class.** (c).
 
+**Ruling.** A special case, by the author, 28 December 2026: the rules together let `memcpy` do what deleted assignment prevents; two accounts at once mark an exception. To be a cited constructor of `Special`. Whether to raise the conflict as a core question is recorded separately and not decided.
+
 **For (a).** The rules together let `memcpy` do what assignment is deleted to prevent.
 
 **For (b).** It is the pointer account showing through the layout of class.mem.general#7, and dcl.init.ref#2 is about the language's own operations only.
@@ -358,6 +362,8 @@ Whether that is defined is exactly what is in question.
 **Citation.** over.match.funcs.general#5.sentence-3: for a member function with no ref-qualifier, an rvalue can bind the implicit object parameter, an lvalue reference to possibly non-const `X`.
 
 **Class.** (c).
+
+**Ruling.** Not a list item, by the author, 28 December 2026: the implicit object parameter is a device of overload resolution, `this` is a pointer, and the exception restores what a pointer allows. The overload model already has it.
 
 **For (a).** It is an exception to dcl.init.ref#5.2, which forbids binding a non-const lvalue reference to an rvalue.
 over.ics.rank#3.2.3 then excludes this parameter from the rvalue-binding preference.
@@ -375,6 +381,8 @@ Case 2, `S{}.g()` with `&`: both refuse.
 
 **Class.** (c).
 
+**Ruling.** Not a list item, by the author, 28 December 2026: the reason is about exceptions, a handler sharing the exception object, and not about what a reference is.
+
 **For (a).** Nothing in either account rules out an rvalue reference to the exception object; a pointer with a moving read could name it.
 
 **For (b).** The exception object is an lvalue the handler shares, and an rvalue reference to it would invite a move that leaves a rethrow with a moved-from object.
@@ -390,6 +398,8 @@ Case 2, `catch (int& e)`: both accept.
 
 **Class.** (c).
 
+**Ruling.** Follows from the binding, by the author, 28 December 2026: a reference template argument is an lvalue with static storage, and an rvalue reference cannot bind one without a cast, so the parameter could never be used. Class (b).
+
 **For (a).** A pointer is structural whatever read it is authored with, so the rebinding account gives no reason to exclude the rvalue reference.
 
 **For (b).** A template argument for a reference parameter must be an lvalue with static storage, and an rvalue reference cannot bind one without a cast; the parameter would be useless.
@@ -403,6 +413,8 @@ Case 2, `template <int& R>`: both accept.
 **Citation.** expr.const.core#9.sentence-3: in a constant evaluation, a reference not usable in constant expressions is treated as bound to an unspecified object of the referenced type whose lifetime covers the evaluation.
 
 **Class.** (c).
+
+**Ruling.** Follows from the binding, by the author, 28 December 2026: naming a binding designates its referent without reading anything, and a binding always has a referent, so there is nothing to read and nothing to fail. Class (b).
 
 **For (a).** A pointer parameter in the same place cannot be read at all, so the language assumes a referent for a reference that it does not assume for a pointer.
 This rule invents an object for the reference to name.
@@ -419,6 +431,8 @@ Case 2, `static_assert(p->size() == 3)` on a pointer parameter: both refuse.
 expr.call#15: a call returning an rvalue reference to function is an lvalue; the casts and implicit conversions say the same.
 
 **Class.** (c).
+
+**Ruling.** Not a list item, by the author, 28 December 2026: a function is not an object, and the account is about objects.
 
 **For (a).** The rvalue reference to function is an lvalue reference by another spelling, and the language says so case by case.
 
