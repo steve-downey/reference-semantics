@@ -1337,6 +1337,9 @@ The paths the model cannot name, subscripting, `.*`, the conditional and the com
 2026-12-27 — An agent's observation, not a ruling: a sweep of the draft for rules specific to references, in [literal-reference-sweep.md](literal-reference-sweep.md), with a probe for each candidate whose behaviour is observable.
 Of forty-one candidates not already constructors of `Special`, one is a special case by the author's definition (the expansion statements of [class.temporary]/8 and /9, already named as missing), twenty-two are unclear and carry the argument both ways, and eighteen follow from the rebinding-reference account.
 GCC 16 does not extend the temporaries of an enumerating expansion statement, and Clang 23 crashes on the same case.
+2026-12-28 — The author ruled on the twenty-two unclear candidates, by interview: six become constructors of `Special`, which with the expansion statements makes seven; three widen `convertedTemporary` or `forwardingReference`; nine follow from the account; four are not list items.
+The rulings are in [literal-reference-sweep.md](literal-reference-sweep.md#the-authors-rulings-28-december-2026).
+The list is still not known to be complete: coroutine reference parameters and the conditional operator were not swept, and nothing is built.
 
 ## place-reuse
 

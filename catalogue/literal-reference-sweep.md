@@ -7,6 +7,21 @@ The classifications are evidence for a ruling and not rulings.
 It bears on [literal-reference-cases](rules.md#literal-reference-cases), which is OPEN because the list in [`Reference.lean`][lean-reference] is not known to be complete.
 That list and its history are in [reference-special-cases][od-special].
 
+## The author's rulings, 28 December 2026
+
+The author ruled on the twenty-two unclear candidates, one at a time; each section below carries its ruling.
+The classifications of (a) and (b) are still the agent's and were not put to the author.
+
+- **New constructors of `Special`, six:** [binding-validity](#binding-validity), [reference-type-operand](#reference-type-operand), [reference-capture-of-reference](#reference-capture-of-reference), [reference-member-standard-layout](#reference-member-standard-layout), [reference-member-default-construction](#reference-member-default-construction) and [reference-member-trivially-copyable](#reference-member-trivially-copyable).
+  With [expansion-statement-temporaries](#expansion-statement-temporaries), the list gains seven.
+  The common mark, in the author's choice: the language holds two accounts of a reference at once.
+- **Existing constructors widened, three candidates:** `convertedTemporary` takes [bit-field-binding](#bit-field-binding) and [rvalue-reference-from-converted-lvalue](#rvalue-reference-from-converted-lvalue); `forwardingReference` takes [reference-partial-ordering](#reference-partial-ordering).
+- **Follow from the account, nine:** [temporary-cv-from-reference](#temporary-cv-from-reference) and [extended-temporary-in-constant-expression](#extended-temporary-in-constant-expression) from ownership by `lifetimeExtension`; [rvalue-reference-member-copy](#rvalue-reference-member-copy) from `referenceMemberIsLvalue`; [contract-predicate-constification](#contract-predicate-constification), [copy-capture-of-reference](#copy-capture-of-reference), [union-reference-member](#union-reference-member), [rvalue-reference-template-parameter](#rvalue-reference-template-parameter), [unknown-reference-in-constant-evaluation](#unknown-reference-in-constant-evaluation) and [structured-binding-decltype](#structured-binding-decltype) from the binding.
+- **Not list items, four:** [implicit-object-rvalue-binding](#implicit-object-rvalue-binding) and [reference-binding-ranking](#reference-binding-ranking) belong to overload resolution; [rvalue-reference-handler](#rvalue-reference-handler) is about exceptions; [rvalue-reference-to-function](#rvalue-reference-to-function) is about functions, which are not objects.
+
+Nothing is built yet: the constructors and the widened descriptions are work for `overload/Overload/Object/Reference.lean`.
+Not swept, and still open: coroutine reference parameters and the conditional operator's reference binding.
+
 ## How the sweep was made
 
 The test is the author's, of 4 December 2026: a member is a rule the language has for references that follows from no account of what a reference is.
@@ -449,6 +464,8 @@ over.ics.rank#3.2.4: binding an lvalue reference to a function lvalue is better 
 
 **Class.** (c).
 
+**Ruling.** Not a list item, by the author, 28 December 2026: it is how value category reaches overload resolution, and belongs to resolution; the overload model has it as `BetterConv.rvalueBinding`.
+
 **For (a).** Two pointers that differ only in their authored read convert alike, so the account does not rank them.
 The ranking is a rule for references alone.
 
@@ -463,6 +480,8 @@ Both: `f(0)` chooses `f(int&&)` over `f(const int&)`, and `h(g)` chooses `h(void
 **Citation.** temp.deduct.partial#9.1: when both types were references and are otherwise identical, an lvalue reference from the argument template makes the parameter template not at least as specialized.
 
 **Class.** (c).
+
+**Ruling.** Part of `forwardingReference`, by the author, 28 December 2026: it exists to rank `T&` above the forwarding reference. That constructor's description is to cite it; no new constructor.
 
 **For (a).** It exists to rank `T&` above the forwarding reference `T&&`, which is itself in `Special` (`forwardingReference`).
 
@@ -479,6 +498,8 @@ dcl.struct.bind#7: in the tuple case each binding names the object an invented r
 dcl.struct.bind#8: in the class case the referenced type is the member's declared type when that is a reference.
 
 **Class.** (c).
+
+**Ruling.** Follows from the binding, by the author, 28 December 2026: a structured binding is a binding in the account's sense, and `decltype` reports how it was declared. Class (b).
 
 **For (a).** A structured binding is a third kind of name, an alias that is neither a variable nor a reference.
 In the tuple case `decltype` hides a reference that exists; in the class case it shows a reference type for a name that is an lvalue.
