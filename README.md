@@ -13,18 +13,18 @@ The commit that imported it records the upstream commit in a `git-subtree-split`
 
 | Prefix | Upstream | Imported at | Now at |
 |---|---|---|---|
-| `overload/` | steve-downey/overload, `main` | `986a22e`, on `term-of-a-loan` | `da85c06` |
-| `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `edce59e` |
-| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `e9880db` |
-| `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` | `ed9937f` |
-| `optional/` | bemanproject/optional, `main` | `a3cfc75` | `1023211` |
-| `transcode/` | steve-downey/transcode, `main` | `cf32117` | `d9a29be` |
+| `overload/` | steve-downey/overload, `main` | `986a22e`, on `term-of-a-loan` | `bd0fe7f` |
+| `expected/` | steve-downey/expected, `main` | `2cd3c8b`, on `term-of-a-loan-results` | `51419eb` |
+| `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `d6e563e` | `dbfa352` |
+| `free_value_or/` | steve-downey/free_value_or, `main` | `024ac26` | `7fe7276` |
+| `optional/` | bemanproject/optional, `main` | `a3cfc75` | `d213e09` |
+| `transcode/` | steve-downey/transcode, `main` | `cf32117` | `afb0cf1` |
 
 Three of the six were imported from branches that had not landed on `main`.
 Two have landed since, by merge commit, and their prefixes now track `main`.
 `typeclass/` still tracks its branch, which is two commits of documentation past `main`.
 
-"Now at" is as of 22 December 2026, when the review's changes were pushed back to each library and pulled in again; [`handoff.md`](handoff.md) has the state and [`resync.md`](resync.md) the record.
+"Now at" is as of 29 December 2026, when every prefix was last checked against its upstream; [`handoff.md`](handoff.md) has the state and [`resync.md`](resync.md) the record.
 For each prefix the workspace's tree is the tree of that commit.
 
 `overload/` is the model: own, lend, give, checked in Lean.
