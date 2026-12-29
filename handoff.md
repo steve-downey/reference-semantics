@@ -3,7 +3,7 @@
 The state of the review at the end of the last session, for the next one to read after [README.md](README.md).
 Rewritten when a stage closes; the dated line says which.
 
-## Where things stand, 28 December 2026
+## Where things stand, 29 December 2026
 
 The review's changes have been pushed back to every library, and the workspace and its upstreams agree again.
 The workspace is a checkpoint, not an archive: review goes on here ([workspace-end](resync.md#workspace-end)).
@@ -14,7 +14,7 @@ Each library took one pull request, landed by merge commit.
 | Prefix | Tracks | At | Pushed back by |
 |---|---|---|---|
 | `transcode/` | steve-downey/transcode, `main` | `d9a29be` | pull request 195 |
-| `overload/` | steve-downey/overload, `main` | `da85c06` | pull request 44, which landed `term-of-a-loan` |
+| `overload/` | steve-downey/overload, `main` | `bd0fe7f` | pull request 44, which landed `term-of-a-loan`, and pull request 48, the special cases of literal references |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `d06fc00` | pull requests 22 and 23 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `f0b3155`, which holds `main` at `f534e6d` | pull requests 67, 68 and 69, to `main` |
 | `expected/` | steve-downey/expected, `main` | `908c061` | pull requests 43, 44, 45, 31, 46 and 47, and the author's template update, 48 |
@@ -110,7 +110,9 @@ Found since, and not fixed:
 
 1. **The sweeps of 27 December wait on the author.**
    [`catalogue/literal-reference-sweep.md`](catalogue/literal-reference-sweep.md) classes forty-one reference rules not in `Special`; the author ruled on the twenty-two unclear ones on 28 December.
-   Building them is the next piece of work: seven new constructors of `Special` and three widened descriptions, in `overload/Overload/Object/Reference.lean`.
+   They are built: `steve-downey/overload` pull request 48 added seven constructors of `Special` and widened the descriptions of `convertedTemporary` and `forwardingReference`, in `overload/Overload/Object/Reference.lean`.
+   No differential or probe run records the new constructors yet.
+   `overload` has no mirror on `mimir` or `ceridwen`; the fork on GitHub is its only copy.
    The probes under [borrowed-iteration](catalogue/rules.md#borrowed-iteration) found no borrowed range that faults while its referent lives.
    [`catalogue/probes/baseline.txt`](catalogue/probes/baseline.txt) is the full probe run of 27 December; `run.sh` says how to diff a later run against it.
    D4280's monadic section, with the warning paragraph, landed as `steve-downey/expected` pull request 47.

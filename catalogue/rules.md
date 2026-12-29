@@ -1341,6 +1341,9 @@ GCC 16 does not extend the temporaries of an enumerating expansion statement, an
 The rulings are in [literal-reference-sweep.md](literal-reference-sweep.md#the-authors-rulings-28-december-2026).
 The list is still not known to be complete: coroutine reference parameters and the conditional operator were not swept, and nothing is built.
 
+2026-12-29 — The rulings are built in `overload`, pull request 48, merged as `bd0fe7f`: seven new constructors of `Special` and two widened descriptions.
+The status stays OPEN until the author closes it.
+
 ## place-reuse
 
 **Question.** What does a handle refer to when the storage it points to holds a different object than it did?
