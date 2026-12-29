@@ -109,7 +109,8 @@ Found since, and not fixed:
 ## What comes next
 
 1. **The sweeps of 27 December wait on the author.**
-   [`catalogue/literal-reference-sweep.md`](catalogue/literal-reference-sweep.md) classes forty-one reference rules not in `Special`: one a special case, eighteen that follow from the account, and twenty-two unclear, for an interview one at a time.
+   [`catalogue/literal-reference-sweep.md`](catalogue/literal-reference-sweep.md) classes forty-one reference rules not in `Special`; the author ruled on the twenty-two unclear ones on 28 December.
+   Building them is the next piece of work: seven new constructors of `Special` and three widened descriptions, in `overload/Overload/Object/Reference.lean`.
    The probes under [borrowed-iteration](catalogue/rules.md#borrowed-iteration) found no borrowed range that faults while its referent lives.
    [`catalogue/probes/baseline.txt`](catalogue/probes/baseline.txt) is the full probe run of 27 December; `run.sh` says how to diff a later run against it.
    D4280's monadic section, with the warning paragraph, landed as `steve-downey/expected` pull request 47.
