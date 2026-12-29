@@ -61,7 +61,7 @@ else
 	_cmake_top_level?=$(_vcpkg_toolchain)
 	export PROJECT_VCPKG_TOOLCHAIN=$(_local_toolchain)
 	_toolchain:=$(_local_toolchain)
-	_args=-DVCPKG_OVERLAY_TRIPLETS=$(CURDIR)/cmake -DVCPKG_TARGET_TRIPLET=x64-linux-custom
+	_args=-DVCPKG_OVERLAY_TRIPLETS=$(CURDIR)/cmake -DVCPKG_TARGET_TRIPLET=x64-linux-custom -DVCPKG_HOST_TRIPLET=x64-linux-custom
 	# for debugging add 	-DVCPKG_INSTALL_OPTIONS="--debug"
 endif
 
@@ -119,7 +119,7 @@ compile-headers: $(_build_path)/CMakeCache.txt ## Compile the headers
 
 .PHONY: install
 install: $(_build_path)/CMakeCache.txt compile ## Install the project
-	$(CMAKE) --install $(_build_path) --config $(CONFIG) --component transcode_Development --verbose
+	$(CMAKE) --install $(_build_path) --config $(CONFIG) --component free_value_or_Development --verbose
 
 .PHONY: clean-install
 clean-install:
@@ -275,6 +275,12 @@ clean-testinstall:
 clean: clean-testinstall
 
 realclean: clean-testinstall
+
+COPIER_REF ?= copier-extended
+
+.PHONY: copier-update
+copier-update: ## Merge template changes into this project with copier
+	uvx copier update --trust --vcs-ref=$(COPIER_REF)
 
 ifeq ($(UV),)
 define install_uv_cmd
