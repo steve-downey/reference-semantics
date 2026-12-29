@@ -57,7 +57,7 @@ Classes: one in (a), twenty-two in (c), and eighteen in (b).
 | [rvalue-reference-from-converted-lvalue](#rvalue-reference-from-converted-lvalue) | dcl.init.ref#5.4.2 | (c) | `double&&` binds an `int` lvalue and can be written |
 | [temporary-cv-from-reference](#temporary-cv-from-reference) | dcl.init.ref#5.3, #5.4.2 | (c) | write through cast-away const is refused in constant evaluation |
 | [extended-temporary-in-constant-expression](#extended-temporary-in-constant-expression) | expr.const.init#1, #8.2 | (c) | usable at namespace scope; no pointer can do it |
-| [reference-type-operand](#reference-type-operand) | expr.sizeof#2, expr.alignof#3, expr.typeid#5 | (c) | `sizeof(char&)` is 1, the member is 8 |
+| [reference-type-operand](#reference-type-operand) | expr.sizeof#2, expr.alignof#3, expr.typeid#6 | (c) | `sizeof(char&)` is 1, the member is 8 |
 | [contract-predicate-constification](#contract-predicate-constification) | expr.prim.id.unqual#7.2, #6.1 | (c) | GCC: referent const, pointee not; Clang has no contracts |
 | [copy-capture-of-reference](#copy-capture-of-reference) | expr.prim.lambda.capture#10.sentence-3 | (c) | the closure holds a copy of the referent |
 | [reference-capture-of-reference](#reference-capture-of-reference) | expr.prim.lambda.capture#13.sentence-1 | (c) | valid after the reference dies; the pointer analogue is a use after return |
@@ -211,7 +211,7 @@ Case 3, `constexpr const int* p = &static_cast<const int&>(42);`: both refuse.
 
 ## reference-type-operand
 
-**Citation.** expr.sizeof#2.sentence-1, expr.alignof#3.sentence-1 and expr.typeid#5.sentence-2: applied to a reference type, `sizeof`, `alignof` and `typeid` answer for the referenced type.
+**Citation.** expr.sizeof#2.sentence-1, expr.alignof#3.sentence-1 and expr.typeid#6.sentence-2: applied to a reference type, `sizeof`, `alignof` and `typeid` answer for the referenced type.
 
 **Class.** (c).
 
@@ -356,7 +356,7 @@ Case 2: copying from an lvalue is refused by both as a use of a deleted function
 ## reference-member-trivially-copyable
 
 **Citation.** class.prop#1: a class is trivially copyable if it has an eligible trivial copy or move operation and a trivial destructor, which a class whose only member is a reference has.
-basic.types.general#3: copying the bytes of one trivially copyable object into another gives it the same value.
+basic.types.trivial#4: copying the bytes of one trivially copyable object into another gives it the same value.
 Against both, dcl.init.ref#2.sentence-1: a reference cannot be changed to refer to another object after initialization.
 
 **Class.** (c).

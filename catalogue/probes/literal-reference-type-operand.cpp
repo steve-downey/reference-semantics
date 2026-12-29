@@ -1,5 +1,5 @@
 // sizeof, alignof and typeid applied to a reference type answer for the
-// referenced type, [expr.sizeof]/2, [expr.alignof]/3, [expr.typeid]/5, while a
+// referenced type, [expr.sizeof]/2, [expr.alignof]/3, [expr.typeid]/6, while a
 // reference member occupies a pointer's storage, [class.mem.general]/7.
 #include <cstdio>
 #include <typeinfo>

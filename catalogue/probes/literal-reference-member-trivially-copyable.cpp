@@ -1,6 +1,6 @@
 // A class whose only member is a reference is trivially copyable,
 // [class.prop]/1, though its assignment is deleted; copying its bytes,
-// [basic.types.general]/3, then rebinds the member, which [dcl.init.ref]/2
+// [basic.types.trivial]/4, then rebinds the member, which [dcl.init.ref]/2
 // says cannot happen.
 #include <cstdio>
 #include <cstring>
