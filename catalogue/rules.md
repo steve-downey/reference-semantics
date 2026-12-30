@@ -1344,6 +1344,9 @@ The list is still not known to be complete: coroutine reference parameters and t
 2026-12-29 — The rulings are built in `overload`, pull request 48, merged as `bd0fe7f`: seven new constructors of `Special` and two widened descriptions.
 The status stays OPEN until the author closes it.
 
+2026-12-29 — `overload` pull request 49, merged as `834e9e0`, adds fourteen differential cases for the special cases, every new constructor but `expansionStatementTemporaries`.
+GCC 16 and Clang 23 agree with all fourteen; Clang 17 to 21 accept a reference bound through a null pointer in constant evaluation, filed as a compiler disagreement in `overload/docs/findings.md`.
+
 ## place-reuse
 
 **Question.** What does a handle refer to when the storage it points to holds a different object than it did?

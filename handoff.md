@@ -14,7 +14,7 @@ Each library took one pull request, landed by merge commit.
 | Prefix | Tracks | At | Pushed back by |
 |---|---|---|---|
 | `transcode/` | steve-downey/transcode, `main` | `afb0cf1` | pull request 195; the workspace has changed nothing since |
-| `overload/` | steve-downey/overload, `main` | `bd0fe7f` | pull request 44, which landed `term-of-a-loan`, and pull request 48, the special cases of literal references |
+| `overload/` | steve-downey/overload, `main` | `834e9e0` | pull request 44, which landed `term-of-a-loan`; 48, the special cases of literal references; and 49, their differential cases |
 | `free_value_or/` | steve-downey/free_value_or, `main` | `7fe7276` | pull requests 22 and 23, and the author's template updates, 24 and 25 |
 | `typeclass/` | steve-downey/typeclass, `rebinding-reference-pattern` | `dbfa352`, which holds `main` at `ce4dee8` | pull requests 67, 68 and 69, to `main`, and the author's template updates, 70 and 71 |
 | `expected/` | steve-downey/expected, `main` | `51419eb` | pull requests 43, 44, 45, 31, 46 and 47, and the author's template updates, 48 and 49 |
@@ -111,7 +111,8 @@ Found since, and not fixed:
 1. **The sweeps of 27 December wait on the author.**
    [`catalogue/literal-reference-sweep.md`](catalogue/literal-reference-sweep.md) classes forty-one reference rules not in `Special`; the author ruled on the twenty-two unclear ones on 28 December.
    They are built: `steve-downey/overload` pull request 48 added seven constructors of `Special` and widened the descriptions of `convertedTemporary` and `forwardingReference`, in `overload/Overload/Object/Reference.lean`.
-   No differential or probe run records the new constructors yet.
+   Pull request 49 added fourteen differential cases for them, stated by hand; GCC 16 and Clang 23 agree with all of them, and Clang 17 to 21 accept a reference bound through null in constant evaluation, filed in `overload/docs/findings.md`.
+   `expansionStatementTemporaries` has no case, since expansion statements are C++26.
    `overload` has no mirror on `mimir` or `ceridwen`; the fork on GitHub is its only copy.
    The probes under [borrowed-iteration](catalogue/rules.md#borrowed-iteration) found no borrowed range that faults while its referent lives.
    [`catalogue/probes/baseline.txt`](catalogue/probes/baseline.txt) is the full probe run of 27 December; `run.sh` says how to diff a later run against it.
